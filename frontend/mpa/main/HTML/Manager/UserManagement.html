@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>User Management</title>
+    <link rel="icon" type="image/png" href="../../../resource/icon/logo_remove_BG.png">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  
+
+  <!-- Material Symbols -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?display=swap&family=Material+Symbols+Outlined%3Aopsz%2Cwght%2CFILL%2CGRAD%4020..48%2C100..700%2C0..1%2C-50..200">
+
+  <!-- AAIR Tailwind Configuration -->
+  <script src="../../JavaScript/tailwind.js"></script>
+
+  <!-- Custom CSS -->
+  <link href="../../Style/UserCreation.css" rel="stylesheet">
+
+  <link href="../../Style/basic.css" rel="stylesheet" />
+  <link href="../../Style/navbar.css" rel="stylesheet" />
+
+    <link href="../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../Style/workspaceTheme.css">
+    <link rel="stylesheet" href="../../Style/language.css">
+    <script src="../../JavaScript/languageVi.js" defer></script>
+    <script src="../../JavaScript/language.js" defer></script>
+</head>
+
+<body class="bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container aair-workspace" data-workspace-role="MANAGER">
+
+  <!-- Unified Navbar Mount -->
+  <div data-aair-navbar-mount></div>
+
+  <!-- TopNavBar -->
+  <header class="w-full h-12
+           flex items-center gap-2 px-6
+           bg-text-active border-b border-outline-variant
+           shadow-sm sticky top-[58px] z-30 mb-6">
+
+    <div class="relative flex-1 min-w-[240px] ">
+      <span
+        class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">filter_list</span>
+      <input class="w-[300px] bg-white border border-outline-variant/60 rounded-lg
+                          py-2 pl-10 pr-4 text-body-sm
+                          focus:outline-none focus:ring-0 
+                          focus:border-outline-variant/60
+                          transition-colors" placeholder="Search.." type="text">
+    </div>
+
+    <!-- Buttons -->
+    <div class="ml-auto flex items-center gap-2">
+
+      <div class="flex items-center gap-2">
+        <label class="text-label-md text-on-surface-variant">Role:</label>
+
+        <select
+          class="w-[155px] bg-surface border border-outline-variant rounded-lg px-3 py-1.5 text-body-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary">
+          <option>All</option>
+          <option>Terminology</option>
+          <option>Manual Labeling</option>
+          <option>AI Labeling</option>
+          <option>Result Analysis</option>
+          <option>Manual Review</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <label class="text-label-md text-on-surface-variant">Status:</label>
+        <select
+          class="bg-surface border border-outline-variant rounded-lg px-3 py-1.5 text-body-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary">
+          <option>All</option>
+          <option>Active</option>
+          <option>Disabled</option>
+        </select>
+      </div>
+
+      <button type="button" class="users-create-button px-4 py-2
+                       rounded-lg
+                       text-[12px]
+                       hover:opacity-95
+                       transition-opacity
+                       flex items-center gap-2 shadow-sm" onclick="toggleModal()">
+        <span class="material-symbols-outlined text-[20px]">add</span>
+        <span class="">New User</span>
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="w-full min-h-[calc(100vh-98px)] bg-surface pt-6">
+
+    <!-- Canvas -->
+    <div class="w-full px-6 py-6">
+
+      <!-- Data Table Container -->
+      <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+
+            <thead class="bg-text-active border-b border-outline-variant/30">
+              <tr>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  No.
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Profile
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Name
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Email
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Role
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Team
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Created
+                </th>
+                <th class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider">
+                  Status
+                </th>
+                <th
+                  class="px-6 py-4 font-label-md text-on-surface-variant uppercase text-[11px] tracking-wider text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-outline-variant/10">
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-6 py-4
+                        bg-text-active
+                        border-t border-slate-200
+                        flex items-center
+                        justify-center">
+
+
+          <!-- Pagination -->
+          <div class="flex items-center gap-6">
+
+            <!-- Previous -->
+            <button type="button" class="w-9 h-9
+                                    flex items-center justify-center
+                                    rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+
+              <span class="material-symbols-outlined text-[20px]">
+                chevron_left
+              </span>
+
+            </button>
+
+
+            <!-- Page 1 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                   bg-button-active
+                                   text-text-active
+                                   text-sm
+                                   font-medium">
+              1
+            </button>
+
+
+            <!-- Page 2 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+              2
+            </button>
+
+
+            <!-- Page 3 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+              3
+            </button>
+
+
+            <!-- Page 4 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+              4
+            </button>
+
+
+            <!-- Page 5 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+              5
+            </button>
+
+
+            <!-- Page 6 -->
+            <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+              6
+            </button>
+
+
+            <!-- Next -->
+            <button type="button" class="w-9 h-9
+                                    flex items-center justify-center
+                                    rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+
+              <span class="material-symbols-outlined text-[20px]">
+                chevron_right
+              </span>
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Create  -->
+  <div
+    class="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm z-[100] flex items-center justify-center transition-opacity duration-300 opacity-0 hidden"
+    id="modalOverlay">
+    <div
+      class="glass-modal w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-transform duration-300 scale-95"
+      id="modalContent">
+
+      <!-- Modal Header -->
+      <div class="px-8 py-6 border-b border-outline-variant flex justify-between items-center bg-white/50">
+        <div>
+          <h3 class="font-headline-sm text-headline-sm text-on-surface">Create New User</h3>
+        </div>
+        <button type="button" aria-label="Close user dialog" class="p-2 hover:bg-surface-container-low rounded-full transition-colors text-on-surface-variant"
+          onclick="toggleModal()">
+          <span class="material-symbols-outlined" data-icon="close">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 min-h-0 px-8 py-6 space-y-6 overflow-y-auto custom-scrollbar">
+
+        <div class="grid grid-cols-2 gap-6">
+          <div class="space-y-1.5">
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+              First Name</label>
+            <input
+              class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md"
+              placeholder="e.g. John" type="text">
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+              Last Name</label>
+            <input
+              class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md"
+              placeholder="e.g. Doe" type="text">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+            Email Address
+          </label>
+          <input
+            class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md"
+            placeholder="john.doe@aair.lab" type="email">
+        </div>
+
+        <!-- Assignment Section -->
+        <div class="grid grid-cols-2 gap-6">
+
+          <div class="space-y-1.5">
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">Role</label>
+            <select
+              class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md appearance-none">
+              <option>Select Role</option>
+              <option>Terminology</option>
+              <option>Manual Labeling</option>
+              <option>AI Labeling</option>
+              <option>Result Analysis</option>
+              <option>Manual Review</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">Team</label>
+            <select
+              class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md appearance-none">
+              <option>Select Team</option>
+              <option>Security Ops</option>
+              <option>Infrastructure</option>
+              <option>Data Ethics</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Security Section -->
+        <div class="hidden p-4 bg-surface-container-low border border-outline-variant rounded-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="font-bold text-body-md text-on-surface">Security Credentials</p>
+              <p class="text-body-sm text-on-surface-variant">Generated passwords are sent to the user's
+                email.</p>
+            </div>
+            <button type="button" disabled title="Password regeneration is not available yet" class="text-primary font-bold text-body-sm hover:underline flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" data-icon="refresh">refresh</span>
+              Regenerate
+            </button>
+          </div>
+          <div class="flex gap-3">
+            <input
+              class="flex-1 px-4 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-code text-body-md text-on-surface-variant"
+              readonly="" type="text" value="AAIR-992-KXL-551">
+            <button type="button" disabled title="Copy is not available yet"
+              class="px-4 py-2 bg-outline-variant/20 hover:bg-outline-variant/30 text-on-surface rounded-lg transition-colors">
+              <span class="material-symbols-outlined text-body-lg" data-icon="content_copy">content_copy</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input class="rounded border-outline-variant text-primary focus:ring-primary" id="resetCheck"
+              type="checkbox">
+            <label class="text-body-sm text-on-surface-variant" for="resetCheck">Force password reset on
+              first login</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-8 py-6 border-t border-outline-variant flex justify-end gap-3 bg-white/50">
+        <button type="button"
+          class="px-6 py-2.5 border border-outline-variant rounded-lg text-body-md font-bold text-on-surface-variant hover:bg-surface-container-low transition-all"
+          onclick="toggleModal()">
+          Cancel
+        </button>
+        <button type="submit"
+          class="gradient-btn px-8 py-2.5 rounded-lg text-white font-bold text-body-md shadow-lg hover:opacity-90 active:scale-95 transition-all">
+          Create
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--Script -->
+  <script src="../../JavaScript/UserCreation.js"></script>
+
+    <script src="../../JavaScript/api.js"></script>
+    <script src="../../JavaScript/workspaceShell.js"></script>
+    <script src="../../JavaScript/navbar.js"></script>
+    <script src="../../JavaScript/workspace.js"></script>
+</body>
+
+</html>

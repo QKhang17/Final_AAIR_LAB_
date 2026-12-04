@@ -1,0 +1,20 @@
+:host { display: block; position: relative; min-width: 0; min-height: 0; width: 100%; height: 100%; color-scheme: light; background: #e8eeeb; color: #18323d; font: 400 11px/1.4 var(--ws-font, sans-serif); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.pdf-toolbar, .pdf-find { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 5px; height: 38px; padding: 4px 8px; border-bottom: 1px solid #d4dfdc; background: #fff; }
+.pdf-toolbar-spacer { flex: 1; }
+button, input { min-height: 28px; border: 1px solid #d5e1dd; border-radius: 5px; color: #294d51; background: #fff; font: inherit; }
+button { min-width: 28px; padding: 3px 7px; cursor: pointer; }
+button:hover { background: #edf5f1; }
+input { width: 44px; padding: 4px; }
+:focus-visible { outline: 2px solid #258c7f; outline-offset: 1px; }
+.pdf-page-count { min-width: 25px; white-space: nowrap; }
+.pdf-zoom { min-width: 36px; text-align: center; }
+.pdf-find { top: 38px; height: 42px; }
+.pdf-find input { width: 100%; min-width: 70px; flex: 1; }
+.pdf-find-status { white-space: nowrap; font-size: 10px; }
+.pdf-viewport { position: absolute; inset: 38px 0 0; overflow: auto; overscroll-behavior: contain; }
+.pdf-find:not([hidden]) ~ .pdf-viewport { top: 80px; }
+.pdf-message { position: absolute; z-index: 2; top: 80px; right: 12px; left: 12px; margin: 0; padding: 15px; border: 1px solid #d5e1dd; border-radius: 7px; background: #fff; text-align: center; }
+.pdfViewer { padding: 8px 0; }
+.pdfViewer .page { box-sizing: content-box; margin-bottom: 8px; }

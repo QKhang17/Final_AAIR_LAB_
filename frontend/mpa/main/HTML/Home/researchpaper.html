@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Verified research publications and benchmarks from the Applied AI Research Laboratory.">
+    <meta name="theme-color" content="#FAF8F3">
+    <title>Research &amp; Publications | AAIR Lab</title>
+    <link rel="icon" type="image/svg+xml" href="/resource/icon/brand/aair-logo.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Newsreader:wght@500;600&amp;display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../Style/home.css">
+    <link rel="stylesheet" href="../../Style/homeEditorial.css">
+    <link rel="stylesheet" href="../../Style/homeDesignSystem.css">
+    <link rel="stylesheet" href="../../Style/jellykeyDesignSystem.css">
+    <link rel="stylesheet" href="../../Style/homeNavbar.css">
+    <link rel="stylesheet" href="../../Style/research.css">
+    <link rel="stylesheet" href="../../Style/homeResearchEditorial.css">
+    <script src="../../JavaScript/home.js" defer></script>
+    <script src="../../JavaScript/research.js" defer></script>
+    <link rel="stylesheet" href="../../Style/language.css">
+    <script src="../../JavaScript/languageVi.js" defer></script>
+    <script src="../../JavaScript/language.js" defer></script>
+</head>
+
+<body class="home-page research-page">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+
+    <!-- Shared AAIR Lab header -->
+    <header class="home-header" id="top-nav">
+        <div class="home-container home-header__inner">
+            <a class="home-brand" href="home.html" aria-label="AAIR Lab home">
+                <img src="/resource/icon/brand/aair-logo.svg" alt="" width="28" height="28">
+                <span>AAIR<span class="home-brand__light"> Lab</span></span>
+            </a>
+            <nav class="home-nav" id="home-navigation" aria-label="Main navigation">
+                <div class="home-nav__item home-nav__item--dropdown">
+                    <button class="home-nav__trigger" type="button" data-nav-section="features" aria-haspopup="true" aria-expanded="false" aria-controls="home-platform-menu">
+                        <span>Platform</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-platform-menu" role="menu" aria-label="Platform">
+                        <a class="home-nav__dropdown-item" href="home.html#features" data-nav-section="features" role="menuitem">
+                            <span class="home-nav__dropdown-title">Document Intelligence</span>
+                            <span class="home-nav__dropdown-description">Explore AAIR's evidence-first document tooling.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="signIn.html" role="menuitem">
+                            <span class="home-nav__dropdown-title">Annotation workspace</span>
+                            <span class="home-nav__dropdown-description">Open the shared annotation workspace.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="home.html#workflow" role="menuitem">
+                            <span class="home-nav__dropdown-title">Review &amp; consensus</span>
+                            <span class="home-nav__dropdown-description">See how experts and models resolve differences.</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="home-nav__item home-nav__item--dropdown is-active">
+                    <button class="home-nav__trigger is-active" type="button" data-nav-section="team" aria-haspopup="true" aria-expanded="false" aria-controls="home-research-menu" aria-current="page">
+                        <span>Research</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-research-menu" role="menu" aria-label="Research">
+                        <a class="home-nav__dropdown-item" href="team.html" data-nav-section="team" role="menuitem">
+                            <span class="home-nav__dropdown-title">Team</span>
+                            <span class="home-nav__dropdown-description">Meet the people behind AAIR's applied research.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="researchpaper.html" role="menuitem" aria-current="page">
+                            <span class="home-nav__dropdown-title">Publications</span>
+                            <span class="home-nav__dropdown-description">Read papers, methods, and empirical findings.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="home.html#about" role="menuitem">
+                            <span class="home-nav__dropdown-title">Benchmarks</span>
+                            <span class="home-nav__dropdown-description">VN-CorpBench, FinIE-LLM, and more.</span>
+                        </a>
+                    </div>
+                </div>
+                <a class="home-nav__link" href="home.html#workflow" data-nav-section="workflow">How it works</a>
+                <a class="home-nav__link" href="home.html#about" data-nav-section="about">About</a>
+            </nav>
+            <div class="home-header__actions">
+                <a class="home-header__signin" href="signIn.html">Sign in</a>
+                <a class="home-button home-workspace-button" href="signIn.html">Open workspace</a>
+                <button class="home-menu" id="homeMenuToggle" type="button" aria-label="Open navigation" aria-controls="home-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" class="research-main">
+        <!-- Research hero -->
+        <section class="research-hero" aria-labelledby="research-page-title">
+            <div class="home-container">
+                <p class="home-eyebrow">RESEARCH</p>
+                <h1 id="research-page-title">Research &amp; Publications</h1>
+                <p>This page lists verified links to completed and ongoing research from AAIR Lab. Only confirmed publication, DOI or PDF URLs are shown.</p>
+            </div>
+        </section>
+
+        <!-- Publication library: hidden until verified publication data is available. -->
+        <section class="research-publications" id="publications" aria-labelledby="publications-title">
+            <div class="home-container">
+                <h2 id="publications-title" class="research-sr-only">Verified publications</h2>
+
+                <div id="researchEmptyState" class="research-empty-state" role="status" aria-live="polite">
+                    <div class="research-empty-state__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false"><path d="M6 3.5h8l4 4V20.5H6z" /><path d="M14 3.5v4h4M9 12h6M9 15.5h6" /></svg>
+                    </div>
+                    <p>No verified publications yet — links appear here once confirmed.</p>
+                    <a class="research-secondary-button" href="contactus.html">Contact the lab</a>
+                </div>
+
+                <div id="publicationLibrary" class="research-library" hidden>
+                    <div class="research-library__toolbar">
+                        <div>
+                            <p class="research-kicker">VERIFIED PUBLICATIONS</p>
+                            <h2>Research papers</h2>
+                        </div>
+                        <label class="research-filter" for="publicationYearFilter">
+                            <span>Filter by year</span>
+                            <select id="publicationYearFilter" aria-label="Filter publications by year"></select>
+                        </label>
+                    </div>
+                    <div id="publicationList" class="publication-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Benchmarks already referenced across the AAIR research system. -->
+        <section class="research-benchmarks" id="benchmarks" aria-labelledby="benchmarks-title">
+            <div class="home-container">
+                <div class="research-section-heading">
+                    <div>
+                        <p class="research-kicker">OPEN RESEARCH ASSETS</p>
+                        <h2 id="benchmarks-title">Benchmarks</h2>
+                    </div>
+                    <p>Datasets and evaluation resources that support reliable document AI research.</p>
+                </div>
+                <div id="benchmarkGrid" class="research-benchmark-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Shared AAIR Lab footer -->
+    <footer class="home-footer">
+        <div class="home-container">
+            <div class="home-footer__main">
+                <div class="home-footer__brand">
+                    <a class="home-brand" href="home.html" aria-label="AAIR Lab home"><img src="/resource/icon/brand/aair-logo.svg" alt="" width="32" height="32" loading="lazy"><span>AAIR<span class="home-brand__light"> Lab</span></span></a>
+                    <p>Human expertise. Intelligent systems.<br>A shared space for applied AI research.</p>
+                    <p class="home-footer__institution">Ho Chi Minh City Open University (HCMCOU)</p>
+                    <div class="home-footer__socials" aria-label="AAIR Lab contact channels">
+                        <a class="home-footer__social-link" href="mailto:contact@aair-lab.example" aria-label="Email AAIR Lab">@</a>
+                        <a class="home-footer__social-link" href="https://github.com/QKhang17/AAIRLAB" target="_blank" rel="noreferrer noopener" aria-label="AAIR Lab on GitHub">GH</a>
+                    </div>
+                </div>
+                <nav aria-label="Platform navigation"><h2>Platform</h2><a href="home.html#features">Features</a><a href="home.html#workflow">How it works</a><a href="signIn.html">Workspace</a></nav>
+                <nav aria-label="Laboratory navigation"><h2>Laboratory</h2><a href="home.html#about">About AAIR</a><a href="team.html">Team &amp; Research</a><a href="researchpaper.html" aria-current="page">Research papers</a><a href="contactus.html">Contact us</a></nav>
+                <div class="home-footer__contact">
+                    <h2>Get in touch</h2>
+                    <a href="mailto:contact@aair-lab.example">contact@aair-lab.example</a>
+                    <p>Research collaboration, benchmark access, and lab inquiries.</p>
+                </div>
+            </div>
+            <div class="home-footer__bottom"><p>© <span id="homeYear">2026</span> AAIR Lab. All rights reserved.</p><div><a href="privacy.html">Privacy policy</a><a href="service.html">Terms of service</a></div></div>
+        </div>
+    </footer>
+</body>
+
+</html>

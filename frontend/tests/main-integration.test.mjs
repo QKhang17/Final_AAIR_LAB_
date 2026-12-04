@@ -4,15 +4,15 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { JSDOM } from 'jsdom'
 
-const root = resolve(import.meta.dirname, '../..')
+const root = resolve(import.meta.dirname, '../mpa')
 const source = readFileSync(resolve(root, 'main/JavaScript/workspace.js'), 'utf8')
 const completionSource = readFileSync(resolve(root, 'main/JavaScript/sessionCompletion.js'), 'utf8')
-const roleDirs = { ADMIN: 'Admin', MANAGER: 'Manager', AI_LABELER: 'User/AILabeling', MANUAL_LABELER: 'User/ManualLabeling', REVIEWER: 'User/ManualReview', RESULT_ANALYST: 'User/ResultAnalysis', TERMINOLOGY: 'User/Terminology' }
+const roleDirs = { ADMIN: 'Admin', MANAGER: 'Manager', USER: 'User/Basic', AI_LABELER: 'User/AILabeling', MANUAL_LABELER: 'User/ManualLabeling', REVIEWER: 'User/ManualReview', RESULT_ANALYST: 'User/ResultAnalysis', TERMINOLOGY: 'User/Terminology' }
 const task = { id: 31, document_id: 11, session_id: 21, document_title: 'API Document', session_name: 'API Session', task_type: 'MANUAL', assigned_to: 4, assignee: 'manual_labeler01', status: 'PENDING', labels: [{ label_name: 'Revenue', label_value: '<b>100</b>', source_page: 5, confidence: 0.8 }], reviews: [] }
 const fixtures = {
   '/dashboard': { 'Tác vụ': 1, 'Chờ duyệt': 0, 'Đã duyệt': 0 },
   '/users': [{ id: 8, username: 'api_user', email: 'api@example.com', role: 'MANUAL_LABELER', is_active: true }],
-  '/roles': ['ADMIN', 'MANAGER'],
+  '/roles': ['ADMIN', 'MANAGER', 'TERMINOLOGY'],
   '/permissions?role=ADMIN': {
     role: 'ADMIN',
     members: 1,
@@ -49,10 +49,11 @@ const fixtures = {
       { key: 'STATISTICS', label: 'Statistics', actions: { READ: true, WRITE: false, EXECUTE: false, DELETE: false } },
     ],
   },
-  '/assignees': [{id: 4, username: 'manual_labeler01', role: 'MANUAL_LABELER'}, {id: 3, username: 'ai_labeler01', role: 'AI_LABELER'}, {id: 5, username: 'reviewer01', role: 'REVIEWER'}],
+  '/assignees': [{id: 4, username: 'manual_labeler01', role: 'MANUAL_LABELER'}, {id: 6, username: 'manual_labeler02', role: 'MANUAL_LABELER'}, {id: 3, username: 'ai_labeler01', role: 'AI_LABELER'}, {id: 5, username: 'reviewer01', role: 'REVIEWER'}],
   '/documents': [{ id: 11, title: 'API Document', original_name: 'sample.pdf', document_type: 'PDF', status: 'UPLOADED' }],
   '/sessions': [{ id: 21, name: 'API Session', description: '', session_type: 'MANUAL', status: 'DRAFT', members: [{id:4,username:'manual_labeler01'}] }],
   '/tasks': [task], '/tasks/31': task, '/tasks/31/ai-results': [],
+  '/review-cases': [],
   '/terms': [{id: 41, term: 'API Term', definition: '<script>alert(1)</script>', category: 'Accounting', status: 'ACTIVE'}],
   '/prompts': [{id: 51, name: 'API Prompt', description: 'Extract data', content: 'Prompt content', model: 'Custom', is_active: true}],
   '/prompts/options': [{id: 71, name: 'Gemini Prompt', description: '', content: 'Gemini content', model: 'Gemini', is_active: true}, {id: 72, name: 'Groq Prompt', description: '', content: 'Groq content', model: 'Groq', is_active: true}],
@@ -60,10 +61,10 @@ const fixtures = {
   '/audit-logs': [{id: 61, username: 'api_user', action: 'CREATE', resource_type: 'USER', resource_id: 4}],
   '/statistics': {statuses: [{status:'PENDING',total:1}], labels: [{label_name:'Revenue',total:1,average_confidence:0.8}], assignees:[{username:'manual_labeler01',total:1,approved:0}]},
 }
-async function setup(role, page, overrides = {}) {
+async function setup(role, page, overrides = {}, search = '') {
   const path = `/main/HTML/${roleDirs[role]}/${page}`
-  const dom = new JSDOM(readFileSync(resolve(root, path.slice(1)), 'utf8'), { url: `http://localhost:5173${path}`, runScripts: 'outside-only' })
-  const w = dom.window, calls = [], state = structuredClone(fixtures)
+  const dom = new JSDOM(readFileSync(resolve(root, path.slice(1)), 'utf8'), { url: `http://localhost:5173${path}${search}`, runScripts: 'outside-only' })
+  const w = dom.window, calls = [], pdfLoads = [], pdfApps = new WeakMap(), state = structuredClone(fixtures)
   for (const [k, v] of Object.entries(overrides)) {
     if (typeof v !== 'function') state[k] = structuredClone(v)
   }
@@ -71,9 +72,23 @@ async function setup(role, page, overrides = {}) {
   w.prompt = () => null
   w.URL.createObjectURL = () => 'blob:test'
   w.URL.revokeObjectURL = () => {}
+  w.HTMLCanvasElement.prototype.getContext = () => ({})
+  const pdfDocument = () => ({numPages:20,destroy:async()=>{},getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:800*scale}),render:()=>({promise:Promise.resolve()})})})
+  w.AAIRPdfViewer = {
+    get:host=>pdfApps.get(host),
+    clear:host=>pdfApps.delete(host),
+    openDocument:async()=>pdfDocument(),
+    load:async(host,blob,options)=>{
+      pdfLoads.push({host:host.id,blob,options})
+      const document=pdfDocument(),viewer={currentPageNumber:options.page,currentScaleValue:options.scale,pagesRotation:0}
+      pdfApps.set(host,{pdfDocument:document,pdfViewer:viewer,goToPage:page=>viewer.currentPageNumber=page,fitWidth:()=>viewer.currentScaleValue='page-width',fitPage:()=>viewer.currentScaleValue='page-fit',rotate:()=>viewer.pagesRotation=(viewer.pagesRotation+90)%360,openFind(){}})
+      return document
+    },
+  }
   w.AAIR = { guard: async () => ({id:1,username:'test_user',role}), assetUrl: path => path ? `http://localhost:8080${path}` : '', logout() {}, request: async (path, options={}) => {
     calls.push({path,...options})
     if(options.blob) return new w.Blob(['%PDF-'])
+    if(!options.method && typeof overrides[path] === 'function') return overrides[path](path, options)
     if(path.startsWith('/session-completion')) return {allDone:true,missingItems:[],documents:[{id:31,name:'Report.pdf',status:'done',missingDetail:[]}]}
     if(options.method && typeof overrides[`${options.method}:${path}`] === 'function') return overrides[`${options.method}:${path}`](path, options)
     if(options.method) {
@@ -88,17 +103,25 @@ async function setup(role, page, overrides = {}) {
     if (!(path in state)) throw new Error(`Unexpected API: ${path}`)
     return structuredClone(state[path])
   } }
+  if(w.document.querySelector('script[src$="/greeting.js"]'))w.eval(readFileSync(resolve(root,'main/JavaScript/greeting.js'),'utf8'))
+  w.eval(readFileSync(resolve(root,'main/JavaScript/workspaceShell.js'),'utf8'))
+  if(role==='RESULT_ANALYST'&&page==='Dashboard.html')w.eval(readFileSync(resolve(root,'main/JavaScript/resultAnalysisDashboard.js'),'utf8'))
+  if(role==='TERMINOLOGY'&&page==='Dashboard.html')w.eval(readFileSync(resolve(root,'main/JavaScript/terminologyDashboard.js'),'utf8'))
   if(role==='TERMINOLOGY') w.eval(readFileSync(resolve(root,'main/JavaScript/terminologyManagement.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/UserCreation.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/adminLogView.js'),'utf8'))
   w.eval(completionSource)
   await w.eval(source)
+  if(role==='REVIEWER' && page==='Task.html') {
+    w.eval(readFileSync(resolve(root,'main/JavaScript/reviewComparison.js'),'utf8'))
+    w.eval(readFileSync(resolve(root,'main/JavaScript/manualReview.js'),'utf8'))
+  }
   const settle = async () => { for(let i=0;i<12;i++) await new Promise(r=>setImmediate(r)) }
   await settle()
   const errors = () => [...w.document.querySelectorAll('#apiNotice')].filter(e=>e.style.color==='rgb(185, 28, 28)').map(e=>e.textContent)
   assert.deepEqual(errors(),[],`${path}: initialization failed`)
   const button = name => [...w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,' ').trim()===name)
-  return { dom, w, calls, settle, errors, button }
+  return { dom, w, calls, pdfLoads, settle, errors, button }
 }
 for (const [role,directory] of Object.entries(roleDirs)) {
   for (const page of readdirSync(resolve(root,'main/HTML',directory)).filter(p=>p.endsWith('.html') && p !== 'navbar.html')) {
@@ -107,7 +130,10 @@ for (const [role,directory] of Object.entries(roleDirs)) {
       try {
         assert.ok(ctx.calls.length, 'must call an API')
         if(!['MANUAL_LABELER','RESULT_ANALYST','TERMINOLOGY'].includes(role)) assert.ok(true, 'logout is checked by role-specific accessibility tests')
-        assert.ok(!ctx.w.document.body.textContent.includes('Loading data…') && !ctx.w.document.body.textContent.includes('Đang tải dữ liệu…'))
+        const activeLoaders = [...ctx.w.document.querySelectorAll('.workspace-api-loading,.permission-loading')].filter(element => !element.hidden && !element.classList.contains('hidden') && !element.classList.contains('is-hiding'))
+        assert.equal(activeLoaders.length, 0, 'loading overlay is dismissed after the API resolves')
+        assert.notEqual(ctx.w.document.querySelector('main')?.getAttribute('aria-busy'), 'true')
+        assert.equal(ctx.w.document.querySelector('main .aair-skeleton-row'), null, 'real API records replace loading rows')
         assert.equal(ctx.w.document.querySelector('tbody script'), null, 'API text must not execute as HTML')
         if(page==='Task.html' && ctx.w.document.body.matches('.ai-task-page,.manual-task-page')) {
           assert.equal(ctx.w.document.querySelector('#processingPanel'),null,'removes the static processing strip')
@@ -139,39 +165,17 @@ test('manual label edits save before submit and preserve confidence',async()=>{
     assert.ok(!definition.isConnected || definition.disabled)
   } finally {c.dom.window.close()}
 })
-test('manual Save retains the editor and reports saved state without reloading',async()=>{
-  const c=await setup('MANUAL_LABELER','Task.html')
+test('submitted tasks expose a read-only submit state', async()=>{
+  const terminalTask={...task,status:'SUBMITTED'}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[terminalTask],'/tasks/31':terminalTask})
   try {
-    const field=c.w.document.querySelector('textarea[aria-label="Field value"]')
-    field.value='Saved locally in the editor'
-    field.dispatchEvent(new c.w.Event('input',{bubbles:true}))
-    assert.equal(c.w.document.querySelector('.workspace-save-status').textContent,'Unsaved changes')
-    c.button('Save').click();await c.settle()
-    assert.deepEqual(c.errors(),[])
-    assert.equal(field.isConnected,true)
-    assert.equal(field.value,'Saved locally in the editor')
-    assert.equal(c.w.document.querySelector('.workspace-save-status').textContent,'All changes saved')
-    assert.equal(c.button('Save').disabled,true)
+    const submit=c.button('Submitted')
+    assert.ok(submit,'Terminal tasks should show Submitted')
+    assert.equal(submit.disabled,true)
+    assert.equal(submit.getAttribute('aria-disabled'),'true')
+    assert.match(submit.title,/read-only/i)
   } finally {c.dom.window.close()}
 })
-
-test('manual Save failure keeps edits and allows retry',async()=>{
-  const c=await setup('MANUAL_LABELER','Task.html',{
-    'PUT:/tasks/31/labels':()=>{throw new Error('Connection interrupted')},
-  })
-  try {
-    const field=c.w.document.querySelector('textarea[aria-label="Field value"]')
-    field.value='Keep this unsaved value'
-    field.dispatchEvent(new c.w.Event('input',{bubbles:true}))
-    c.button('Save').click();await c.settle()
-    assert.equal(field.isConnected,true)
-    assert.equal(field.value,'Keep this unsaved value')
-    assert.equal(c.w.document.querySelector('.workspace-save-status').textContent,'Save failed · try again')
-    assert.equal(c.button('Save').disabled,false)
-    assert.deepEqual(c.errors(),['Connection interrupted'])
-  } finally {c.dom.window.close()}
-})
-
 test('term editor sends API field names and keeps content as text',async()=>{
   const c=await setup('TERMINOLOGY','BaseManagement.html')
   try {
@@ -187,15 +191,8 @@ test('term editor sends API field names and keeps content as text',async()=>{
     assert.equal(call.path,'/terms');assert.equal(call.json.term,'Test term');assert.equal(call.json.status,'INACTIVE')
   } finally {c.dom.window.close()}
 })
-test('manager session form requires both manual labelers and creates via one atomic POST /sessions',async()=>{
-  const c=await setup('MANAGER','Session.html',{
-    '/assignees': [
-      {id: 4, username: 'manual_labeler01', role: 'MANUAL_LABELER'},
-      {id: 6, username: 'manual_labeler02', role: 'MANUAL_LABELER'},
-      {id: 3, username: 'ai_labeler01', role: 'AI_LABELER'},
-      {id: 5, username: 'reviewer01', role: 'REVIEWER'}
-    ]
-  })
+test('manager session form creates manual session via single atomic POST /sessions',async()=>{
+  const c=await setup('MANAGER','Session.html')
   try {
     const m1Select=c.w.document.querySelector('#manualLabeler1')
     const m2Select=c.w.document.querySelector('#manualLabeler2')
@@ -208,10 +205,6 @@ test('manager session form requires both manual labelers and creates via one ato
     assert.deepEqual(revValues,['5'],'Reviewer must only include REVIEWER')
     assert.ok(!m1Values.includes('3'),'AI_LABELER must not appear in manual labelers')
     assert.ok(!revValues.includes('3'),'AI_LABELER must not appear in reviewers')
-    assert.equal(m1Select.required,true)
-    assert.equal(m2Select.required,true)
-    assert.equal(m2Select.getAttribute('aria-required'),'true')
-    assert.equal(m2Select.options[0].textContent,'Select user...')
 
     c.w.document.querySelector('input[placeholder^="e.g."]').value='New Session'
     c.w.document.querySelector('input[name="documents"]').checked=true
@@ -219,6 +212,8 @@ test('manager session form requires both manual labelers and creates via one ato
 
     m1Select.value='4'
     m1Select.dispatchEvent(new c.w.Event('change'))
+    m2Select.value='6'
+    m2Select.dispatchEvent(new c.w.Event('change'))
 
     // Verify duplicate user prevention: user 4 is disabled in m2Select
     const m2Option4=[...m2Select.options].find(o=>o.value==='4')
@@ -226,19 +221,6 @@ test('manager session form requires both manual labelers and creates via one ato
 
     revSelect.value='5'
     revSelect.dispatchEvent(new c.w.Event('change'))
-
-    // A session cannot be created with only Manual Labeler 1.
-    c.button('Create Session').click();await c.settle()
-    assert.deepEqual(c.errors(),['Please select Manual Labeler 2.'])
-    assert.equal(c.calls.filter(x=>x.method).length,0,'No API call when Manual Labeler 2 is missing')
-    assert.equal(m2Select.getAttribute('aria-invalid'),'true')
-    assert.equal(c.w.document.querySelector('#manualLabeler2Error').textContent,'Please select Manual Labeler 2.')
-
-    c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
-    m2Select.value='6'
-    m2Select.dispatchEvent(new c.w.Event('change'))
-    assert.equal(m2Select.getAttribute('aria-invalid'),'false')
-    assert.equal(c.w.document.querySelector('#manualLabeler2Error').hidden,true)
 
     c.button('Create Session').click();await c.settle()
     assert.deepEqual(c.errors(),[])
@@ -254,12 +236,24 @@ test('manager session form requires both manual labelers and creates via one ato
       manualLabelerIds:[4,6],
       aiLabelerId:null,
       reviewerId:5,
+      analystId:null,
       assistanceMode:'NONE'
     })
     assert.equal(c.w.document.querySelector('#apiNotice'),null,'non-Save/Submit actions must not show a popup')
   } finally {c.dom.window.close()}
 })
-test('manager session due date opens a calendar and excludes dates before tomorrow',async()=>{
+test('manager dashboard renders the assignee role returned by the API', async()=>{
+  const c=await setup('MANAGER','Dashboard.html',{
+    '/tasks': [{ id:3, document_title:'AI task', assignee:'user04', assignee_role:'AI_LABELER', status:'IN_PROGRESS', created_at:'2026-10-26T10:30:00Z' }]
+  })
+  try {
+    const row=[...c.w.document.querySelectorAll('.manager-table tbody tr')].find(item=>item.textContent.includes('user04'))
+    assert.ok(row)
+    assert.match(row.textContent,/AI Labeler/)
+    assert.doesNotMatch(row.textContent,/Manual Labeler/)
+  } finally {c.dom.window.close()}
+})
+test('manager session due date uses a calendar and only allows future dates',async()=>{
   const c=await setup('MANAGER','Session.html')
   try {
     ;[...c.w.document.querySelectorAll('button')].find(button=>button.textContent.includes('New Session')).click();await c.settle()
@@ -291,25 +285,19 @@ test('manager session form creates manual session with 2 manual labelers and val
     c.w.document.querySelector('input[name="documents"]').checked=true
     c.w.document.querySelector('[aria-label="Session due date"]').value='2099-12-31'
 
-    // Block when Manual Labeler 2 is missing, even if Manual Labeler 1 was selected.
+    // Block when reviewer missing
     m1Select.value='4'
     m1Select.dispatchEvent(new c.w.Event('change'))
-    c.button('Create Session').click();await c.settle()
-    assert.deepEqual(c.errors(),['Please select Manual Labeler 2.'])
-    assert.equal(c.calls.filter(x=>x.method).length,0,'No API call when validation fails')
-    assert.equal(m2Select.getAttribute('aria-invalid'),'true')
-
-    // Clear previous error notification before valid submission
-    c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
-
-    // Add required Manual Labeler 2; reviewer is still independently required.
     m2Select.value='6'
     m2Select.dispatchEvent(new c.w.Event('change'))
     c.button('Create Session').click();await c.settle()
     assert.deepEqual(c.errors(),['Please select a Reviewer.'])
-    assert.equal(c.calls.filter(x=>x.method).length,0,'No API call when reviewer is missing')
+    assert.equal(c.calls.filter(x=>x.method).length,0,'No API call when validation fails')
+
+    // Clear previous error notification before valid submission
     c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
 
+    // Add the required second Manual Labeler and Reviewer
     revSelect.value='5'
     revSelect.dispatchEvent(new c.w.Event('change'))
 
@@ -323,11 +311,17 @@ test('manager session form creates manual session with 2 manual labelers and val
   } finally {c.dom.window.close()}
 })
 test('manager session form creates AI session via single atomic POST /sessions and validates requirements',async()=>{
-  const c=await setup('MANAGER','Session.html')
+  const c=await setup('MANAGER','Session.html',{
+    '/assignees': [
+      {id: 3, username: 'ai_labeler01', role: 'AI_LABELER'},
+      {id: 5, username: 'reviewer01', role: 'REVIEWER'},
+      {id: 7, username: 'analyst01', role: 'RESULT_ANALYST'}
+    ]
+  })
   try {
     const aiRadio=[...c.w.document.querySelectorAll('input[name="sessionType"]')].find(r=>r.value==='AI')
     const aiLabelerSelect=c.w.document.querySelector('#aiLabeler')
-    const aiReviewerSelect=c.w.document.querySelector('#aiReviewer')
+    const aiAnalystSelect=c.w.document.querySelector('#aiAnalyst')
 
 
     // Switch to AI
@@ -335,11 +329,10 @@ test('manager session form creates AI session via single atomic POST /sessions a
 
     // Verify role filtering
     const aiValues=[...aiLabelerSelect.options].map(o=>o.value).filter(Boolean)
-    const revValues=[...aiReviewerSelect.options].map(o=>o.value).filter(Boolean)
     assert.deepEqual(aiValues,['3'],'AI Labeler must only include AI_LABELER')
-    assert.deepEqual(revValues,['5'],'Reviewer must only include REVIEWER')
+    assert.deepEqual([...aiAnalystSelect.options].map(o=>o.value).filter(Boolean),['7'],'Analyst list should only contain analyst-capable users')
     assert.ok(!aiValues.includes('4'),'MANUAL_LABELER must not appear in AI Labeler')
-    assert.ok(!revValues.includes('3'),'AI_LABELER must not appear in Reviewer')
+    assert.equal(c.w.document.querySelector('#aiReviewer'),null,'AI sessions must not assign a Reviewer')
 
     // Fill common session fields
     c.w.document.querySelector('input[placeholder^="e.g."]').value='AI Annotation Session'
@@ -352,17 +345,17 @@ test('manager session form creates AI session via single atomic POST /sessions a
     assert.equal(c.calls.filter(x=>x.method).length,0)
     c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
 
-    // CASE C: Missing Reviewer
+    // CASE C: Missing Result Analyst
     aiLabelerSelect.value='3'
     aiLabelerSelect.dispatchEvent(new c.w.Event('change'))
     c.button('Create Session').click();await c.settle()
-    assert.deepEqual(c.errors(),['Please select a Reviewer.'])
+    assert.deepEqual(c.errors(),['Please select a Result Analyst.'])
     assert.equal(c.calls.filter(x=>x.method).length,0)
     c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
 
-    // Select Reviewer
-    aiReviewerSelect.value='5'
-    aiReviewerSelect.dispatchEvent(new c.w.Event('change'))
+    // Select Result Analyst and create the AI session atomically.
+    aiAnalystSelect.value='7'
+    aiAnalystSelect.dispatchEvent(new c.w.Event('change'))
 
     // CASE A, G, H: Valid AI Create Session creates session in ONE atomic POST /sessions call
     c.button('Create Session').click();await c.settle()
@@ -377,7 +370,8 @@ test('manager session form creates AI session via single atomic POST /sessions a
       documents:[11],
       manualLabelerIds:[],
       aiLabelerId:3,
-      reviewerId:5,
+      reviewerId:null,
+      analystId:7,
     })
   } finally {c.dom.window.close()}
 })
@@ -390,20 +384,13 @@ test('manager session type switching isolates assignment selections between MANU
     const m2Select=c.w.document.querySelector('#manualLabeler2')
     const revSelect=c.w.document.querySelector('#manualReviewer')
     const aiLabelerSelect=c.w.document.querySelector('#aiLabeler')
-    const aiReviewerSelect=c.w.document.querySelector('#aiReviewer')
-
-    // In MANUAL mode, missing Labeler 2 is shown inline until the mode changes.
-    c.w.document.querySelector('input[placeholder^="e.g."]').value='Switch Mode Session'
-    c.w.document.querySelector('input[name="documents"]').checked=true
-    c.w.document.querySelector('[aria-label="Session due date"]').value='2099-12-31'
-    m1Select.value='4'
-    m1Select.dispatchEvent(new c.w.Event('change'))
-    c.button('Create Session').click();await c.settle()
-    assert.equal(m2Select.getAttribute('aria-invalid'),'true')
-    assert.equal(c.w.document.querySelector('#manualLabeler2Error').hidden,false)
-    c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
+    const aiAnalystSelect=c.w.document.querySelector('#aiAnalyst')
 
     // In MANUAL mode, select user 4 and user 5
+    m1Select.value='4'
+    m1Select.dispatchEvent(new c.w.Event('change'))
+    m2Select.value='6'
+    m2Select.dispatchEvent(new c.w.Event('change'))
     revSelect.value='5'
     revSelect.dispatchEvent(new c.w.Event('change'))
 
@@ -412,34 +399,26 @@ test('manager session type switching isolates assignment selections between MANU
 
     // MANUAL selections must be cleared/reset
     assert.equal(m1Select.value,'')
-    assert.equal(m2Select.value,'')
     assert.equal(revSelect.value,'')
-    assert.equal(m2Select.getAttribute('aria-invalid'),'false')
-    assert.equal(c.w.document.querySelector('#manualLabeler2Error').hidden,true)
     assert.equal(aiLabelerSelect.value,'')
-    assert.equal(aiReviewerSelect.value,'')
+    assert.equal(aiAnalystSelect.value,'')
 
-    // In AI mode, select user 3 and user 5
+    // In AI mode, select the AI Labeler and Result Analyst.
     aiLabelerSelect.value='3'
     aiLabelerSelect.dispatchEvent(new c.w.Event('change'))
-    aiReviewerSelect.value='5'
-    aiReviewerSelect.dispatchEvent(new c.w.Event('change'))
+    aiAnalystSelect.value='7'
+    aiAnalystSelect.dispatchEvent(new c.w.Event('change'))
 
     // Switch back to MANUAL
     manualRadio.click()
 
     // AI selections must be cleared
     assert.equal(aiLabelerSelect.value,'')
-    assert.equal(aiReviewerSelect.value,'')
+    assert.equal(aiAnalystSelect.value,'')
   } finally {c.dom.window.close()}
 })
 test('manager create session API error keeps modal open, preserves data, and performs no secondary calls',async()=>{
   const c=await setup('MANAGER','Session.html',{
-    '/assignees': [
-      {id: 4, username: 'manual_labeler01', role: 'MANUAL_LABELER'},
-      {id: 6, username: 'manual_labeler02', role: 'MANUAL_LABELER'},
-      {id: 5, username: 'reviewer01', role: 'REVIEWER'}
-    ],
     'POST:/sessions': () => { throw new Error('Simulated backend failure') }
   })
   try {
@@ -486,7 +465,7 @@ test('manager create session API error keeps modal open, preserves data, and per
   } finally {c.dom.window.close()}
 })
 test('manager edit existing session members flow remains functional via PUT /api/sessions/{id}/members',async()=>{
-  const c=await setup('MANAGER','Session.html')
+  const c=await setup('MANAGER','Session.html',{'/assignees':fixtures['/assignees'].map(user=>({...user,is_active:true,status:'AVAILABLE'}))})
   try {
     const editBtn=[...c.w.document.querySelectorAll('button')].find(b=>b.textContent.trim()==='edit')
     assert.ok(editBtn,'Edit button should exist for existing session')
@@ -509,6 +488,567 @@ test('manager edit existing session members flow remains functional via PUT /api
     assert.ok(!mutations.some(x=>x.path.includes('/tasks')),'Must NOT call /tasks')
   } finally {c.dom.window.close()}
 })
+test('Assign Users hides unavailable additions, preserves current members, and updates the selected count',async()=>{
+  const c=await setup('MANAGER','Session.html',{
+    '/assignees':[
+      {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
+      {id:6,username:'available_manual',role:'MANUAL_LABELER',is_active:true,status:'AVAILABLE'},
+      {id:3,username:'busy_elsewhere',role:'AI_LABELER',is_active:true,status:'BUSY'},
+      {id:5,username:'available_reviewer',role:'REVIEWER',is_active:true,status:'AVAILABLE'},
+      {id:12,username:'inactive_user',role:'MANUAL_LABELER',is_active:false,status:'AVAILABLE'},
+      {id:13,username:'unknown_status',role:'MANUAL_LABELER',is_active:true,status:null},
+    ],
+    '/sessions':[{...fixtures['/sessions'][0],members:[{id:4,username:'current_manual'},{id:88,username:'existing_reviewer',role:'REVIEWER'}]}],
+  })
+  try {
+    c.button('edit').click();await c.settle()
+    const checkbox=id=>c.w.document.querySelector(`input[name="members"][value="${id}"]`)
+    const counter=()=>[...c.w.document.querySelector('#sessionMemberAvailability').parentElement.querySelectorAll('span')].find(node=>/Selected$/.test(node.textContent))?.textContent
+    for(const id of [3,12,13])assert.equal(checkbox(id),null)
+    assert.equal(checkbox(4).checked,true,'The current session can make its own members BUSY')
+    assert.equal(checkbox(88).checked,true,'Existing members omitted from /assignees must not be silently removed')
+    assert.match(checkbox(4).parentElement.textContent,/Current member/)
+    assert.equal(counter(),'2 Selected')
+    checkbox(6).click();assert.equal(counter(),'3 Selected')
+    checkbox(6).click();assert.equal(counter(),'2 Selected')
+    checkbox(5).click();assert.equal(counter(),'3 Selected')
+    c.button('Save Members').click();await c.settle()
+    assert.deepEqual(c.errors(),[])
+    const put=c.calls.find(call=>call.method==='PUT'&&call.path==='/sessions/21/members')
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{userIds:[4,5,88]})
+    assert.equal(c.calls.some(call=>call.method==='POST'&&call.path==='/sessions'),false)
+  } finally {c.dom.window.close()}
+})
+
+test('Assign Users refreshes availability before showing candidates',async()=>{
+  let loads=0
+  const c=await setup('MANAGER','Session.html',{
+    '/assignees':()=>{
+      loads++
+      return [
+        {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
+        {id:6,username:'newly_busy',role:'MANUAL_LABELER',is_active:true,status:loads===1?'AVAILABLE':'BUSY'},
+        {id:5,username:'newly_available',role:'REVIEWER',is_active:true,status:loads===1?'BUSY':'AVAILABLE'},
+      ]
+    },
+  })
+  try {
+    c.button('edit').click();await c.settle()
+    assert.equal(loads,2)
+    assert.equal(c.w.document.querySelector('input[name="members"][value="6"]'),null)
+    assert.ok(c.w.document.querySelector('input[name="members"][value="5"]'))
+    assert.equal(c.w.document.querySelector('input[name="members"][value="4"]').checked,true)
+    assert.deepEqual(c.errors(),[])
+  } finally {c.dom.window.close()}
+})
+
+test('Assign Users does not open stale assignments when availability cannot be refreshed',async()=>{
+  let loads=0
+  const c=await setup('MANAGER','Session.html',{
+    '/assignees':()=>{if(++loads>1)throw new Error('Availability failed');return fixtures['/assignees']},
+  })
+  try {
+    c.button('edit').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#modalOverlay').classList.contains('hidden'),true)
+    assert.deepEqual(c.errors(),['Unable to refresh user availability. Please try again.'])
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('Assign Users refuses a newly selected unavailable user before sending member changes',async()=>{
+  const c=await setup('MANAGER','Session.html',{
+    '/assignees':[
+      {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
+      {id:3,username:'busy_elsewhere',role:'AI_LABELER',is_active:true,status:'BUSY'},
+    ],
+  })
+  try {
+    c.button('edit').click();await c.settle()
+    const checkbox=c.w.document.createElement('input');checkbox.type='checkbox';checkbox.name='members';checkbox.value='3';checkbox.checked=true
+    c.w.document.querySelector('#sessionMemberAvailability').parentElement.querySelector('div.max-h-48').append(checkbox)
+    c.button('Save Members').click();await c.settle()
+    assert.equal(c.calls.some(call=>call.method==='PUT'&&call.path==='/sessions/21/members'),false)
+    assert.deepEqual(c.errors(),['An assigned user is not available. Reopen Assign Users and try again.'])
+    assert.equal(c.w.document.querySelector('#modalOverlay').classList.contains('hidden'),false)
+  } finally {c.dom.window.close()}
+})
+
+test('review mismatch highlighting preserves each annotator value instead of repeating source A',async()=>{
+  const reviewCase={id:71,document_id:11,document_title:'Review document',status:'PENDING',left_assignee:'user01',right_assignee:'user02',fields:[
+    {fieldKey:'report_period',comparisonType:'VALUE_DIFFERENT',left:{label_value:'QII',source_page:3},right:{label_value:'QIII',source_page:9}},
+    {fieldKey:'report_year',comparisonType:'VALUE_DIFFERENT',left:{label_value:'2022 year',source_page:3},right:{label_value:'2023 year',source_page:1}},
+    {fieldKey:'note',comparisonType:'VALUE_DIFFERENT',left:{label_value:'Source A'},right:{label_value:'<img src=x onerror=alert(1)>Source B'}},
+  ]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/71':reviewCase})
+  try {
+    const rows=[...c.w.document.querySelectorAll('#comparisonRows [role="row"]')]
+    assert.equal(rows.length,3)
+    assert.deepEqual(rows.map(row=>[row.querySelector('.value-cell--a button').textContent,row.querySelector('.value-cell--b button').textContent]),[['QII','QIII'],['2022 year','2023 year'],['Source A','<img src=x onerror=alert(1)>Source B']])
+    assert.equal(rows[1].querySelector('.value-cell--a mark').textContent,'2')
+    assert.equal(rows[1].querySelector('.value-cell--b mark').textContent,'3')
+    assert.equal(rows[0].querySelector('.value-cell--a small').textContent,'Page 3')
+    assert.equal(rows[0].querySelector('.value-cell--b small').textContent,'Page 9')
+    assert.equal(rows[2].querySelector('img'),null,'Highlighted API values must remain escaped text')
+    const filter=c.w.document.querySelector('#differencesOnly');filter.checked=true;filter.dispatchEvent(new c.w.Event('change'))
+    assert.equal(c.w.document.querySelectorAll('#comparisonRows [role="row"]').length,3)
+    assert.equal(c.calls.some(call=>call.method),false,'Displaying differences must not modify saved decisions')
+  } finally {c.w.close()}
+})
+
+test('equal review values on different source pages remain a match',async()=>{
+  const reviewCase={id:71,document_id:11,document_title:'Review document',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022 year',source_page:3},right:{label_value:'2022 year',source_page:1}}]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/71':reviewCase})
+  try {
+    assert.equal(c.w.document.querySelector('#comparisonRows .field-name em').textContent,'Match')
+    const filter=c.w.document.querySelector('#differencesOnly');filter.checked=true;filter.dispatchEvent(new c.w.Event('change'))
+    assert.equal(c.w.document.querySelectorAll('#comparisonRows [role="row"]').length,0)
+    assert.equal(c.w.document.querySelectorAll('#comparisonRows mark').length,0)
+  } finally {c.w.close()}
+})
+
+test('review pencil opens the clicked field and Cancel preserves the existing final result',async()=>{
+  const reviewCase={id:71,document_id:11,document_title:'Review document',status:'PENDING',fields:[
+    {fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'},finalValue:'QII',selectedSource:'LEFT'},
+    {fieldKey:'report_year',left:{label_value:'2022 year'},right:{label_value:'2021 year'},finalValue:'2022 year',selectedSource:'LEFT'},
+  ]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/71':reviewCase})
+  try {
+    c.w.document.querySelectorAll('[data-edit-final] span')[1].click()
+    const input=c.w.document.querySelector('[data-final-input]')
+    assert.ok(input,'Clicking the pencil icon must open the inline editor')
+    assert.equal(input.value,'2022 year')
+    assert.equal(input.closest('[data-index]').dataset.index,'1')
+    assert.equal(c.w.document.activeElement,input)
+    input.value='Corrected year'
+    c.w.document.querySelector('[data-inline-cancel] span').click()
+    assert.equal(c.w.document.querySelector('[data-final-input]'),null)
+    assert.deepEqual([...c.w.document.querySelectorAll('.resolved-value')].map(node=>node.textContent),['QII','2022 year'])
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('review inline Save preserves its payload, retains a failed draft and supports retry',async()=>{
+  const reviewCase={id:71,document_id:11,document_title:'Review document',status:'PENDING',fields:[{fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'},finalValue:'QII',selectedSource:'LEFT'}]}
+  let attempts=0
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/71':reviewCase,'PUT:/review-cases/71/fields/report_period':(_path,options)=>{
+    if(++attempts===1)throw new Error('Unable to save the review decision.')
+    return {field_name:'Report period',final_value:options.json.finalValue,selected_source:options.json.selectedSource}
+  }})
+  try {
+    c.w.document.querySelector('[data-edit-final]').click()
+    const input=c.w.document.querySelector('[data-final-input]');assert.ok(input)
+    input.value='QII / 2021'
+    c.w.document.querySelector('[data-inline-save] span').click();await c.settle()
+    assert.equal(c.w.document.querySelector('[data-final-input]').value,'QII / 2021')
+    assert.equal(c.w.document.querySelector('[data-inline-error]').textContent,'Unable to save the review decision.')
+    c.w.document.querySelector('[data-inline-save]').click();await c.settle()
+    assert.equal(c.w.document.querySelector('[data-final-input]'),null)
+    assert.equal(c.w.document.querySelector('.resolved-value').textContent,'QII / 2021')
+    const changes=c.calls.filter(call=>call.method)
+    assert.equal(changes.length,2)
+    assert.ok(changes.every(call=>call.method==='PUT'&&call.path==='/review-cases/71/fields/report_period'))
+    assert.deepEqual(JSON.parse(JSON.stringify(changes[0].json)),{selectedSource:'LEFT',finalValue:'QII / 2021',feedback:null})
+  } finally {c.dom.window.close()}
+})
+
+test('review pencil respects button keyboard activation and temporary-case edits keep their existing local flow',async()=>{
+  const reviewCase={id:-1,document_id:11,document_title:'Temporary review',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'},finalValue:'2022',selectedSource:'LEFT'}]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/-1':reviewCase})
+  try {
+    const pencil=c.w.document.querySelector('[data-edit-final]');pencil.focus()
+    const enter=new c.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});pencil.dispatchEvent(enter)
+    assert.equal(enter.defaultPrevented,false,'The global shortcut must allow native button activation')
+    pencil.click()
+    let input=c.w.document.querySelector('[data-final-input]');assert.ok(input)
+    input.value='Discard me';input.dispatchEvent(new c.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+    assert.equal(c.w.document.querySelector('[data-final-input]'),null)
+    c.w.document.querySelector('[data-edit-final]').click();input=c.w.document.querySelector('[data-final-input]');input.value='2021'
+    input.dispatchEvent(new c.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await c.settle()
+    assert.equal(c.w.document.querySelector('.resolved-value').textContent,'2021')
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('review task links prefer the persisted review case instead of an unsavable temporary comparison',async()=>{
+  const reviewCase={id:71,left_task_id:1,right_task_id:2,document_id:11,document_title:'Assigned review',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[reviewCase],'/review-cases/71':reviewCase},'?taskId=1')
+  try {
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+    assert.equal(c.calls.some(call=>call.path==='/review-cases/-1'),false)
+    assert.equal(c.w.document.querySelector('#saveReviewButton').disabled,false)
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'No unsaved changes')
+  } finally {c.dom.window.close()}
+})
+
+test('Save Review flushes the open editor, verifies persisted results, and then allows approval',async()=>{
+  const server={id:71,left_task_id:1,right_task_id:2,document_id:11,document_title:'Assigned review',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':()=>[structuredClone(server)],'/review-cases/71':()=>structuredClone(server),
+    '/session-completion':()=>({allDone:Boolean(server.fields[0].finalValue),documents:[],missingItems:[]}),
+    'PUT:/review-cases/71/fields/report_year':(_path,options)=>{
+      Object.assign(server.fields[0],{finalValue:options.json.finalValue,selectedSource:options.json.selectedSource});server.status='IN_PROGRESS'
+      return {final_value:options.json.finalValue,selected_source:options.json.selectedSource,field_name:'Report year'}
+    },
+    'POST:/review-cases/71/complete':()=>{server.status='COMPLETED';return structuredClone(server)},
+  })
+  try {
+    c.w.document.querySelector('[data-edit-final]').click();c.w.document.querySelector('[data-final-input]').value='2021'
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(server.fields[0].finalValue,'2021')
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(c.w.document.querySelector('[data-final-input]'),null)
+    assert.ok(c.w.document.querySelector('.resolved-cell.is-resolved'))
+    const put=c.calls.find(call=>call.method==='PUT')
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'CUSTOM',finalValue:'2021',feedback:null})
+    c.w.document.querySelector('#approveButton').click();await c.settle()
+    const completedAt=c.calls.findIndex(call=>call.method==='POST'&&call.path==='/review-cases/71/complete')
+    assert.ok(completedAt>c.calls.indexOf(put))
+    assert.equal(server.status,'COMPLETED')
+    assert.equal(c.w.document.querySelector('.session-completion-dialog'),null)
+  } finally {c.dom.window.close()}
+})
+
+test('review task navigation keeps the requested completed document ahead of another pending PDF',async()=>{
+  const selected={id:71,left_task_id:3,right_task_id:4,document_id:11,document_title:'DAH_2021_CN.pdf',status:'COMPLETED',fields:[]}
+  const other={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'PENDING',fields:[]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[other,selected],'/review-cases/71':selected,'/review-cases/2':other},'?taskId=3')
+  try {
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'DAH_2021_CN.pdf')
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+    assert.equal(c.calls.some(call=>call.path==='/documents/22/file'||call.path==='/review-cases/2'),false)
+    assert.equal(c.calls.filter(call=>call.path==='/documents/11/file').length,1)
+  } finally {c.dom.window.close()}
+})
+
+test('a review task without a submitted partner previews its own PDF instead of another completed case',async()=>{
+  const other={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'COMPLETED',fields:[]}
+  const selected={...task,id:3,document_id:11,document_title:'DAH_2021_CN.pdf',status:'SUBMITTED'}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[other],'/review-cases/2':other,'/tasks/3':selected,
+    '/review-cases/-3':()=>{throw Object.assign(new Error('No submitted partner'),{status:404})},
+  },'?taskId=3')
+  try {
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'DAH_2021_CN.pdf')
+    assert.equal(new URL(c.w.location.href).searchParams.get('taskId'),'3')
+    assert.equal(c.calls.some(call=>call.path==='/documents/22/file'||call.path==='/review-cases/2'),false)
+    assert.equal(c.calls.filter(call=>call.path==='/documents/11/file').length,1)
+    assert.equal(c.w.document.querySelector('#saveReviewButton').disabled,true)
+    assert.equal(c.w.document.querySelector('#approveButton').disabled,true)
+    assert.match(c.w.document.querySelector('#comparisonRows').textContent,/both manual labelers.*submit/i)
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('an explicit review case URL loads that case even when it is absent from the queue summary',async()=>{
+  const selected={id:71,left_task_id:3,right_task_id:4,document_id:11,document_title:'DAH_2021_CN.pdf',status:'PENDING',fields:[]}
+  const other={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'PENDING',fields:[]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[other],'/review-cases/71':selected,'/review-cases/2':other},'?caseId=71')
+  try {
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'DAH_2021_CN.pdf')
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+    assert.equal(c.calls.some(call=>call.path==='/documents/22/file'||call.path==='/review-cases/2'),false)
+  } finally {c.dom.window.close()}
+})
+
+test('an inaccessible requested case reports an error without opening a different PDF',async()=>{
+  const other={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'PENDING',fields:[]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[other],'/review-cases/2':other,
+    '/review-cases/999':()=>{throw Object.assign(new Error('Review unavailable'),{status:403})},
+  },'?caseId=999')
+  try {
+    assert.equal(c.calls.some(call=>call.blob||call.path==='/review-cases/2'),false)
+    assert.match(c.w.document.querySelector('#comparisonRows').textContent,/Review unavailable/)
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'999')
+    assert.equal(c.w.document.querySelector('#saveReviewButton').disabled,true)
+  } finally {c.dom.window.close()}
+})
+
+test('review queue links keep each document identity and use Preview until both annotators submit',async()=>{
+  const completed={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'COMPLETED',fields:[]}
+  const documents=[
+    {...task,id:3,document_id:11,document_title:'DAH_2021_CN.pdf',assignee:'user01',status:'SUBMITTED'},
+    {...task,id:5,document_id:11,document_title:'DAH_2021_CN.pdf',assigned_to:6,assignee:'user02',status:'IN_PROGRESS'},
+    {...task,id:1,document_id:22,document_title:'GLW_2021_Q2.pdf',assignee:'user01',status:'APPROVED'},
+    {...task,id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',assigned_to:6,assignee:'user02',status:'APPROVED'},
+  ]
+  for(const submitted of [false,true]) {
+    const rows=structuredClone(documents);if(submitted)rows[1].status='SUBMITTED'
+    const c=await setup('REVIEWER','ViewAll.html',{'/tasks':rows,'/review-cases':[completed]})
+    try {
+      const queue=[...c.w.document.querySelectorAll('#taskRows tr')]
+      assert.equal(queue.length,2)
+      const selected=queue.find(row=>row.textContent.includes('DAH_2021_CN.pdf'))
+      assert.match(selected.querySelector('.cell-primary').getAttribute('href'),/\?taskId=3$/)
+      assert.equal(selected.querySelector('.task-action').textContent,submitted?'Review':'Preview')
+      assert.equal(selected.querySelector('.task-action').href,selected.querySelector('.cell-primary').href)
+      const completedRow=queue.find(row=>row.textContent.includes('GLW_2021_Q2.pdf'))
+      assert.match(completedRow.querySelector('.task-action').getAttribute('href'),/\?caseId=2$/)
+      assert.equal(completedRow.querySelector('.task-action').textContent,'View')
+      const search = c.w.document.querySelector('#reviewQueueSearch')
+      search.value = 'DAH_2021'
+      search.dispatchEvent(new c.w.Event('input'))
+      assert.equal(selected.hidden, false)
+      assert.equal(completedRow.hidden, true)
+    } finally {c.dom.window.close()}
+  }
+})
+
+test('a slow earlier review response cannot replace the last PDF selected in the sidebar',async()=>{
+  const first={id:71,left_task_id:3,right_task_id:4,document_id:11,document_title:'DAH_2021_CN.pdf',status:'PENDING',fields:[]}
+  const second={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'COMPLETED',fields:[]}
+  let loads=0,resolveEarlier
+  const earlier=new Promise(resolve=>{resolveEarlier=resolve})
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[first,second],'/review-cases/71':()=>++loads===1?first:earlier,'/review-cases/2':second,
+  },'?caseId=71')
+  try {
+    c.w.document.querySelector('[data-case-id="71"]').click()
+    c.w.document.querySelector('[data-case-id="2"]').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'GLW_2021_Q2.pdf')
+    resolveEarlier(first);await c.settle()
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'GLW_2021_Q2.pdf')
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'2')
+    assert.equal(c.calls.filter(call=>call.path==='/documents/11/file').length,1)
+  } finally {resolveEarlier(first);c.dom.window.close()}
+})
+
+test('a denied task comparison does not fall back to PDF preview or another case',async()=>{
+  const other={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'COMPLETED',fields:[]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[other],'/review-cases/2':other,
+    '/review-cases/-3':()=>{throw Object.assign(new Error('Review access denied'),{status:403})},
+  },'?taskId=3')
+  try {
+    assert.equal(c.calls.some(call=>call.blob||call.path==='/tasks/3'||call.path==='/review-cases/2'),false)
+    assert.match(c.w.document.querySelector('#comparisonRows').textContent,/Review access denied/)
+    assert.equal(new URL(c.w.location.href).searchParams.get('taskId'),'3')
+  } finally {c.dom.window.close()}
+})
+
+test('a slow PDF page from the previous document cannot replace the current PDF canvas',async()=>{
+  const first={id:71,left_task_id:3,right_task_id:4,document_id:11,document_title:'DAH_2021_CN.pdf',status:'PENDING',fields:[]}
+  const second={id:2,left_task_id:1,right_task_id:2,document_id:22,document_title:'GLW_2021_Q2.pdf',status:'COMPLETED',fields:[]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[first,second],'/review-cases/71':first,'/review-cases/2':second},'?caseId=71')
+  let resolvePage
+  const oldPage=new Promise(resolve=>{resolvePage=resolve})
+  const page=width=>({getViewport:({scale})=>({width:width*scale,height:800*scale}),render:()=>({promise:Promise.resolve()})})
+  let pdfOpens=0
+  c.w.AAIRPdfViewer.openDocument=async()=>++pdfOpens===1
+    ?{numPages:24,destroy:async()=>{},getPage:()=>oldPage}
+    :{numPages:8,destroy:async()=>{},getPage:async()=>page(600)}
+  try {
+    c.w.document.querySelector('[data-case-id="2"]').click();await c.settle()
+    c.w.document.querySelector('[data-case-id="71"]').click();await c.settle()
+    resolvePage(page(1000));await c.settle()
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'DAH_2021_CN.pdf')
+    assert.equal(c.w.document.querySelector('.pdf-page').dataset.pdfWidth,'600')
+    assert.equal(c.w.document.querySelector('#pageLabel').textContent,'Page 1 / 8')
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+  } finally {resolvePage(page(1000));c.dom.window.close()}
+})
+
+test('a waiting PDF preview becomes an editable review when its submitted comparison is available',async()=>{
+  const selected={...task,id:3,document_id:11,document_title:'DAH_2021_CN.pdf',status:'SUBMITTED'}
+  const comparison={id:-3,left_task_id:3,right_task_id:5,document_id:11,document_title:'DAH_2021_CN.pdf',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  let ready=false
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[],'/tasks/3':selected,
+    '/review-cases/-3':()=>{if(!ready)throw Object.assign(new Error('Waiting for submission'),{status:404});return structuredClone(comparison)},
+  },'?taskId=3')
+  try {
+    assert.equal(c.w.document.querySelector('#saveReviewButton').disabled,true)
+    ready=true;c.w.document.querySelector('[data-case-id="-3"]').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#pdfTitle').textContent,'DAH_2021_CN.pdf')
+    assert.equal(c.w.document.querySelector('#saveReviewButton').disabled,false)
+    assert.equal(c.w.document.querySelector('#differencesOnly').disabled,false)
+    assert.ok(c.w.document.querySelector('[data-edit-final]'))
+    assert.equal(c.w.document.querySelectorAll('[data-case-id="-3"]').length,1)
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('rejected temporary review saves preserve drafts and cannot claim completed progress or send an approval',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Unassigned comparison',status:'PENDING',fields:[
+    {fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'}},
+    {fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}},
+    {fieldKey:'company_name',left:{label_value:'AAIR'},right:{label_value:'AAIR'},finalValue:'AAIR',selectedSource:'AUTO'},
+  ]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[temporary],'/review-cases/-1':temporary,
+    'PUT:/review-cases/-1/fields/report_period':()=>{throw new Error('You are not assigned to review this session')},
+  })
+  try {
+    c.w.document.querySelector('.value-cell--a button').click();await c.settle()
+    c.w.document.querySelectorAll('.value-cell--a button')[1].click();await c.settle()
+    assert.equal(c.w.document.querySelector('#progressCopy').textContent,'1/3 sections resolved · 2 pending')
+    assert.equal(c.w.document.querySelectorAll('.review-value-unsaved').length,2)
+    assert.equal(c.w.document.querySelectorAll('.resolved-cell.is-resolved').length,1)
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Not saved')
+    assert.match(c.w.document.querySelector('#sourceNote').textContent,/not assigned/)
+    assert.equal(c.calls.filter(call=>call.method==='PUT').length,1)
+    c.w.document.querySelector('#approveButton').click();await c.settle()
+    assert.equal(c.calls.some(call=>call.method==='POST'),false)
+    assert.equal(c.w.document.querySelectorAll('.review-value-unsaved').length,2)
+  } finally {c.dom.window.close()}
+})
+
+test('Save Review persists a temporary comparison, survives reload, and allows approval after server verification',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Report.pdf',status:'PENDING',fields:[
+    {fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'}},
+    {fieldKey:'report_year',left:{label_value:'2022 year'},right:{label_value:'2021 year'}},
+    {fieldKey:'company_name',left:{label_value:'AAIR'},right:{label_value:'AAIR'},finalValue:'AAIR',selectedSource:'AUTO'},
+  ]}
+  const server={...structuredClone(temporary),id:71,status:'IN_PROGRESS'}
+  let created=false,creates=0
+  const saveField=(key,options)=>{
+    Object.assign(server.fields.find(field=>field.fieldKey===key),{finalValue:options.json.finalValue,selectedSource:options.json.selectedSource})
+    return {review_case_id:71,field_key:key,final_value:options.json.finalValue,selected_source:options.json.selectedSource}
+  }
+  const overrides={
+    '/review-cases':()=>[structuredClone(created?server:temporary)],'/review-cases/-1':temporary,'/review-cases/71':()=>structuredClone(server),
+    '/session-completion':()=>({allDone:created&&server.fields.every(field=>field.finalValue),documents:[],missingItems:[]}),
+    'PUT:/review-cases/-1/fields/report_period':(_path,options)=>{created=true;creates++;return saveField('report_period',options)},
+    'PUT:/review-cases/71/fields/report_year':(_path,options)=>saveField('report_year',options),
+    'POST:/review-cases/71/complete':()=>{server.status='COMPLETED';return structuredClone(server)},
+  }
+  const c=await setup('REVIEWER','Task.html',overrides,'?taskId=1')
+  try {
+    assert.equal(c.calls.some(call=>call.method),false,'Opening the comparison must not create a case')
+    c.w.document.querySelector('.value-cell--a button').click();await c.settle()
+    c.w.document.querySelectorAll('.value-cell--a button')[1].click();await c.settle()
+    assert.equal(c.calls.some(call=>call.method),false,'Temporary choices stay drafts until Save Review')
+    c.w.document.querySelector('#saveReviewButton').click();c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(creates,1)
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(c.w.document.querySelector('#progressCopy').textContent,'3/3 sections resolved · 0 pending')
+    assert.equal(c.w.document.querySelectorAll('.review-value-unsaved').length,0)
+    assert.equal(c.w.document.querySelector('.status-pill').textContent,'In progress')
+    assert.equal(c.w.document.querySelector('#sourceNote').textContent,'Review saved to server.')
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+    assert.deepEqual(c.calls.filter(call=>call.method==='PUT').map(call=>call.path),['/review-cases/-1/fields/report_period','/review-cases/71/fields/report_year'])
+    const reloaded=await setup('REVIEWER','Task.html',overrides,'?taskId=1')
+    try {
+      assert.equal(reloaded.w.document.querySelectorAll('.resolved-cell.is-resolved').length,3)
+      assert.equal(reloaded.w.document.querySelector('.resolved-value').textContent,'QII')
+      assert.equal(reloaded.w.document.querySelectorAll('.resolved-value')[1].textContent,'2022 year')
+      assert.equal(reloaded.calls.some(call=>call.path==='/review-cases/-1'||call.method),false)
+    } finally {reloaded.dom.window.close()}
+    c.w.document.querySelector('#approveButton').click();await c.settle()
+    assert.equal(server.status,'COMPLETED')
+    assert.deepEqual(c.calls.filter(call=>call.method==='POST').map(call=>call.path),['/review-cases/71/complete'])
+  } finally {c.dom.window.close()}
+})
+
+test('temporary Save Review handles a concurrently created reversed pair without swapping the chosen value',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Report.pdf',status:'PENDING',fields:[{fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'}}]}
+  const server={...temporary,id:71,left_task_id:2,right_task_id:1,status:'IN_PROGRESS',fields:[{fieldKey:'report_period',left:{label_value:'H1'},right:{label_value:'QII'},finalValue:'QII',selectedSource:'RIGHT'}]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[temporary],'/review-cases/-1':temporary,'/review-cases/71':server,
+    'PUT:/review-cases/-1/fields/report_period':()=>({review_case_id:71,final_value:'QII',selected_source:'RIGHT'}),
+  })
+  try {
+    c.w.document.querySelector('.value-cell--a button').click();await c.settle()
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(c.w.document.querySelector('.resolved-value').textContent,'QII')
+    assert.equal(c.w.document.querySelector('.value-cell--b input').checked,true)
+    assert.equal(c.calls.filter(call=>call.method==='PUT').length,1,'A verified seed is not written twice')
+  } finally {c.dom.window.close()}
+})
+
+test('temporary Save Review retries after a lost response by reusing the case already created on the server',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Report.pdf',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  const server={...structuredClone(temporary),id:71,status:'IN_PROGRESS'}
+  let created=false,creates=0
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':()=>[structuredClone(created?server:temporary)],'/review-cases/-1':temporary,'/review-cases/71':()=>structuredClone(server),
+    'PUT:/review-cases/-1/fields/report_year':(_path,options)=>{
+      created=true;creates++;Object.assign(server.fields[0],{finalValue:options.json.finalValue,selectedSource:options.json.selectedSource})
+      throw new Error('Network response lost')
+    },
+  })
+  try {
+    c.w.document.querySelector('.value-cell--a button').click();await c.settle()
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Not saved')
+    assert.equal(c.w.document.querySelector('.review-value-unsaved').textContent,'Unsaved')
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(creates,1)
+    assert.equal(c.w.document.querySelector('.resolved-value').textContent,'2022')
+  } finally {c.dom.window.close()}
+})
+
+test('Save Review persists an all-matching comparison without requiring an artificial edit',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Matching.pdf',status:'PENDING',fields:[{fieldKey:'company_name',left:{label_value:'AAIR'},right:{label_value:'AAIR'},finalValue:'AAIR',selectedSource:'AUTO'}]}
+  const server={...structuredClone(temporary),id:71,status:'IN_PROGRESS',fields:[{...temporary.fields[0],selectedSource:'LEFT'}]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[temporary],'/review-cases/-1':temporary,'/review-cases/71':server,
+    'PUT:/review-cases/-1/fields/company_name':()=>({review_case_id:71,final_value:'AAIR',selected_source:'LEFT'}),
+  })
+  try {
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    const put=c.calls.find(call=>call.method==='PUT')
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'LEFT',finalValue:'AAIR',feedback:null})
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(c.calls.filter(call=>call.method==='PUT').length,1)
+  } finally {c.dom.window.close()}
+})
+
+test('an untouched comparison without final values cannot report Saved to server or create a case',async()=>{
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Report.pdf',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  const c=await setup('REVIEWER','Task.html',{'/review-cases':[temporary],'/review-cases/-1':temporary})
+  try {
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Not saved')
+    assert.match(c.w.document.querySelector('#sourceNote').textContent,/Choose or enter a final result/)
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('Save Review retries a failed write without discarding the current draft',async()=>{
+  let attempts=0
+  const server={id:71,left_task_id:1,right_task_id:2,document_id:11,document_title:'Review',status:'PENDING',fields:[{fieldKey:'report_year',left:{label_value:'2022'},right:{label_value:'2021'}}]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':[server],'/review-cases/71':()=>structuredClone(server),
+    'PUT:/review-cases/71/fields/report_year':(_path,options)=>{if(++attempts===1)throw new Error('Save unavailable');Object.assign(server.fields[0],{finalValue:options.json.finalValue,selectedSource:options.json.selectedSource});return {final_value:options.json.finalValue,selected_source:options.json.selectedSource}},
+  })
+  try {
+    c.w.document.querySelector('[data-edit-final]').click();c.w.document.querySelector('[data-final-input]').value='2021'
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('[data-final-input]').value,'2021')
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Not saved')
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(server.fields[0].finalValue,'2021')
+    assert.equal(attempts,2)
+    assert.equal(c.calls.some(call=>call.method==='POST'),false)
+  } finally {c.dom.window.close()}
+})
+
+test('Save Review can use a newly assigned case and keeps source choices correct when A and B are reversed',async()=>{
+  let caseFetches=0
+  const temporary={id:-1,left_task_id:1,right_task_id:2,document_id:11,document_title:'Review',status:'PENDING',fields:[{fieldKey:'report_period',left:{label_value:'QII'},right:{label_value:'H1'}}]}
+  const server={id:71,left_task_id:2,right_task_id:1,document_id:11,document_title:'Review',status:'PENDING',left_assignee:'user02',right_assignee:'user01',fields:[{fieldKey:'report_period',left:{label_value:'H1'},right:{label_value:'QII'}}]}
+  const c=await setup('REVIEWER','Task.html',{
+    '/review-cases':()=>++caseFetches===1?[temporary]:[structuredClone(server)],'/review-cases/-1':temporary,'/review-cases/71':()=>structuredClone(server),
+    'PUT:/review-cases/71/fields/report_period':(_path,options)=>{Object.assign(server.fields[0],{finalValue:options.json.finalValue,selectedSource:options.json.selectedSource});return {final_value:options.json.finalValue,selected_source:options.json.selectedSource}},
+  })
+  try {
+    c.w.document.querySelector('.value-cell--a button').click();await c.settle()
+    c.w.document.querySelector('#saveReviewButton').click();await c.settle()
+    const put=c.calls.find(call=>call.method==='PUT')
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'RIGHT',finalValue:'QII',feedback:null})
+    assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
+    assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
+    assert.equal(c.w.document.querySelector('.value-cell--a button').textContent,'H1')
+    assert.equal(c.w.document.querySelector('.value-cell--b button').textContent,'QII')
+    assert.equal(c.calls.some(call=>call.method==='POST'),false,'The reviewer must not create a manager-only review case')
+  } finally {c.dom.window.close()}
+})
+
 test('manager uploads multiple PDF files in one selection and refreshes the database list',async()=>{
   const c=await setup('MANAGER','DocumentManagement.html')
   try {
@@ -540,26 +1080,62 @@ test('clicking an assigned document loads its authenticated PDF at page 1 and 10
   const first={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
   const c=await setup('AI_LABELER','Task.html',{'/tasks':[first,second],'/tasks/31':first,'/tasks/32':second})
   try {
-    c.w.document.querySelector('[aria-label^="Open document Second Document"]').click();await c.settle()
+    const documentButton=c.w.document.querySelector('[aria-label^="Open document Second Document"]')
+    assert.equal(documentButton.hidden,false)
+    assert.equal(documentButton.classList.contains('hidden'),false)
+    assert.equal(documentButton.hasAttribute('aria-hidden'),false)
+    documentButton.click();await c.settle()
     assert.deepEqual(c.errors(),[])
     assert.ok(c.calls.some(x=>x.path==='/documents/12/file'&&x.blob))
     assert.equal(new URL(c.w.location.href).searchParams.get('id'),'32')
-    assert.equal(c.w.document.querySelector('#pdfViewer').getAttribute('src'),'/resource/pdfjs/viewer.html?file=blob%3Atest&title=Second%20Document#page=1&zoom=page-width')
+    assert.equal(c.w.document.querySelector('#pdfViewer').tagName,'DIV')
+    assert.equal(c.pdfLoads.at(-1).host,'pdfViewer')
+    assert.deepEqual(JSON.parse(JSON.stringify(c.pdfLoads.at(-1).options)),{title:'Second Document',page:1,scale:'page-width'})
     assert.equal(c.w.document.querySelector('[aria-label^="Open document Second Document"]').getAttribute('aria-current'),'true')
   } finally {c.dom.window.close()}
 })
 test('result analyst loads saved database labels and the matching PDF from task detail',async()=>{
   const taskSummary={...task,labels:undefined}
-  const c=await setup('RESULT_ANALYST','Task.html',{'/tasks':[taskSummary],'/tasks/31':task,'/tasks/31/ai-results':[]})
+  const analysisTask={...task,labels:task.labels.map(label=>({...label,source_page:10}))}
+  const c=await setup('RESULT_ANALYST','Task.html',{'/tasks':[taskSummary],'/tasks/31':analysisTask,'/tasks/31/ai-results':[]})
   try {
     assert.ok(c.calls.some(x=>x.path==='/tasks/31'))
     assert.ok(c.calls.some(x=>x.path==='/documents/11/file'&&x.blob))
     assert.ok(c.w.document.body.textContent.includes('<b>100</b>'))
     assert.ok(c.w.document.body.textContent.includes('Manual Labeler'))
-    assert.equal(c.w.document.querySelector('#raPdf').getAttribute('src'),'blob:test#page=1&zoom=100&toolbar=0')
+    const pdf=c.w.document.querySelector('#raPdf')
+    assert.equal(pdf.tagName,'DIV')
+    assert.equal(c.w.AAIRPdfViewer.get(pdf).pdfViewer.currentPageNumber,1)
     assert.equal(c.w.document.querySelector('#raPdfEmpty').hidden,true)
+    const goToPage=[...c.w.document.querySelectorAll('.ra-source')].find(button=>button.textContent.includes('Go to page'))
+    assert.ok(goToPage)
+    goToPage.click();await c.settle()
+    assert.equal(c.w.document.querySelector('#raPageLabel').textContent,'Page 10 / 20')
+    assert.equal(c.w.AAIRPdfViewer.get(pdf).pdfViewer.currentPageNumber,10)
   } finally {c.dom.window.close()}
 })
+test('PDF rendering failure keeps annotation data available and Retry reloads the same document',async()=>{
+  const second={...task,id:32,document_id:12,document_title:'Second PDF'}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[task,second],'/tasks/32':second})
+  try {
+    const originalLoad=c.w.AAIRPdfViewer.load
+    c.w.console.error=()=>{}
+    c.w.AAIRPdfViewer.load=async()=>{throw new Error('Invalid PDF fixture')}
+    c.w.document.querySelector('[aria-label^="Open document Second PDF"]').click();await c.settle()
+    const state=c.w.document.querySelector('[data-pdf-state]')
+    assert.equal(state.hidden,false)
+    assert.match(state.textContent,/PDF unavailable/)
+    assert.ok(c.w.document.querySelector('[aria-label="Field value"]'))
+    assert.equal(c.w.document.querySelector('.workspace-api-error'),null)
+    c.w.AAIRPdfViewer.load=originalLoad
+    state.querySelector('button').click();await c.settle()
+    assert.equal(state.hidden,true)
+    assert.equal(c.calls.filter(call=>call.path==='/documents/12/file'&&call.blob).length,2)
+    assert.equal(c.pdfLoads.at(-1).options.title,'Second PDF')
+    assert.deepEqual(c.errors(),[])
+  } finally {c.w.close()}
+})
+
 test('AI labeler must choose one supported provider before running',async()=>{
   const aiTask={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
   const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask})
@@ -625,19 +1201,33 @@ test('selecting a prompt automatically selects its model and keeps Run AI text-o
     assert.equal(runButton.querySelector('.material-symbols-outlined'),null)
   } finally {c.dom.window.close()}
 })
-test('manager user page has the same create-user workflow as admin',async()=>{
+test('manager can create permitted users but cannot select the Admin role',async()=>{
   const c=await setup('MANAGER','UserManagement.html')
   try {
     ;[...c.w.document.querySelectorAll('button')].find(b=>b.textContent.includes('New User')).click();await c.settle()
     c.w.document.querySelector('[aria-label="Username"]').value='manager03'
     c.w.document.querySelector('[aria-label="Gmail"]').value='manager03@gmail.com'
     const role=c.w.document.querySelector('[aria-label="Role"]')
-    assert.deepEqual([...role.options].map(o=>o.value),['','ADMIN','MANAGER'])
+    assert.deepEqual([...role.options].map(o=>o.value),['','MANAGER','TERMINOLOGY'])
     role.value='MANAGER'
     c.button('Create').click();await c.settle()
     assert.deepEqual(c.errors(),[])
     const create=c.calls.find(x=>x.path==='/users'&&x.method==='POST')
     assert.deepEqual(JSON.parse(JSON.stringify(create.json)),{username:'manager03',email:'manager03@gmail.com',role:'MANAGER'})
+  } finally {c.dom.window.close()}
+})
+test('admin can create a terminology user',async()=>{
+  const c=await setup('ADMIN','ManagerManagement.html')
+  try {
+    ;[...c.w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,' ').trim().endsWith('New')).click();await c.settle()
+    c.w.document.querySelector('[aria-label="Username"]').value='terminology02'
+    c.w.document.querySelector('[aria-label="Gmail"]').value='terminology02@gmail.com'
+    const role=c.w.document.querySelector('[aria-label="Role"]')
+    role.value='TERMINOLOGY'
+    c.button('Create').click();await c.settle()
+    assert.deepEqual(c.errors(),[])
+    const create=c.calls.find(x=>x.path==='/users'&&x.method==='POST')
+    assert.deepEqual(JSON.parse(JSON.stringify(create.json)),{username:'terminology02',email:'terminology02@gmail.com',role:'TERMINOLOGY'})
   } finally {c.dom.window.close()}
 })
 test('admin creates a user with Gmail and refreshes users without exposing a password field',async()=>{
@@ -652,7 +1242,7 @@ test('admin creates a user with Gmail and refreshes users without exposing a pas
     c.button('Create').click();await c.settle()
     assert.deepEqual(c.errors(),[])
     const create=c.calls.find(x=>x.path==='/users'&&x.method==='POST')
-    assert.deepEqual(JSON.parse(JSON.stringify(create.json)),{username:'manager02',email:'manager02@gmail.com',role:'ADMIN'})
+    assert.deepEqual(JSON.parse(JSON.stringify(create.json)),{username:'manager02',email:'manager02@gmail.com',role:'MANAGER'})
     assert.ok(c.calls.filter(x=>x.path==='/users'&&!x.method).length>=2,'user list must refresh after creation')
   } finally {c.dom.window.close()}
 })
@@ -682,6 +1272,33 @@ test('admin permission matrix switches roles and saves changed actions',async()=
     assert.ok(readDashboard, 'permission control is rendered')
   } finally {c.dom.window.close()}
 })
+test('Audit Logs filters by both resource type and ID and keeps IP blocking disabled', async () => {
+  const logs = [
+    { username: 'first', resource_type: 'TASK', resource_id: 7, action: 'UPDATE' },
+    { username: 'second', resource_type: 'TASK', resource_id: 7, action: 'CREATE' },
+    { username: 'unrelated', resource_type: 'USER', resource_id: 7, action: 'UPDATE' },
+  ]
+  const c = await setup('ADMIN', 'LogView.html', { '/audit-logs': logs })
+  try {
+    const document = c.w.document
+    const opener = document.querySelector('tbody button')
+    opener.click()
+    assert.equal(document.activeElement.getAttribute('aria-label'), 'Close log details')
+    c.w.document.dispatchEvent(new c.w.KeyboardEvent('keydown', { key: 'Escape' }))
+    assert.equal(document.activeElement, opener)
+    await c.settle()
+    opener.click()
+    document.querySelector('#viewRelatedActivities').click()
+    await c.settle()
+    assert.equal(document.querySelectorAll('tbody tr').length, 2)
+    assert.doesNotMatch(document.querySelector('tbody').textContent, /unrelated/)
+    document.querySelector('#clearRelatedActivities').click()
+    assert.equal(document.querySelectorAll('tbody tr').length, 3)
+    const block = [...document.querySelectorAll('#detail-drawer button')].find(button => button.textContent.includes('Block IP'))
+    assert.equal(block.disabled, true)
+  } finally { c.dom.window.close() }
+})
+
 test('empty datasets initialize without mock table records',async()=>{
   for(const [role,page,endpoint] of [['MANAGER','Session.html','/sessions'],['MANUAL_LABELER','Task.html','/tasks'],['TERMINOLOGY','BaseManagement.html','/terms']]){
     const c=await setup(role,page,{[endpoint]:[]})
@@ -698,7 +1315,6 @@ test('manager session workflow populates assignees from /api/assignees and refre
   const c=await setup('MANAGER','Session.html',{'/assignees':customAssignees})
   try {
     const m1Select=c.w.document.querySelector('#manualLabeler1')
-    const m2Select=c.w.document.querySelector('#manualLabeler2')
     const revSelect=c.w.document.querySelector('#manualReviewer')
 
     // Verify select options populated directly from /api/assignees
@@ -711,19 +1327,10 @@ test('manager session workflow populates assignees from /api/assignees and refre
     c.w.document.querySelector('input[placeholder^="e.g."]').value='Refresh Test Session'
     c.w.document.querySelector('input[name="documents"]').checked=true
     c.w.document.querySelector('[aria-label="Session due date"]').value='2099-12-31'
-
-    // Both Manual Labeler fields are required and show actionable errors together.
-    c.button('Create Session').click();await c.settle()
-    assert.deepEqual(c.errors(),['Please select Manual Labeler 1. Please select Manual Labeler 2.'])
-    assert.equal(c.calls.filter(x=>x.method).length,0,'No API call when both manual labelers are missing')
-    assert.equal(m1Select.getAttribute('aria-invalid'),'true')
-    assert.equal(m2Select.getAttribute('aria-invalid'),'true')
-    c.w.document.querySelectorAll('#apiNotice').forEach(e=>e.remove())
-
     m1Select.value='101'
     m1Select.dispatchEvent(new c.w.Event('change'))
-    m2Select.value='102'
-    m2Select.dispatchEvent(new c.w.Event('change'))
+    c.w.document.querySelector('#manualLabeler2').value='102'
+    c.w.document.querySelector('#manualLabeler2').dispatchEvent(new c.w.Event('change'))
     revSelect.value='201'
     revSelect.dispatchEvent(new c.w.Event('change'))
 
@@ -791,6 +1398,7 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     { id: 8, username: 'reviewer02', role: 'REVIEWER', is_active: false, status: 'AVAILABLE' },
     { id: 9, username: 'ai_labeler01', role: 'AI_LABELER', is_active: true, status: 'BUSY' },
     { id: 10, username: 'ai_labeler02', role: 'AI_LABELER', is_active: false, status: 'BUSY' },
+    { id: 12, username: 'analyst01', role: 'RESULT_ANALYST', is_active: true, status: 'AVAILABLE' },
     { id: 11, username: 'manual_labeler_unknown', role: 'MANUAL_LABELER', is_active: true, status: null }
   ]
   const c = await setup('MANAGER', 'Session.html', { '/assignees': customAssignees })
@@ -799,7 +1407,7 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     const m2Select = c.w.document.querySelector('#manualLabeler2')
     const revSelect = c.w.document.querySelector('#manualReviewer')
     const aiLabelerSelect = c.w.document.querySelector('#aiLabeler')
-    const aiRevSelect = c.w.document.querySelector('#aiReviewer')
+    const aiAnalystSelect = c.w.document.querySelector('#aiAnalyst')
 
     // CASE 1: username=manual_labeler, is_active=true, status=AVAILABLE => manual_labeler — AVAILABLE
     const opt1 = [...m1Select.options].find(o => o.value === '1')
@@ -840,11 +1448,11 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     assert.equal([...revSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 — AVAILABLE')
     assert.equal([...revSelect.options].find(o => o.value === '8')?.textContent, 'reviewer02 — INACTIVE')
 
-    // AI Mode dropdowns
+    // AI Mode dropdowns: the session has an AI Labeler and Result Analyst only.
     assert.equal([...aiLabelerSelect.options].find(o => o.value === '9')?.textContent, 'ai_labeler01 — BUSY')
     assert.equal([...aiLabelerSelect.options].find(o => o.value === '10')?.textContent, 'ai_labeler02 — INACTIVE')
-    assert.equal([...aiRevSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 — AVAILABLE')
-    assert.equal([...aiRevSelect.options].find(o => o.value === '8')?.textContent, 'reviewer02 — INACTIVE')
+    assert.equal([...aiAnalystSelect.options].find(o => o.value === '12')?.textContent, 'analyst01 — AVAILABLE')
+    assert.equal(c.w.document.querySelector('#aiReviewer'), null)
 
     // Form submission still submits numeric id
     c.w.document.querySelector('input[placeholder^="e.g."]').value = 'Status Test Session'

@@ -1,0 +1,202 @@
+@import url('./jellykeyDesignSystem.css');
+:root {
+  --aa-primary: #0A3D91;
+  --aa-primary-dark: #0066CC;
+  --aa-text: #172031;
+  --aa-muted: #5f7082;
+  --aa-border: #c8d4df;
+  --aa-surface: #f3f7fa;
+  --aa-white: #fff;
+  --aa-success: #137b57;
+  --aa-warning: #a7650b;
+  --aa-danger: #b64040;
+  --aa-radius: 7px;
+  --aa-control-height: 34px;
+  --aa-space: 8px;
+  --aa-font-xs: 12px;
+  --aa-font-sm: 13px;
+  --aa-font-md: 14px;
+  --aa-font-lg: 18px;
+  --aa-font-family: Inter, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body.aa-shared-page { margin: 0; min-width: 980px; color: var(--aa-text); background: var(--aa-surface); font-family: var(--aa-font-family); font-size: var(--aa-font-sm); }
+.aa-header { height: 58px; display: flex; align-items: center; background: var(--aa-primary); color: #fff; }
+.aa-brand { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 18px; border-right: 1px solid #63c3dd; color: #075985; text-decoration: none !important; font-size: var(--aa-font-md); font-weight: 700; }
+.aa-brand:hover { color: #075985; text-decoration: none !important; }
+.aa-brand img { width: 28px; height: 28px; object-fit: contain; filter: none; }
+.aa-nav { display: flex; height: 100%; }
+.aa-nav a { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 18px; border-right: 1px solid #63c3dd; color: #075985; text-decoration: none; font-size: 13px; font-weight: 500; }
+.aa-nav a:hover, .aa-nav a.is-active { color: #fff; background: var(--aa-primary-dark); }
+.aa-account { display: flex; align-items: center; gap: 8px; margin-left: auto; padding-right: 12px; }
+.aa-account__avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #55bada; font-weight: 700; }
+.aa-account__text { display: flex; flex-direction: column; line-height: 1.15; }
+.aa-account__text small { font-size: 10px; letter-spacing: .06em; }
+.aa-logout, .aa-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--aa-control-height); padding: 0 13px; border: 0; border-radius: var(--aa-radius); color: #fff; background: var(--aa-primary-dark); font: inherit; font-weight: 700; cursor: pointer; }
+.aa-logout { margin-left: 8px; border: 1px solid #a7d9e8; background: transparent; }
+.aa-logout:hover, .aa-button:hover { filter: brightness(.95); }
+.aa-toolbar { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 28px; border-bottom: 1px solid var(--aa-border); background: #f8fafc; }
+.aa-input, .aa-select { height: var(--aa-control-height); border: 1px solid #bdcad7; border-radius: var(--aa-radius); background: var(--aa-white); color: var(--aa-text); font: inherit; }
+.aa-input { width: 315px; padding: 0 12px; }
+.aa-select { min-width: 120px; padding: 0 28px 0 10px; }
+.aa-filter { display: flex; align-items: center; gap: 7px; color: var(--aa-muted); }
+.aa-table-shell { margin: 26px 36px; overflow: hidden; border: 1px solid #dbe4eb; border-radius: 12px; background: var(--aa-white); }
+.aa-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.aa-table th, .aa-table td { padding: 14px 18px; border-bottom: 1px solid #e5edf2; text-align: left; vertical-align: middle; }
+.aa-table th { background: #eef4f8; color: #44566b; font-weight: 700; }
+.aa-table th:nth-child(4), .aa-table th:nth-child(5), .aa-table td:nth-child(4), .aa-table td:nth-child(5) { text-align: center; }
+.aa-table th:last-child, .aa-table td:last-child { text-align: right; }
+.aa-table tr:hover td { background: #f7fbfd; }
+.aa-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: var(--aa-font-xs); font-weight: 700; }
+.aa-status--pending { color: #6b7280; background: #eef1f3; }
+.aa-status--progress { color: #075ea8; background: #e2f1ff; }
+.aa-status--submitted { color: #137b57; background: #e1f5eb; }
+.aa-status--approved { color: #075d3d; background: #c8eedc; }
+.aa-due--late { color: var(--aa-danger); font-weight: 700; }
+.aa-due--soon { color: var(--aa-warning); font-weight: 700; }
+.aa-empty { padding: 42px; color: var(--aa-muted); text-align: center; }
+.aa-pagination { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 14px; background: #eef4f8; color: var(--aa-muted); }
+.aa-pagination button { width: 34px; height: 34px; border: 0; border-radius: var(--aa-radius); color: #31526e; background: transparent; font-size: 22px; cursor: pointer; }
+.aa-pagination button:hover:not(:disabled) { background: #d9eaf2; }
+.aa-pagination button:disabled { cursor: not-allowed; opacity: .4; }
+@media (max-width: 1100px) { .aa-table-shell { margin: 20px; } .aa-toolbar { padding-inline: 20px; } }
+/* AAIR global typography system */
+:root {
+    --aair-font-greeting: 24px;
+    --aair-font-label: 14px;
+    --aair-font-value: 32px;
+    --aair-font-subtext: 13px;
+    --aair-font-section: 18px;
+    --aair-font-table-head: 12px;
+    --aair-font-table-body: 14px;
+    --aair-font-secondary: 13px;
+    --aair-font-badge: 12px;
+    --aair-black: #171b1f;
+    --aair-dark-gray: #46515d;
+    --aair-gray: #718096;
+    --aair-blue: #1263c9;
+}
+
+/* Shared semantic typography classes */
+.aair-greeting,
+main [data-greeting] {
+    font-size: var(--aair-font-greeting) !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    color: var(--aair-black) !important;
+}
+.aair-card-label,
+.admin-kpi-label {
+    font-size: var(--aair-font-label) !important;
+    line-height: 1.35 !important;
+    font-weight: 500 !important;
+    color: var(--aair-dark-gray) !important;
+}
+.aair-card-value,
+.admin-kpi-value {
+    font-size: var(--aair-font-value) !important;
+    line-height: 1.1 !important;
+    font-weight: 700 !important;
+    color: var(--aair-black) !important;
+}
+.aair-card-subtext,
+.admin-kpi-subtext {
+    font-size: var(--aair-font-subtext) !important;
+    line-height: 1.35 !important;
+    font-weight: 400 !important;
+    color: var(--aair-gray) !important;
+}
+.aair-section-title {
+    font-size: var(--aair-font-section) !important;
+    line-height: 1.3 !important;
+    font-weight: 600 !important;
+    color: var(--aair-black) !important;
+}
+.aair-table-secondary,
+.aair-table-time,
+.aair-table-details {
+    font-size: var(--aair-font-secondary) !important;
+    line-height: 1.35 !important;
+    font-weight: 400 !important;
+    color: var(--aair-gray) !important;
+}
+.aair-badge,
+.aa-status,
+.admin-action-badge {
+    font-size: var(--aair-font-badge) !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+}
+.aair-resource,
+.aair-id,
+.admin-resource-link {
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace !important;
+    font-size: 13px !important;
+    color: var(--aair-blue) !important;
+}
+
+/* Apply the same hierarchy to existing static pages. */
+main h1 {
+    font-size: var(--aair-font-greeting) !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    color: var(--aair-black) !important;
+}
+main h2,
+main h3,
+main h4 {
+    font-size: var(--aair-font-section) !important;
+    line-height: 1.3 !important;
+    font-weight: 600 !important;
+    color: var(--aair-black) !important;
+}
+main table thead th,
+main .aa-table th {
+    font-size: var(--aair-font-table-head) !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    letter-spacing: .04em !important;
+    text-transform: uppercase !important;
+    color: var(--aair-gray) !important;
+}
+main table tbody td,
+main .aa-table td {
+    font-size: var(--aair-font-table-body) !important;
+    line-height: 1.4 !important;
+    font-weight: 400 !important;
+    color: var(--aair-black) !important;
+}
+main table tbody td:first-child,
+main table tbody td:last-child {
+    font-size: var(--aair-font-secondary) !important;
+    font-weight: 400 !important;
+    color: var(--aair-gray) !important;
+}
+main table .font-code,
+main table code,
+main table td a[href*="REVIEW_"],
+main table td a[href*="CASE"],
+main table td a[href*="TASK"] {
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace !important;
+    font-size: 13px !important;
+    color: var(--aair-blue) !important;
+}
+
+/* Preserve the requested large KPI hierarchy after heading normalization. */
+main h3[class*="text-[32px]"],
+main h3[class*="text-3xl"],
+main .aair-card-value,
+main .admin-kpi-value {
+    font-size: var(--aair-font-value) !important;
+    line-height: 1.1 !important;
+    font-weight: 700 !important;
+    color: var(--aair-black) !important;
+}
+
+/* Existing Tailwind pages use these text classes for card content. */
+main .admin-kpi-label,
+main .admin-kpi-subtext,
+main .admin-kpi-value {
+    letter-spacing: normal !important;
+}

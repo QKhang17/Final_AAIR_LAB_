@@ -2,12 +2,9 @@
 .env
 .env.*
 !.env.example
+!.env.e2e.example
 *.env
 *.env.local
-secrets/
-backend/secrets/
-deploy/compose.env
-deploy/secrets/
 
 # Frontend
 frontend/node_modules/
@@ -20,7 +17,12 @@ backend/target/
 backend/.m2/
 backend/start-local.ps1
 backend/uploads/
+/uploads/
 backend/src/main/resources/application-ai-keys.yml
+secrets/
+backend/secrets/
+deploy/compose.env
+deploy/secrets/
 .m2/
 
 # IDE / OS
@@ -34,5 +36,10 @@ Thumbs.db
 *.log
 target/
 .build/
+.qa-build/
 
 preview-ui/
+/scratch_edge_profile/
+/.ppt-read-render/
+/.ppt-build/
+/a. font/

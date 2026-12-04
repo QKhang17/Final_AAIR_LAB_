@@ -1,12 +1,23 @@
-import { defineConfig, loadEnv } from 'vite'
+import { createLogger, defineConfig, loadEnv } from 'vite'
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontend = dirname(fileURLToPath(import.meta.url))
-const root = resolve(frontend, '..')
+const root = resolve(frontend, 'mpa')
 const home = '/main/HTML/Home/home.html'
+const viteLogger = createLogger()
+const defaultWarn = viteLogger.warn
+
+// The app intentionally ships legacy classic scripts unchanged under
+// dist/main/JavaScript. Vite cannot bundle those scripts, but closeBundle()
+// copies them verbatim for the existing HTML pages; suppress only that known
+// non-actionable warning and retain every other build warning.
+viteLogger.warn = (message, options) => {
+  if (message.includes('can\'t be bundled without type="module" attribute')) return
+  defaultWarn(message, options)
+}
 function htmlFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = resolve(directory, entry.name)
@@ -20,7 +31,7 @@ function sourceInlineHashes() {
   for (const file of htmlFiles(resolve(root, 'main/HTML'))) {
     const source = readFileSync(file, 'utf8')
     for (const match of source.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)) hashes.add(cspHash(match[1]))
-    for (const match of source.matchAll(/\bon[a-z-]+\s*=\s*(["'])([\s\S]*?)\1/gi)) hashes.add(cspHash(match[2]))
+    for (const match of source.matchAll(/\bon[a-z-]+\s*=\s*(['"])([\s\S]*?)\1/gi)) hashes.add(cspHash(match[2]))
   }
   return [...hashes]
 }
@@ -29,7 +40,7 @@ function securityPolicy(apiBase) {
   const apiOrigin = new URL(apiBase, 'http://localhost:5173').origin
   const inlineConfig = `window.AAIR_API_BASE_URL=${JSON.stringify(apiBase).replace(/</g, '\\u003c')};`
   const hashes = [...sourceInlineHashes(), cspHash(inlineConfig)]
-  const scriptSources = ["'self'", "'unsafe-hashes'", ...hashes, 'https://cdn.tailwindcss.com', 'https://cdnjs.cloudflare.com']
+  const scriptSources = ["'self'", "'unsafe-hashes'", ...hashes, 'https://cdn.tailwindcss.com']
   const connectSources = ["'self'", ...(apiBase.startsWith('http://') || apiBase.startsWith('https://') ? [apiOrigin] : [])]
   return [
     "default-src 'self'",
@@ -38,7 +49,7 @@ function securityPolicy(apiBase) {
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob:",
     `connect-src ${connectSources.join(' ')}`,
-    "worker-src 'self' blob: https://cdnjs.cloudflare.com",
+    "worker-src 'self' blob:",
     "frame-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -51,13 +62,14 @@ export default defineConfig(({ mode }) => {
   const apiBase = loadEnv(mode, frontend, 'VITE_').VITE_API_BASE_URL || '/api'
   const contentSecurityPolicy = securityPolicy(apiBase)
   const securityHeaders = {
-    'Content-Security-Policy-Report-Only': contentSecurityPolicy,
+    'Content-Security-Policy': contentSecurityPolicy,
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   }
   return {
     root,
+    customLogger: viteLogger,
     publicDir: false,
     server: {
       port: 5173,
@@ -65,6 +77,7 @@ export default defineConfig(({ mode }) => {
       proxy: { '/api': { target: 'http://localhost:8080', changeOrigin: true } },
     },
     build: {
+      sourcemap: false,
       outDir: resolve(frontend, 'dist'),
       emptyOutDir: true,
       rollupOptions: { input: htmlFiles(resolve(root, 'main/HTML')) },
@@ -86,12 +99,17 @@ export default defineConfig(({ mode }) => {
       },
       closeBundle() {
         const output = resolve(frontend, 'dist')
-        for (const directory of ['main/JavaScript', 'main/Style', 'resource']) {
-          cpSync(resolve(root, directory), resolve(output, directory), { recursive: true })
+        for (const directory of [
+          'main/JavaScript', 'main/Style', 'resource/fonts', 'resource/guidelines', 'resource/icon', 'resource/pdfjs',
+        ]) {
+          cpSync(resolve(root, directory), resolve(output, directory), {
+            recursive: true,
+            filter: (source) => directory !== 'resource/icon' || !source.toLowerCase().endsWith('.pdf'),
+          })
         }
         mkdirSync(output, { recursive: true })
         writeFileSync(resolve(output, 'index.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${home}"><a href="${home}">AAIR</a>`)
-        writeFileSync(resolve(output, '_headers'), `/*\n  Content-Security-Policy-Report-Only: ${contentSecurityPolicy}\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`)
+        writeFileSync(resolve(output, '_headers'), `/*\n  Content-Security-Policy: ${contentSecurityPolicy}\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`)
       },
     }],
   }

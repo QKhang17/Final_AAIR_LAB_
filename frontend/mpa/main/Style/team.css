@@ -1,0 +1,537 @@
+/*
+   AAIR Lab — Team page
+   Editorial team directory built on the same warm paper, navy and teal system
+   as the Home page.
+*/
+
+.team-page {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.team-main {
+  min-height: calc(100vh - 68px);
+}
+
+/* --------------------------------------------------------------------------
+   1. Team hero
+   -------------------------------------------------------------------------- */
+.team-hero {
+  padding: 96px 0 84px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 92% 18%, rgba(14, 107, 119, 0.09), transparent 32%),
+    radial-gradient(circle at 12px 12px, rgba(14, 107, 119, 0.045) 1px, transparent 1.5px),
+    var(--bg);
+  background-size: auto, 28px 28px, auto;
+}
+
+.team-hero h1 {
+  max-width: 760px;
+  margin: 18px 0 18px;
+  color: var(--navy) !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(46px, 6vw, 72px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.08 !important;
+}
+
+.team-hero p:not(.home-eyebrow) {
+  max-width: 680px;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+/* --------------------------------------------------------------------------
+   2. Principal investigator feature card
+   -------------------------------------------------------------------------- */
+.team-directory {
+  padding: 96px 0;
+  background: var(--bg-alt);
+}
+
+.team-director-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(10, 31, 68, 0.06);
+}
+
+.team-director-body {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: start;
+  gap: 36px;
+  padding: 36px 40px 40px;
+}
+
+.team-director-avatar-col {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.team-director-avatar-wrap {
+  display: grid;
+  width: 160px;
+  height: 160px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #C9DDE0;
+  border-radius: 50%;
+  background: var(--brand-teal-soft, #EEF6F8);
+  box-shadow: 0 0 0 8px #F6FAFA;
+}
+
+.team-director-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team-director-info {
+  min-width: 0;
+}
+
+.team-director-header {
+  display: block;
+}
+
+.team-director-title-group {
+  display: grid;
+  gap: 14px;
+}
+
+.team-director-name {
+  margin: 0;
+  color: var(--navy) !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(36px, 4.2vw, 56px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.06 !important;
+}
+
+.team-director-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-director-lead-pill,
+.team-degree-pill,
+.team-tenure-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-ui) !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.team-director-lead-pill {
+  border-color: var(--navy);
+  color: #FFFFFF;
+  background: var(--navy);
+}
+
+.team-degree-pill {
+  border-color: #BBDDD2;
+  color: var(--teal);
+  background: var(--brand-teal-soft, #EEF6F8);
+}
+
+.team-tenure-badge {
+  border-color: #CBD5E1;
+  color: var(--ink-3);
+  background: #F8FAFC;
+  font-weight: 500;
+}
+
+.team-tenure-badge strong {
+  margin-left: 4px;
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.team-director-role {
+  display: grid;
+  gap: 4px;
+  margin: 22px 0 0;
+  color: var(--ink-3);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.team-director-role strong {
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.team-director-role span {
+  color: var(--ink-3);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.team-director-bio {
+  max-width: 900px;
+  margin: 18px 0 0;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.team-projects-block {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 18px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.team-projects-title,
+.team-projects-label {
+  color: var(--teal);
+  font-family: var(--font-ui) !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.team-project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-project-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid #D6E3E5;
+  border-radius: 999px;
+  color: var(--navy);
+  background: var(--brand-teal-soft, #EEF6F8);
+  font-family: var(--font-ui) !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* --------------------------------------------------------------------------
+   3. Member directory
+   -------------------------------------------------------------------------- */
+.team-subsection {
+  margin-top: 96px;
+}
+
+.team-subsection-header {
+  max-width: 700px;
+  margin-bottom: 32px;
+}
+
+.team-subsection-title,
+.team-research__heading h2 {
+  margin: 14px 0 12px;
+  color: var(--navy) !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(38px, 4vw, 52px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.1 !important;
+}
+
+.team-subsection-desc,
+.team-research__heading p:not(.home-eyebrow) {
+  max-width: 640px;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.team-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(10, 31, 68, 0.04);
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.team-card:hover {
+  border-color: #BBDDD2;
+  box-shadow: 0 6px 18px rgba(10, 31, 68, 0.08);
+  transform: translateY(-2px);
+}
+
+.team-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.team-avatar-wrap {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #D6E3E5;
+  border-radius: 50%;
+  background: var(--brand-teal-soft, #EEF6F8);
+}
+
+.team-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team-card__meta {
+  min-width: 0;
+}
+
+.team-card__name {
+  margin: 0;
+  color: var(--navy) !important;
+  font-family: var(--font-display) !important;
+  font-size: 25px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+}
+
+.team-role-pill {
+  display: inline-flex;
+  margin-top: 9px;
+  padding: 6px 9px;
+  border: 1px solid #BBDDD2;
+  border-radius: 999px;
+  color: var(--teal);
+  background: var(--brand-teal-soft, #EEF6F8);
+  font-family: var(--font-ui) !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.team-role-pill--lead {
+  border-color: var(--navy);
+  color: #FFFFFF;
+  background: var(--navy);
+}
+
+.team-card__academic {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.team-card__tenure-row {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.team-tenure-text {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.team-tenure-text strong {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.team-card__projects {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.team-card__projects .team-projects-label {
+  display: block;
+  margin-bottom: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Research links
+   -------------------------------------------------------------------------- */
+.team-research {
+  padding: 96px 0 104px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.team-research__heading {
+  max-width: 720px;
+  margin-bottom: 30px;
+}
+
+.team-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 26px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--navy);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(10, 31, 68, 0.04);
+}
+
+.team-empty-state > span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid #BBDDD2;
+  border-radius: 50%;
+  color: var(--teal);
+  background: var(--brand-teal-soft, #EEF6F8);
+  font-size: 18px;
+}
+
+.team-empty-state strong {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.team-empty-state p {
+  margin: 0 0 0 auto;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Responsive layout
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .team-hero,
+  .team-directory,
+  .team-research {
+    padding-block: 72px;
+  }
+
+  .team-director-body {
+    grid-template-columns: 144px minmax(0, 1fr);
+    gap: 28px;
+    padding: 30px;
+  }
+
+  .team-director-avatar-wrap {
+    width: 132px;
+    height: 132px;
+  }
+
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .team-hero {
+    padding: 64px 0 56px;
+  }
+
+  .team-hero h1 {
+    font-size: clamp(42px, 12vw, 60px) !important;
+  }
+
+  .team-directory,
+  .team-research {
+    padding-block: 64px;
+  }
+
+  .team-director-body {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 26px 22px 28px;
+  }
+
+  .team-director-avatar-col {
+    justify-content: flex-start;
+  }
+
+  .team-director-title-group {
+    gap: 12px;
+  }
+
+  .team-director-role {
+    margin-top: 20px;
+  }
+
+  .team-projects-block {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .team-subsection {
+    margin-top: 68px;
+  }
+
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-empty-state {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .team-empty-state p {
+    flex-basis: 100%;
+    margin-left: 54px;
+  }
+}
+
+@media (max-width: 479px) {
+  .team-director-avatar-wrap {
+    width: 120px;
+    height: 120px;
+  }
+
+  .team-director-badges {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-director-lead-pill,
+  .team-degree-pill,
+  .team-tenure-badge {
+    white-space: normal;
+  }
+
+  .team-card {
+    padding: 20px;
+  }
+}

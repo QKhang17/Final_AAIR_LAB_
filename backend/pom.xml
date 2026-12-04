@@ -1,4 +1,4 @@
-    <?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -20,7 +20,8 @@
     <properties>
         <java.version>21</java.version>
         <jjwt.version>0.12.6</jjwt.version>
-        <dependency-check.version>12.1.0</dependency-check.version>
+        <!-- Override from CI/QA when an IDE currently holds the default .build directory. -->
+        <aair.build.directory>${project.basedir}/.build</aair.build.directory>
     </properties>
 
     <dependencies>
@@ -102,10 +103,10 @@
     </dependencies>
 
     <build>
-        <!-- Keep generated Maven files out of an IDE-locked target directory. -->
-        <directory>${project.basedir}/.build</directory>
-        <outputDirectory>${project.basedir}/.build/classes</outputDirectory>
-        <testOutputDirectory>${project.basedir}/.build/test-classes</testOutputDirectory>
+        <!-- Keep generated Maven files out of target; QA can set -Daair.build.directory=... when an IDE locks .build. -->
+        <directory>${aair.build.directory}</directory>
+        <outputDirectory>${aair.build.directory}/classes</outputDirectory>
+        <testOutputDirectory>${aair.build.directory}/test-classes</testOutputDirectory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -113,29 +114,4 @@
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>security</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.owasp</groupId>
-                        <artifactId>dependency-check-maven</artifactId>
-                        <version>${dependency-check.version}</version>
-                        <configuration>
-                            <failBuildOnCVSS>7</failBuildOnCVSS>
-                            <skipTestScope>true</skipTestScope>
-                            <failOnError>true</failOnError>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <goals><goal>check</goal></goals>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 </project>

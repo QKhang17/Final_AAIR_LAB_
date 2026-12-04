@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { JSDOM } from 'jsdom'
 
-const root = resolve(import.meta.dirname, '../..')
+const root = resolve(import.meta.dirname, '../mpa')
 const read = path => readFileSync(resolve(root, path), 'utf8')
 
 test('Home menu closes on Escape and section navigation, and returns keyboard focus', () => {
@@ -82,8 +82,7 @@ test('review navigation supplies a mobile menu and returns focus on Escape', asy
   })
   const w = dom.window
   try {
-    w.eval(read('main/JavaScript/navbar.js'))
-    await w.AAIRNavbar.ready
+    w.eval(read('main/JavaScript/mobileNavigation.js'))
     const menu = w.document.querySelector('.aair-navbar__menu')
     assert.ok(menu)
     assert.ok(w.document.getElementById(menu.getAttribute('aria-controls')))
@@ -92,7 +91,7 @@ test('review navigation supplies a mobile menu and returns focus on Escape', asy
     menu.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     assert.equal(menu.getAttribute('aria-expanded'), 'false')
     assert.equal(w.document.activeElement, menu)
-    assert.equal(w.document.querySelector('[aria-current="page"]').textContent, 'Review')
+    assert.equal(w.document.querySelector('[aria-current="page"] span:last-child')?.textContent.trim(), 'Review Queue')
   } finally { w.close() }
 })
 

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Result Analysis</title>
+    <link rel="icon" type="image/png" href="/resource/icon/logo_remove_BG.png">
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined%3Aopsz%2Cwght%2CFILL%2CGRAD%4020..48%2C400%2C0%2C0">
+    <link href="../../../Style/basic.css" rel="stylesheet">
+    <link href="../../../Style/shared.css" rel="stylesheet">
+    <link href="../../../Style/taskWorkspace.css" rel="stylesheet">
+    <link href="../../../Style/sessionCompletion.css" rel="stylesheet">
+    <link href="../../../Style/resultAnalysis.css" rel="stylesheet">
+    <link href="../../../Style/navbar.css" rel="stylesheet">
+    <link href="../../../Style/resultAnalysisTask.css" rel="stylesheet">
+    <link href="../../../Style/resultAnalysisLoading.css" rel="stylesheet">
+    <link href="../../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../../Style/workspaceTheme.css">
+    <link rel="stylesheet" href="../../../Style/language.css">
+    <script src="../../../JavaScript/languageVi.js" defer></script>
+    <script src="../../../JavaScript/language.js" defer></script>
+</head>
+<body class="result-analysis-page aair-workspace" data-workspace-role="RESULT_ANALYST">
+    <header data-workspace-legacy-navigation class="aair-navbar ra-topbar">
+        <a class="aair-navbar__brand ra-brand" href="Dashboard.html" aria-label="AAIR Lab - Dashboard">
+            <img src="/resource/icon/logo_remove_BG.png" alt="" class="h-8 w-auto" width="32" height="32" style="height:32px;width:auto;max-height:32px;object-fit:contain;">
+            <strong>AAIR Lab</strong>
+        </a>
+
+        <nav class="aair-navbar__nav" aria-label="Main navigation">
+            <a href="Dashboard.html">Dashboard</a>
+            <a href="ViewAll.html">Task List</a>
+            <a class="is-active" href="Task.html">Analysis</a>
+        </nav>
+
+        <div class="aair-navbar__account ra-account">
+            <span class="aair-navbar__avatar" id="raAvatar">AN</span>
+            <div class="aair-navbar__identity">
+                <b id="raUsername">—</b>
+                <small>Result Analyst</small>
+            </div>
+            <button class="aair-navbar__logout" id="raLogout" aria-label="Log out" type="button">Log out</button>
+        </div>
+    </header>
+
+    <header class="ra-sessionbar">
+        <div>
+            <small>SESSION</small>
+            <b id="raSession">—</b>
+        </div>
+        <div>
+            <small>TYPE</small>
+            <b id="raType">AI</b>
+        </div>
+        <label>
+            Task
+            <select id="raTaskSelect"></select>
+        </label>
+        <button id="raAnalyze" class="ra-button" type="button">
+            <span class="material-symbols-outlined">compare</span>
+            Analyze
+        </button>
+        <button id="raCompleteAnalysis" class="ra-button" type="button">
+            <span class="material-symbols-outlined">task_alt</span>
+            Complete Analysis
+        </button>
+    </header>
+
+    <main class="ra-layout">
+        <aside id="raDocuments" class="ra-documents">
+            <div class="ra-documents__header">
+                <span class="material-symbols-outlined">folder_open</span>
+                <strong>Documents</strong>
+                <button id="raToggleDocuments" type="button" title="Collapse document list">
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+            </div>
+            <div id="raDocumentList" class="ra-document-list"></div>
+        </aside>
+
+        <section class="ra-pdf-panel">
+            <div class="ra-panel-header">
+                <strong>
+                    <span class="material-symbols-outlined">picture_as_pdf</span>
+                    <span id="raDocumentTitle">No document selected</span>
+                </strong>
+                <span id="raPageLabel">Page 1 / —</span>
+            </div>
+            <div id="raPdf" class="aair-pdf-host" aria-label="PDF document"></div>
+            <span id="raPdfState" class="ra-pdf-state" role="status" hidden>Loading PDF…</span>
+            <div id="raPdfEmpty" class="ra-empty">
+                <span class="material-symbols-outlined">picture_as_pdf</span>
+                <b>Select a task to view the PDF</b>
+                <span>Select a source page in a result to jump here.</span>
+            </div>
+        </section>
+
+        <section class="ra-ai-column">
+            <div class="ra-panel-header">
+                <strong>
+                    Model A
+                </strong>
+                <label>
+                    Result source
+                    <select id="raModelA"></select>
+                </label>
+            </div>
+            <div id="raResultsA" class="ra-results"></div>
+        </section>
+
+        <section class="ra-ai-column">
+            <div class="ra-panel-header">
+                <strong>
+                    Model B
+                </strong>
+                <label>
+                    Result source
+                    <select id="raModelB"></select>
+                </label>
+            </div>
+            <div id="raResultsB" class="ra-results"></div>
+        </section>
+    </main>
+
+    <footer class="ra-footer">
+        <span id="raMessage"></span>
+        <b id="raDifferenceCount">0</b>
+        differences after analysis
+    </footer>
+
+    <aside id="raNote" class="ra-note" hidden>
+        <div class="ra-note__header">
+            <strong>
+                <span class="material-symbols-outlined">sticky_note_2</span>
+                NOTE · Error analysis and prompt
+            </strong>
+            <button id="raCloseNote" type="button" aria-label="Close note">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div id="raNoteCompare" class="ra-note__compare"></div>
+        <p>Select an error, improve the prompt, and run AI again to verify the result.</p>
+        <label>
+            Correction prompt
+            <textarea id="raCorrectionPrompt"></textarea>
+        </label>
+        <button id="raRunCorrection" class="ra-button" type="button">
+            <span class="material-symbols-outlined">refresh</span>
+            Run correction
+        </button>
+        <div id="raCorrectionResult" class="ra-note-result"></div>
+        <hr>
+        <label>
+            Suggested original prompt
+            <textarea id="raOriginalPrompt"></textarea>
+        </label>
+        <button id="raImprovePrompt" class="ra-secondary-button" type="button">
+            <span class="material-symbols-outlined">edit_note</span>
+            Improve original prompt
+        </button>
+    </aside>
+
+    <script src="../../../JavaScript/api.js"></script>
+    <script src="../../../JavaScript/workspaceShell.js"></script>
+    <script src="../../../JavaScript/guidelineModal.js"></script>
+    <script src="../../../JavaScript/sessionCompletion.js"></script>
+    <script src="../../../JavaScript/pdfViewer.js"></script>
+    <script src="../../../JavaScript/workspace.js"></script>
+</body>
+</html>

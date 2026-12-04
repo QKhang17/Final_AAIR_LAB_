@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Prompt Management</title>
+    <link rel="icon" type="image/png" href="/resource/icon/logo_remove_BG.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    
+
+    <!-- Material Symbols -->
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?display=swap&family=Material+Symbols+Outlined%3Awght%2CFILL%40100..700%2C0..1">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <script src="../../../JavaScript/tailwind.js"></script>
+
+    <link href="../../../Style/UserCreation.css" rel="stylesheet" />
+
+    <link href="../../../Style/basic.css" rel="stylesheet" />
+
+    <style>
+        #modalContent.prompt-modal {
+            width: min(96vw, 1800px);
+            max-width: none;
+            max-height: 94vh;
+        }
+        #modalContent.prompt-modal .prompt-modal-body {
+            grid-template-columns: minmax(320px, .78fr) minmax(0, 1.7fr);
+            gap: 32px;
+            padding: 24px 32px;
+        }
+        #modalContent.prompt-modal .prompt-editor {
+            min-width: 0;
+            display: flex;
+            min-height: 0;
+            flex-direction: column;
+        }
+        #modalContent.prompt-modal .prompt-editor textarea {
+            width: 100%;
+            height: min(68vh, 760px);
+            min-height: 520px;
+            max-height: none;
+            resize: vertical;
+            overflow: auto;
+            white-space: pre;
+            overflow-wrap: normal;
+            word-break: normal;
+            line-height: 1.45;
+            tab-size: 2;
+        }
+        @media (max-width: 1024px) {
+            #modalContent.prompt-modal .prompt-modal-body {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            #modalContent.prompt-modal .prompt-editor textarea {
+                height: 52vh;
+                min-height: 360px;
+            }
+        }
+        @media (max-width: 640px) {
+            #modalContent.prompt-modal .prompt-modal-body,
+            #modalContent.prompt-modal > div:first-child,
+            #modalContent.prompt-modal > div:last-child {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+        }
+    </style>
+
+    <link href="../../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../../Style/workspaceTheme.css">
+    <link rel="stylesheet" href="../../../Style/language.css">
+    <script src="../../../JavaScript/languageVi.js" defer></script>
+    <script src="../../../JavaScript/language.js" defer></script>
+</head>
+
+<body class="bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container aair-workspace" data-workspace-role="AI_LABELER">
+
+    <!-- Fixed Header -->
+    <header data-workspace-legacy-navigation
+        class="fixed top-0 left-0 right-0 h-[58px] bg-normal border-b border-outline-variant flex items-center px-2 z-50">
+
+        <!-- AAIR Logo -->
+        <div class="flex items-center gap-2 mr-6">
+            <img src="/resource/icon/logo_remove_BG.png" alt="AAIR Lab Logo" class="h-8 w-auto" width="32" height="32" style="height:32px;width:auto;max-height:32px;object-fit:contain;">
+
+            <h1 class="font-headline-sm text-[14px] font-bold text-primary">
+                AAIR Lab
+            </h1>
+        </div>
+
+        <div class="h-12 w-[1px] bg-outline-variant ms-2"></div>
+
+        <!-- Navigation -->
+        <nav class="flex items-center h-full">
+
+            <a class="flex items-center gap-2 px-4 h-full
+                   text-on-surface-variant
+                   hover:text-text-hover
+                   hover:bg-button-hover
+                   transition-colors duration-200" href="../../User/AILabeling/Dashboard.html">
+                <span class=" material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                <span class="font-body-md text-[12px]">Dashboard</span>
+            </a>
+
+            <div class="h-12 w-[1px] bg-outline-variant"></div>
+
+            <a class="flex items-center gap-2 px-4 h-full
+                   text-on-surface-variant
+                   hover:text-text-hover
+                   hover:bg-button-hover
+                   transition-colors duration-200" href="../../User/AILabeling/ViewAll.html">
+                <span class="material-symbols-outlined">list_alt </span>
+                <span class="font-body-md text-[12px]">My Tasks</span>
+            </a>
+
+            <div class="h-12 w-[1px] bg-outline-variant"></div>
+
+            <a class="flex items-center gap-2 px-4 h-full
+                   text-on-surface-variant
+                   hover:text-text-hover
+                   hover:bg-button-hover
+                   transition-colors duration-200" href="../../User/AILabeling/Task.html">
+                <span class="material-symbols-outlined">play_circle</span>
+                <span class="font-body-md text-[12px]">Session</span>
+            </a>
+
+            <div class="h-12 w-[1px] bg-outline-variant"></div>
+
+            <a class="flex items-center gap-2 px-4 h-full
+                   text-text-active
+                   bg-button-active
+                   transition-colors duration-200" href="../../User/AILabeling/Prompt.html">
+                <span class="material-symbols-outlined">description</span>
+                <span class="font-body-md text-[12px]">Prompt</span>
+            </a>
+
+            <div class="h-12 w-[1px] bg-outline-variant"></div>
+
+        </nav>
+
+        <!-- User Profile -->
+        <div class="ml-auto flex items-center gap-3">
+
+            <div class="w-7 h-7 rounded-full
+                   bg-primary-container/10
+                   flex items-center justify-center
+                   text-primary font-bold">
+                E
+            </div>
+
+            <div class="hidden md:block">
+                <p class="text-[12px] font-bold text-on-surface">
+                    NV. E
+                </p>
+                <p class="text-[8px] text-on-surface-variant uppercase tracking-wider">
+                    AI Labeling
+                </p>
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- TopNavBar -->
+    <header class="w-full h-12
+           flex items-center px-6
+           bg-text-active border-b border-outline-variant
+           shadow-sm sticky top-[58px] z-30 mb-6">
+
+        <!-- Search Box - Left -->
+        <div class="relative w-[280px]">
+
+            <span class="material-symbols-outlined
+                     absolute left-3 top-1/2
+                     -translate-y-1/2
+                     text-slate-400 text-[20px]">
+                search
+            </span>
+
+            <input type="text" placeholder="Search ..." class="w-full h-8
+                   pl-10 pr-4
+                   rounded-lg
+                   border border-slate-300
+                   bg-white
+                   text-sm
+                   outline-none
+                   focus:border-blue-500
+                   focus:ring-2
+                   focus:ring-blue-100">
+        </div>
+
+        <!-- Buttons -->
+        <div class="ml-auto flex items-center gap-2">
+
+            <div class="flex items-center gap-2">
+                <label class="text-label-md text-on-surface-variant">Model:</label>
+                <select
+                    class="w-[130px] bg-surface border border-outline-variant rounded-lg px-3 py-1.5 text-body-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary">
+                    <option>Choose AI</option>
+                    <option>GPT 1.0</option>
+                    <option>Germini 1.0</option>
+                </select>
+            </div>
+
+            <button type="button" id="promptNewButton"
+                    class="prompt-new-button px-4 py-2
+                       rounded-lg
+                       text-[12px]
+                       bg-button-active
+                       text-text-active
+                       hover:opacity-85
+                       transition-opacity
+                       flex items-center gap-2 shadow-sm" 
+                    onclick="toggleModal()">
+                <span class="material-symbols-outlined text-[20px]">
+                    add
+                </span>
+
+                New Prompt
+            </button>
+
+        </div>
+
+    </header>
+
+    <!-- =========================================================
+     MAIN CONTENT — VIEW ALL DOCUMENTS
+    ========================================================= -->
+
+    <main class="w-full min-h-[calc(100vh-98px)] overflow-y-auto overflow-x-hidden pt-4">
+
+        <!-- ===================================================== -->
+        <!-- PAGE CONTENT -->
+        <!-- ===================================================== -->
+
+        <section class="p-8">
+
+
+            <!-- ================================================= -->
+            <!-- PROMPT TABLE -->
+            <!-- ================================================= -->
+
+            <div class="bg-white
+                    border border-slate-200
+                    rounded-xl
+                    overflow-hidden">
+
+                <!-- ================================================= -->
+                <!-- TABLE -->
+                <!-- ================================================= -->
+
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-sm">
+
+                        <!-- ================================================= -->
+                        <!-- TABLE HEADER -->
+                        <!-- ================================================= -->
+
+                        <thead class="bg-text-active
+                               border-b border-slate-200">
+
+                            <tr>
+
+                                <!-- Prompt -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Prompt
+
+                                </th>
+
+
+                                <!-- Purpose -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Purpose
+
+                                </th>
+
+
+                                <!-- Model -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Model
+
+                                </th>
+
+
+                                <!-- Version -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Version
+
+                                </th>
+
+
+                                <!-- Status -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Status
+
+                                </th>
+
+
+                                <!-- Updated -->
+                                <th class="px-6 py-3
+                                       text-left
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Updated
+
+                                </th>
+
+
+                                <!-- Action -->
+                                <th class="px-6 py-3
+                                       text-right
+                                       font-semibold
+                                       text-slate-600">
+
+                                    Action
+
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <!-- ================================================= -->
+                        <!-- TABLE BODY -->
+                        <!-- ================================================= -->
+
+                        <tbody class="divide-y divide-slate-100">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- ================================================= -->
+                <!-- PAGINATION -->
+                <!-- ================================================= -->
+
+                <div class="px-6 py-4
+                        bg-text-active
+                        border-t border-slate-200
+                        flex items-center
+                        justify-center">
+
+
+                    <!-- Pagination -->
+                    <div class="flex items-center gap-6">
+
+                        <!-- Previous -->
+                        <button type="button" class="w-9 h-9
+                                    flex items-center justify-center
+                                    rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+
+                            <span class="material-symbols-outlined text-[20px]">
+                                chevron_left
+                            </span>
+
+                        </button>
+
+
+                        <!-- Page 1 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                   bg-button-active
+                                   text-text-active
+                                   text-sm
+                                   font-medium">
+                            1
+                        </button>
+
+
+                        <!-- Page 2 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+                            2
+                        </button>
+
+
+                        <!-- Page 3 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+                            3
+                        </button>
+
+
+                        <!-- Page 4 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+                            4
+                        </button>
+
+
+                        <!-- Page 5 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+                            5
+                        </button>
+
+
+                        <!-- Page 6 -->
+                        <button type="button" class="w-9 h-9
+                                   rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+                            6
+                        </button>
+
+
+                        <!-- Next -->
+                        <button type="button" class="w-9 h-9
+                                    flex items-center justify-center
+                                    rounded-lg
+                                    text-slate-600
+                                    hover:bg-slate-200
+                                    hover:text-slate-900
+                                    transition-colors duration-150">
+
+                            <span class="material-symbols-outlined text-[20px]">
+                                chevron_right
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Create New Prompt Modal -->
+    <div class="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm z-[100] flex items-center justify-center transition-opacity duration-300 opacity-0 hidden"
+        id="modalOverlay">
+
+        <div class="glass-modal prompt-modal w-[95vw] max-w-7xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-transform duration-300 scale-95"
+            id="modalContent">
+
+            <!-- Modal Header -->
+            <div class="px-8 py-6 border-b border-outline-variant flex justify-between items-center bg-white/50">
+
+                <div>
+                    <h3 class="font-headline-sm text-headline-sm text-on-surface">
+                        Create New Prompt
+                    </h3>
+
+                    <p class="text-body-sm text-on-surface-variant mt-1">
+                        Configure a new AI prompt for labeling.
+                    </p>
+                </div>
+
+                <button type="button" aria-label="Close prompt dialog"
+                    class="p-2 hover:bg-surface-container-low rounded-full transition-colors text-on-surface-variant"
+                    onclick="toggleModal()">
+
+                    <span class="material-symbols-outlined">
+                        close
+                    </span>
+
+                </button>
+            </div>
+
+
+            <!-- Modal Body -->
+            <div class="prompt-modal-body flex-1 min-h-0 px-8 py-6 grid grid-cols-1 lg:grid-cols-2 gap-8 overflow-y-auto custom-scrollbar">
+
+
+                <div class="min-w-0 space-y-6">
+
+                <!-- Prompt Name -->
+                <div class="space-y-1.5">
+
+                    <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+                        Prompt Name
+                    </label>
+
+                    <input
+                        class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md"
+                        placeholder="e.g. Financial Document Extraction" type="text">
+
+                </div>
+
+
+                <!-- Description -->
+                <div class="space-y-1.5">
+
+                    <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+                        Purpose
+                    </label>
+
+                    <textarea rows="3"
+                        class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md resize-none"
+                        placeholder="Describe what this prompt is used for..."></textarea>
+
+                </div>
+
+
+                <!-- Prompt Configuration -->
+                <div class="grid grid-cols-2 gap-6">
+
+                    <!-- Prompt Type -->
+                    <div class="space-y-1.5">
+
+                        <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+                            Category
+                        </label>
+
+                        <select
+                            class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md appearance-none">
+
+                            <option>Select Type</option>
+                            <option>Document Extraction</option>
+                            <option>Classification</option>
+                            <option>Terminology Extraction</option>
+                            <option>Entity Recognition</option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- AI Model -->
+                    <div class="space-y-1.5">
+
+                        <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+                            AI Model
+                        </label>
+
+                        <select
+                            class="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md appearance-none">
+
+                            <option>Select Model</option>
+                            <option>Gemini</option>
+                            <option>Groq</option>
+                            <option>ChatGPT</option>
+                            <option>Claude</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Prompt Configuration Section -->
+                <div class="p-4 bg-surface-container-low border border-outline-variant rounded-xl space-y-4">
+
+                    <div>
+                        <p class="font-bold text-body-md text-on-surface">
+                            Prompt Configuration
+                        </p>
+
+                        <p class="text-body-sm text-on-surface-variant">
+                            Configure the parameters used when running this prompt.
+                        </p>
+                    </div>
+
+                </div>
+
+                </div>
+
+                <div class="prompt-editor min-w-0 space-y-1.5">
+                <!-- Prompt -->
+                <div class="space-y-1.5">
+
+                    <label class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">
+                        Prompt
+                    </label>
+
+                    <textarea rows="16" wrap="off"
+                        class="w-full h-[400px] px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-body-md font-code resize-none"
+                        placeholder="Enter your AI prompt..."></textarea>
+
+                </div>
+
+
+                </div>
+
+            </div>
+
+
+            <!-- Modal Footer -->
+            <div class="px-8 py-6 border-t border-outline-variant flex justify-end gap-3 bg-white/50">
+
+                <button type="button"
+                    class="px-6 py-2.5 border border-outline-variant rounded-lg text-body-md font-bold text-on-surface-variant hover:bg-surface-container-low transition-all"
+                    onclick="toggleModal()">
+
+                    Cancel
+
+                </button>
+
+
+                <button type="submit"
+                    class="gradient-btn px-8 py-2.5 rounded-lg text-white font-bold text-body-md shadow-lg hover:opacity-90 active:scale-95 transition-all">
+
+                    Create Prompt
+
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- javascript-->
+    <script src="../../../JavaScript/UserCreation.js"> </script>
+
+    <script src="../../../JavaScript/api.js"></script>
+    <script src="../../../JavaScript/workspaceShell.js"></script>
+    <script src="../../../JavaScript/workspace.js"></script>
+</body>
+
+</html>

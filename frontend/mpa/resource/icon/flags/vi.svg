@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" role="img" aria-label="Tiếng Việt">
+  <defs><clipPath id="c"><circle cx="30" cy="30" r="29"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <path fill="#da251d" d="M0 0h60v60H0z"/>
+    <path fill="#ffdf00" d="m30 13 4.1 12.5h13.1L36.6 33l4 12.5L30 38l-10.6 7.5 4-12.5-10.6-7.5h13.1z"/>
+  </g>
+</svg>

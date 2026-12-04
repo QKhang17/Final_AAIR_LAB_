@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Working Session</title>
+    <link rel="icon" type="image/png" href="/resource/icon/logo_remove_BG.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    
+
+    <!-- Material Symbols -->
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?display=swap&family=Material+Symbols+Outlined%3Awght%2CFILL%40100..700%2C0..1">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <script src="../../../JavaScript/tailwind.js"></script>
+
+    <link href="../../../Style/basic.css" rel="stylesheet" />
+    <link href="../../../Style/manualNavbar.css" rel="stylesheet" />
+    <link href="../../../Style/taskWorkspace.css" rel="stylesheet" />
+    <link href="../../../Style/sessionCompletion.css" rel="stylesheet" />
+
+    <link href="../../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../../Style/workspaceTheme.css">
+    <link rel="stylesheet" href="../../../Style/language.css">
+    <script src="../../../JavaScript/languageVi.js" defer></script>
+    <script src="../../../JavaScript/language.js" defer></script>
+</head>
+
+<body class="manual-task-page bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container aair-workspace" data-workspace-role="MANUAL_LABELER">
+
+    <div data-manual-navbar-mount></div>
+
+    <!-- TopNavBar -->
+    <header class="manual-session-toolbar ml-[157px] w-[calc(100%-157px)] h-12
+           flex items-center px-6
+           bg-text-active border-b border-outline-variant
+           shadow-sm sticky top-[58px] z-30 mb-12">
+
+        <div class="flex items-center gap-3"> <!-- Title -->
+            <h2 id="sessionTitle" class="text-lg font-bold text-on-surface whitespace-nowrap">Loading session...</h2> <!-- Separator -->
+            <!-- <span class="text-on-surface-variant"> : </span>  -->
+            <!-- Progress Bar -->
+            <div id="sessionProgressTrack" class="w-48 bg-surface-container-highest h-2 rounded-full overflow-hidden"
+                role="progressbar" aria-label="Document progress in session" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="sessionProgressBar" class="h-full aair-gradient rounded-full transition-all duration-500 ease-out" style="width:0%"> </div>
+            </div>
+            <!-- Percentage -->
+                <span id="sessionProgressText" class="text-label-sm font-bold text-primary whitespace-nowrap">0/0 documents · 0%</span>
+        </div>
+
+
+        <!-- Buttons -->
+        <div class="task-toolbar-actions ml-auto flex items-center gap-3">
+
+            <label class="text-xs text-on-surface-variant" for="manualAiModel">Model:</label>
+            <select id="manualAiModel" class="w-[170px] px-4 py-2 rounded-lg border border-outline-variant bg-white text-xs">
+                <option value="Gemini">Gemini</option>
+            </select>
+
+            <button type="button" class="manual-run-ai-button task-toolbar-button task-toolbar-button--run px-4 py-2 rounded-lg text-[12px] shadow-sm" aria-label="Run AI"><span class="task-button-label">Run AI</span></button>
+            <button data-workspace-action="save-task" id="taskSaveButton" type="button" class="task-toolbar-button task-toolbar-button--save px-4 py-2 rounded-lg text-[12px] shadow-sm" aria-label="Save" disabled><span class="task-button-label">Save</span></button>
+            <button data-workspace-action="submit-task" type="button" class="manual-submit-button task-toolbar-button task-toolbar-button--submit px-4 py-2 rounded-lg text-[12px] shadow-sm" title="Confirm all fields before submitting the task" aria-label="Submit Task"><span class="task-button-label">Submit Task</span></button>
+
+
+        </div>
+
+    </header>
+
+    <!-- Fixed Sidebar -->
+    <aside class="fixed left-0 top-[58px] h-[calc(100vh-58px)] w-[157px]
+           bg-surface border-r border-outline-variant
+           flex flex-col z-40 items-center">
+
+        <div class="py-3" id="documentList">
+            <button type="button" class="document-item hidden" aria-hidden="true"></button>
+        </div>
+
+        </div>
+
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="ml-[157px] w-[calc(100%-157px)]
+            h-[calc(100vh-98px)]
+            flex bg-surface overflow-hidden">
+
+        <!-- ============================= -->
+        <!-- LEFT: PDF VIEWER 60% -->
+        <!-- ============================= -->
+
+        <section class="w-[75%] h-full flex flex-col
+                    border-r border-outline-variant
+                    bg-surface-container">
+
+            <!-- PDF Viewer -->
+            <div class="flex-1 p-4 bg-surface-container">
+                <div class="manual-pdf-toolbar" role="toolbar" aria-label="PDF controls">
+                    <span class="manual-pdf-toolbar__title">PDF Document</span>
+                    <div class="manual-pdf-toolbar__actions">
+                        <button type="button" data-pdf-action="fit-width" title="Fit width"><span class="material-symbols-outlined">width_normal</span></button>
+                        <button type="button" data-pdf-action="fit-page" title="Fit page"><span class="material-symbols-outlined">fit_screen</span></button>
+                        <button type="button" data-pdf-action="rotate" title="Rotate page"><span class="material-symbols-outlined">rotate_right</span></button>
+                        <button type="button" data-pdf-action="search" title="Search in document"><span class="material-symbols-outlined">search</span></button>
+                    </div>
+                </div>
+
+                <div id="pdfViewer" class="aair-pdf-host w-full h-full
+                   border-0
+                   rounded-lg
+                   bg-white
+                   shadow-sm">
+                </div>
+
+            </div>
+
+        </section>
+
+        <div class="w-[25%] h-full
+                    overflow-y-auto
+                    overflow-x-hidden
+                    bg-white">
+            <!-- Panel Header -->
+            <div class="top-0 z-10
+                h-12 px-5
+                flex items-center
+                bg-text-active
+                border-b border-outline-variant">
+
+                <div class="flex items-center gap-2">
+
+                        <span class="material-symbols-outlined text-primary">article</span>
+                        <h2 class="text-sm font-semibold text-on-surface">Document Details</h2>
+
+                </div>
+
+            </div>
+
+
+            <!-- Content -->
+            <div class="p-5 space-y-5">
+
+
+                <!-- ============================= -->
+                <!-- DOCUMENT INFORMATION -->
+                <!-- ============================= -->
+
+                <div>
+                    <h3 class="text-sm font-semibold text-on-surface mb-3">Document Info</h3>
+                    <div data-document-info></div>
+                </div>
+
+
+                <!-- Divider -->
+                <div class="border-t border-outline-variant"></div>
+
+
+                <!-- ============================= -->
+                <!-- EXTRACTED INFORMATION -->
+                <!-- ============================= -->
+
+                <div data-annotation-panel>
+
+                    <div class="flex items-center justify-between mb-3">
+
+                        <h3 class="text-sm font-semibold text-on-surface">
+                            Extracted Information
+                        </h3>
+
+                    </div>
+
+
+                </div>
+
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Interactive Layer (Simulated Effects) -->
+
+
+
+    <script src="../../../JavaScript/api.js"></script>
+    <script src="../../../JavaScript/workspaceShell.js"></script>
+    <script src="../../../JavaScript/timeTracking.js"></script>
+    <script src="../../../JavaScript/sessionCompletion.js"></script>
+    <script src="../../../JavaScript/mobileNavigation.js"></script>
+    <script src="../../../JavaScript/manualNavbar.js"></script>
+    <script src="../../../JavaScript/pdfViewer.js"></script>
+    <script src="../../../JavaScript/workspace.js"></script>
+</body>
+
+</html>

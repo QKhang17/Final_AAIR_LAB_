@@ -1,25 +1,29 @@
 # AAIR Platform
 
-Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `main/`.
+Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `frontend/mpa/main/`.
 
-- `frontend/`: công cụ Vite phục vụ/build các trang trong `main/`; mã React cũ không nằm trong luồng chạy hiện tại.
+- `frontend/mpa/`: giao diện chính. Đường dẫn public vẫn là `/main/HTML/...` và `/resource/...`.
+- `frontend/prototype/`: giao diện React thử nghiệm với cấu hình build riêng.
 - `backend/`: Spring Boot, Java 21, JPA, Spring Security, JWT và PostgreSQL.
-- `database/create_database.sql`: tạo database `aair_db`.
-- `deploy/`: Docker/VPS production stack, Caddy reverse proxy và secret template ngoài image.
-- `database/create_users_table.sql`: tạo bảng `users` (không chèn tài khoản mẫu).
+- `database/bootstrap/create_database.sql`: tạo database `aair_db`.
+- `database/patches/legacy/create_users_table.sql`: tạo bảng `users` (không chèn tài khoản mẫu).
 - `API_LOGIN_NOTE.txt`: tài liệu tham số vào/ra của API đăng nhập.
-- `main/HTML/`, `main/Style/`: giao diện đang sử dụng.
-- `main/JavaScript/api.js`: đăng nhập bằng cookie HttpOnly, kiểm tra phiên và quyền truy cập trang.
-- `main/JavaScript/workspace.js`: nối API vào các bảng, thẻ số liệu, modal và ô nhãn hiện có.
-- `resource/`: tài nguyên giao diện gốc.
+- `frontend/mpa/main/HTML/`, `frontend/mpa/main/Style/`: giao diện đang sử dụng.
+- `frontend/mpa/main/JavaScript/api.js`: đăng nhập, token, kiểm tra phiên và quyền truy cập trang.
+- `frontend/mpa/main/JavaScript/workspace.js`: nối API vào các bảng, thẻ số liệu, modal và ô nhãn hiện có.
+- `frontend/mpa/resource/`: tài nguyên giao diện gốc.
+- `backend/src/main/java/vn/edu/aair/`: package theo nghiệp vụ, gồm xác thực, tài khoản, tài liệu và quy trình gắn nhãn.
+- `database/`: SQL cài mới, patch, quản trị và seed QA. Xem [hướng dẫn triển khai](deploy/README.md) để chọn đúng quy trình.
+- `scripts/assets/`: công cụ tạo tài nguyên. `tests/e2e/` chứa bộ kiểm thử hệ thống.
+- `docs/`: [kiến trúc](docs/architecture.md), [hướng dẫn QA](docs/qa-runbook.md) và hồ sơ bảo mật.
 
 ## 1. Chuẩn bị PostgreSQL bằng pgAdmin 4
 
 1. Mở pgAdmin 4 và kết nối PostgreSQL server.
-2. Chọn database `postgres`, mở **Query Tool**, chạy `database/create_database.sql` một lần để tạo `aair_db`.
+2. Chọn database `postgres`, mở **Query Tool**, chạy `database/bootstrap/create_database.sql` một lần để tạo `aair_db`.
 3. Refresh mục **Databases**, chọn `aair_db` rồi mở **Query Tool**.
-4. Chạy `database/create_users_table.sql`. chạy hết SQL file cái đã
-5. Tạo tài khoản quản trị đầu tiên bằng quy trình triển khai an toàn của môi trường.
+4. Nếu muốn tạo `admin01` ngay khi import, đặt hash BCrypt trong phiên pgAdmin theo [hướng dẫn triển khai](deploy/README.md#first-deployment).
+5. Với database rỗng, chạy `database/bootstrap/aair_full_schema_pgadmin.sql` trong cùng phiên pgAdmin. Đây cũng là schema dùng cho QA và triển khai.
 
 Backend kết nối tới PostgreSQL server; pgAdmin 4 chỉ là giao diện để quản trị server đó.
 
@@ -29,24 +33,15 @@ Mở PowerShell tại thư mục dự án:
 
 ```powershell
 $env:DB_URL = "jdbc:postgresql://localhost:5432/aair_db"
-$env:DB_USERNAME = "aair_app"
+$env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "MAT_KHAU_POSTGRES_CUA_BAN"
-$env:JWT_SECRET = "THAY_BANG_CHUOI_NGAU_NHIEN_TOI_THIEU_32_BYTE"
-$env:AUTH_COOKIE_SECURE = "false" # local HTTP; production phải đặt true khi chạy HTTPS
-$env:AUTH_COOKIE_SAMESITE = "Lax" # dùng None chỉ khi frontend/API khác site và đều chạy HTTPS
-$env:CORS_ALLOW_CREDENTIALS = "true"
+$env:JWT_SECRET = "THAY_BANG_CHUOI_BI_MAT_TOI_THIEU_32_KY_TU"
 $env:MAIL_USERNAME = "tai-khoan-gui@gmail.com"
 $env:MAIL_PASSWORD = "MAT_KHAU_UNG_DUNG_GMAIL"
 $env:MAIL_FROM = "tai-khoan-gui@gmail.com"
 cd backend
 mvn spring-boot:run
 ```
-
-Tài khoản `aair_app` phải là role PostgreSQL riêng cho ứng dụng, không dùng role
-superuser `postgres`. Chạy kiểm tra dependency backend bằng `mvn -Psecurity verify`
-trên JDK 21; profile này dùng OWASP Dependency Check và fail khi CVSS từ 7 trở lên.
-Các endpoint Actuator mặc định bị tắt; chỉ `/actuator/health` được bật công khai để host health probe,
-các endpoint Actuator khác yêu cầu role Admin.
 
 `MAIL_PASSWORD` là App Password của tài khoản Gmail gửi thư, không phải mật khẩu
 đăng nhập Gmail thông thường. Nếu chưa cấu hình SMTP hoặc gửi mail thất bại, API tạo
@@ -57,8 +52,7 @@ backend chỉ kiểm tra cấu trúc và không tự ý sửa bảng bạn tạo
 
 ## API nghiệp vụ và phân quyền
 
-Sau khi đăng nhập, backend đặt access token trong cookie `HttpOnly; Secure` (production). Trình duyệt tự gửi cookie cho các endpoint; không lưu JWT vào `localStorage` hoặc `sessionStorage`.
-Các request thay đổi dữ liệu dùng thêm cookie `XSRF-TOKEN` và header `X-XSRF-TOKEN` để chống CSRF.
+Sau khi đăng nhập, gửi `Authorization: Bearer <accessToken>` cho mọi endpoint dưới đây.
 
 | Nhóm API | Vai trò được phép | Endpoint chính |
 |---|---|---|
@@ -87,7 +81,8 @@ Bấm tên tài khoản trên thanh đầu trang để đăng xuất.
   sửa vai trò/khóa tài khoản và xem nhật ký.
 - **Manager:** quản lý tài khoản người dùng tương tự Admin; chọn và tải nhiều file PDF trong một lần (tối đa 50 MB mỗi file) và lưu trực tiếp vào PostgreSQL; sửa tên/xóa/tải tài liệu; tạo phiên với tài liệu PDF, thành viên và ngày hết hạn bắt buộc theo `dd/mm/yyyy`. Mỗi tài liệu tạo một tác vụ cho mỗi labeler được chọn đúng vai trò. Chọn reviewer làm thành viên để họ có quyền duyệt. Bấm Start chuyển phiên sang ACTIVE; Close chỉ thành công khi tất cả tác vụ đã duyệt. Nút edit sửa thành viên, Tasks xuất danh sách phân công.
 
-Nếu cơ sở dữ liệu đã tồn tại, chạy `database/add_pdf_data_and_session_due.sql` trong Query Tool của pgAdmin 4 để bổ sung dữ liệu nhị phân PDF và ngày hết hạn phiên. Chạy thêm `database/add_annotation_source_page.sql` để lưu số trang nguồn của từng chỉ tiêu. Cài đặt mới có thể dùng trực tiếp `database/create_feature_schema.sql`.
+Với cơ sở dữ liệu đã tồn tại, sao lưu và đối chiếu schema trước khi áp dụng các script nâng cấp phù hợp. Dump đầy đủ chỉ dành cho database rỗng. Các script `create_users_table.sql` và `create_feature_schema.sql` là schema cũ và không đủ cho backend hiện tại.
+Nếu bản cài hiện tại có 19 bảng theo dump cũ, áp dụng `database/patches/add_user_permissions_and_terminology_audit.sql` để bổ sung bảng quyền cá nhân và nhật ký thuật ngữ.
 - **Labeler:** mở tác vụ được giao, xem tài liệu thật, sửa trực tiếp Term/Definition. Add Label thêm nhãn; xóa cả hai ô để bỏ nhãn. Save lưu qua API; Submit Task lưu rồi nộp. Mở tác vụ không tự chuyển trạng thái; lần lưu đầu tiên bắt đầu tác vụ.
 - **Reviewer:** xem nhãn và lịch sử, nút Approve Review nhận quyết định APPROVED hoặc REJECTED; từ chối cần phản hồi.
 - **Result Analyst:** xem tác vụ, thống kê; Analyze xuất nhãn và quyết định kiểm duyệt của tác vụ.
@@ -99,14 +94,6 @@ Backend hiện chưa có API thực thi mô hình AI, giám sát CPU/GPU, độ 
 avatar/team/synonyms và quyền chi tiết theo từng tính năng. Các mục đó không dùng dữ liệu giả;
 trường chưa được hỗ trợ được ẩn, thay bằng trường có API hoặc báo chưa có dữ liệu.
 Manager chỉ được xem danh sách user để phân công; chỉ Admin có quyền tạo/khóa tài khoản.
-
-## Triển khai production bằng Docker/VPS
-
-Xem `deploy/README.md`. Production dùng Caddy cho HTTPS và reverse proxy `/api`,
-backend chạy Java 21 non-root, PostgreSQL dùng managed database và secret runtime
-được mount read-only tại `/run/secrets/aair-application.yml`. Không đưa secret YAML
-hoặc JAR trong `backend/.build` lên host; Compose luôn build artifact mới và chặn
-artifact chứa credential file.
 
 ## 3. Chạy giao diện main
 

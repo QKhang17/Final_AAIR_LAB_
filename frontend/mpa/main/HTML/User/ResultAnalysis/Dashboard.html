@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="icon" type="image/png" href="/resource/icon/logo_remove_BG.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Material+Symbols+Outlined%3Awght%2CFILL%40100..700%2C0..1">
+    <script src="../../../JavaScript/tailwind.js"></script>
+    <link href="../../../Style/basic.css" rel="stylesheet">
+    <link href="../../../Style/navbar.css" rel="stylesheet">
+    <link href="../../../Style/analystDashboard.css?v=20261018" rel="stylesheet">
+    <link href="../../../Style/dashboardKpi.css" rel="stylesheet">
+    <link href="../../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../../Style/workspaceTheme.css">
+    <link rel="stylesheet" href="../../../Style/language.css">
+    <script src="../../../JavaScript/languageVi.js" defer></script>
+    <script src="../../../JavaScript/language.js" defer></script>
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container aair-workspace" data-workspace-role="RESULT_ANALYST">
+    <div data-aair-navbar-mount></div>
+    <header class="analyst-page-header flex items-center border-b border-outline-variant bg-text-active px-6 shadow-sm">
+        <h1 id="analystTitle" class="analyst-page-title">Good Evening, Analyst</h1>
+        <div class="ml-auto flex items-center gap-2">
+            <label class="analyst-date-filter"><select id="analystRangeSelect" aria-label="Time range"><option value="30" selected>Last 30 days</option><option value="7">Last 7 days</option><option value="all">All time</option></select></label>
+            <button id="analystRefresh" type="button" class="aair-dashboard-button flex items-center gap-2 rounded-lg px-4 py-2 text-xs shadow-sm"><span class="material-symbols-outlined text-sm">refresh</span>Refresh</button>
+        </div>
+    </header>
+    <main class="min-h-[calc(100vh-106px)] bg-surface p-6" aria-live="polite">
+        <div id="analystDashboardState" class="analyst-dashboard-state">Preparing dashboard…</div>
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Work metrics">
+            <article class="analyst-kpi"><span class="analyst-kpi-icon material-symbols-outlined">assignment</span><div><p>Total Tasks</p><strong id="metricTotalTasks">—</strong><small>Created in the selected range</small></div></article>
+            <article class="analyst-kpi"><span class="analyst-kpi-icon material-symbols-outlined">pending_actions</span><div><p>Pending Review</p><strong id="metricSubmitted">—</strong><small>Awaiting review</small></div></article>
+            <article class="analyst-kpi"><span class="analyst-kpi-icon material-symbols-outlined">task_alt</span><div><p>Approved</p><strong id="metricApproved">—</strong><small>Approved tasks</small></div></article>
+            <article class="analyst-kpi" id="overdueMetric"><span class="analyst-kpi-icon material-symbols-outlined">priority_high</span><div><p>Urgent Tasks</p><strong id="metricOverdue">—</strong><small>Needs attention</small></div></article>
+        </section>
+        <section class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-5">
+            <article class="analyst-table-panel xl:col-span-3"><header><h2>Recent tasks</h2><p>Tasks in the selected time range</p></header><div class="overflow-auto"><table><thead><tr><th>Document</th><th>Assignee</th><th>Status</th><th>Updated</th></tr></thead><tbody id="recentTasks"></tbody></table></div></article>
+            <article class="analyst-table-panel xl:col-span-2"><header><h2>User productivity</h2><p>Based on assigned tasks</p></header><div class="overflow-auto"><table><thead><tr><th>User</th><th>Completed</th><th>Overdue</th></tr></thead><tbody id="userProductivity"></tbody></table></div></article>
+        </section>
+    </main>
+    <script src="../../../JavaScript/api.js"></script>
+    <script src="../../../JavaScript/workspaceShell.js"></script>
+    <script src="../../../JavaScript/navbar.js"></script>
+    <script src="../../../JavaScript/greeting.js"></script>
+    <script src="../../../JavaScript/resultAnalysisDashboard.js"></script>
+    <script src="../../../JavaScript/workspace.js"></script>
+</body>
+</html>

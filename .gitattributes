@@ -1,0 +1,7 @@
+# Normalize repository text without forcing a checkout style for the existing
+# Windows worktree. These files intentionally use LF in every checkout.
+* text=auto
+main/HTML/Home/contactus.html text eol=lf
+main/HTML/Home/researchpaper.html text eol=lf
+main/JavaScript/home.js text eol=lf
+tmp/e2e-complete-system-test.mjs text eol=lf

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review | AAIR Lab</title>
+    <link rel="icon" type="image/png" href="/resource/icon/logo_remove_BG.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined%3Aopsz%2Cwght%2CFILL%2CGRAD%4020..48%2C400%2C0%2C0" rel="stylesheet" />
+  <link href="../../../Style/basic.css" rel="stylesheet" />
+  <link href="../../../Style/manualNavbar.css" rel="stylesheet" />
+  <link href="../../../Style/manualReview.css?v=20261017-review2" rel="stylesheet" />
+  <link href="../../../Style/manualReviewOverrides.css?v=20261017-review2" rel="stylesheet" />
+  <link href="../../../Style/manualReviewLayout.css?v=20261017-review2" rel="stylesheet" />
+  <link href="../../../Style/manualReviewPdf.css?v=20261017-review2" rel="stylesheet" />
+  <link href="../../../Style/manualReviewFeatures.css?v=20261017-review2" rel="stylesheet" />
+  <link href="../../../Style/sessionCompletion.css" rel="stylesheet" />
+  <style>
+    .review-topbar{height:58px!important;background:linear-gradient(90deg, #0A3D91 0%, #0066CC 60%, #008AB8 100%)!important;border-bottom:1px solid rgba(255, 255, 255, 0.14)!important}
+    .review-brand{width:auto;flex:0 0 auto;gap:8px;padding:0 18px;color:#fff!important;border-right:1px solid #63c3dd}
+    .review-brand img{filter:brightness(0) invert(1)}
+    .review-nav a{gap:0;padding:0 18px;color:#eaf9fd;border-right:1px solid rgba(255, 255, 255, 0.18);font-size:13px;font-weight:600}
+    .review-nav a.is-active{color:#fff;background:rgba(255, 255, 255, 0.18);box-shadow:none;font-weight:700}
+    .review-nav a>.material-symbols-outlined,.review-account .outline-button>.material-symbols-outlined{display:none}
+    .review-avatar{color:#fff;background:#167ea5}
+    .review-account b,.review-account small{color:#fff}
+    .review-account .outline-button{margin-left:4px;color:#fff;background:rgba(0,90,128,.18);border-color:rgba(255,255,255,.8)}
+    .review-breadcrumb{margin-right:8px;color:#587180;font-size:11px;font-weight:600}
+    .review-files{top:58px}
+    .review-workspace{top:114px!important}
+  </style>
+    <link href="../../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="preload" href="/resource/fonts/montserrat/Montserrat-Regular.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="../../../Style/workspaceTheme.css?v=20261128-review-layout2">
+    <link rel="stylesheet" href="../../../Style/language.css">
+    <script src="../../../JavaScript/languageVi.js" defer></script>
+    <script src="../../../JavaScript/language.js" defer></script>
+</head>
+<body class="review-page aair-workspace" data-workspace-role="REVIEWER">
+  <div class="workspace-api-loading" role="status" aria-live="polite"><span class="workspace-loading-spinner" aria-hidden="true"></span><span class="workspace-loading-message">Loading data…</span></div>
+  <header data-workspace-legacy-navigation class="manual-navbar review-topbar">
+    <a class="manual-navbar__brand review-brand" href="Dashboard.html" aria-label="AAIR Lab - Dashboard"><img src="/resource/icon/logo_remove_BG.png" alt="" class="h-8 w-auto" width="32" height="32" style="height:32px;width:auto;max-height:32px;object-fit:contain;"><strong>AAIR Lab</strong></a>
+    <nav class="manual-navbar__nav review-nav" aria-label="Navigation"><a href="Dashboard.html"><span class="material-symbols-outlined">dashboard</span><span>Dashboard</span></a><a class="is-active" href="ViewAll.html" aria-current="page"><span class="material-symbols-outlined">list_alt</span><span>Review Queue</span></a></nav>
+    <div class="manual-navbar__account review-account"><span class="manual-navbar__avatar review-avatar">—</span><span class="manual-navbar__identity review-identity"><b id="reviewerName">—</b><small>—</small></span><button id="logoutButton" class="manual-navbar__logout outline-button" type="button" aria-label="Log out" title="Log out of the system">Log out</button></div>
+  </header>
+  <section class="review-sessionbar"><div class="session-title"><span class="review-breadcrumb">Review Queue ›</span><strong id="taskTitle">—</strong><span class="status-pill">—</span></div><div class="session-meta"><span>TIME SPENT</span><b id="timeSpent">00:00:00</b><span class="progress-copy" id="progressCopy">—</span><span class="progress-track" aria-label="Review progress"><span id="progressBar"></span></span><div class="review-save-control"><button id="saveReviewButton" class="outline-button review-save-button" type="button" disabled><span class="material-symbols-outlined">save</span>Save Review</button><span id="reviewSaveStatus" class="review-save-status" role="status" aria-live="polite">No unsaved changes</span></div><div class="review-approve-control"><button id="approveButton" class="approve-button" type="button" disabled title="Resolve all fields to approve"><span class="material-symbols-outlined">task_alt</span>Approve Review</button></div></div></section>
+  <aside class="review-files" aria-label="Task documents"><div class="files-heading"><span class="material-symbols-outlined">folder_open</span><span class="files-heading__label">TASK DOCUMENTS</span><button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Collapse task documents" aria-expanded="true" title="Collapse task documents"><span class="material-symbols-outlined">chevron_left</span></button></div><div id="fileList"></div></aside>
+  <main class="review-workspace">
+    <section class="pdf-panel"><div class="panel-head"><div><span class="material-symbols-outlined">picture_as_pdf</span><strong id="pdfTitle">—</strong></div><span id="pageLabel">—</span></div><div class="pdf-shell"><div class="pdf-toolbar"><span class="material-symbols-outlined">menu</span><b>—</b><span class="toolbar-spacer"></span><button type="button" data-pdf-action="prev" title="Previous page"><span class="material-symbols-outlined">chevron_left</span></button><span id="pageNumber">—</span><span>/ <span id="pdfToolbarPageCount">—</span></span><button type="button" data-pdf-action="next" title="Next page"><span class="material-symbols-outlined">chevron_right</span></button><i></i><span id="zoomLabel">—</span><button type="button" data-pdf-action="zoom-in" title="Zoom in"><span class="material-symbols-outlined">add</span></button><button type="button" data-pdf-action="zoom-out" title="Zoom out"><span class="material-symbols-outlined">remove</span></button></div><div id="pdfCanvas" class="pdf-canvas"><div id="pdfViewer" class="pdf-viewer" aria-label="PDF viewer"></div><div id="pdfEmpty" class="pdf-empty" hidden><span class="material-symbols-outlined">picture_as_pdf</span><b>PDF unavailable</b><span>Check the server connection to view this document.</span></div></div></div><div class="source-note"><span class="material-symbols-outlined">location_on</span><span id="sourceNote">—</span></div></section>
+    <section class="comparison-panel"><div class="comparison-head"><label class="diff-toggle"><input id="differencesOnly" type="checkbox" /> Show differences only</label></div><div class="comparison-table-wrap"><div class="comparison-table" role="table" aria-label="Label comparison table"><div class="comparison-row comparison-row--header" role="row"><div>FIELD</div><div><span class="eyebrow-dot dot-a"></span><strong>ANNOTATOR A</strong><small id="reviewerAName">—</small></div><div><span class="eyebrow-dot dot-b"></span><strong>ANNOTATOR B</strong><small id="reviewerBName">—</small></div><div>FINAL RESULT</div></div><div id="comparisonRows"><div class="p-4 space-y-3"><div class="aair-skeleton-shimmer-bar" style="width:70%;"></div><div class="aair-skeleton-shimmer-bar" style="width:50%;"></div><div class="aair-skeleton-shimmer-bar" style="width:85%;"></div></div></div></div></div><div class="table-footer"><span class="table-help"><span class="material-symbols-outlined">keyboard</span><span>Select a value to jump to its source page.</span><span class="keyboard-help"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>A</kbd>/<kbd>B</kbd> choose · <kbd>Enter</kbd> resolve · <kbd>N</kbd> next difference</span></span><span id="rowCount">—</span></div></section>
+  </main>
+  <script src="../../../JavaScript/pdfViewer.js"></script>
+  <script src="../../../JavaScript/api.js?v=20261017-review2"></script>
+    <script src="../../../JavaScript/workspaceShell.js"></script><script src="../../../JavaScript/timeTracking.js?v=20261017-review2"></script><script src="../../../JavaScript/reviewComparison.js?v=20261017-review2"></script><script src="../../../JavaScript/sessionCompletion.js?v=20261017-review2"></script><script src="../../../JavaScript/mobileNavigation.js"></script>
+<script src="../../../JavaScript/reviewBootstrap.js?v=20261128-review-navigation3"></script>
+</body>
+</html>

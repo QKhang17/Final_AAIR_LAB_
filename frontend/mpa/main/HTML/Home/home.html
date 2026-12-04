@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="AAIR Lab connects human expertise and AI in a shared workspace for financial report annotation, source verification, and expert review.">
+    <meta name="theme-color" content="#f7f9fc">
+    <title>AAIR Lab | Human Expertise. Better AI Data.</title>
+    <link rel="icon" type="image/svg+xml" href="/resource/icon/brand/aair-logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../Style/home.css">
+    <link rel="stylesheet" href="../../Style/homeEditorial.css">
+    <link rel="stylesheet" href="../../Style/homeDesignSystem.css">
+    <link href="../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../Style/homeNavbar.css">
+    <link rel="stylesheet" href="../../Style/homeHeroRefinement.css">
+    <link rel="stylesheet" href="../../Style/homeResearchEditorial.css">
+    <script src="../../JavaScript/home.js" defer></script>
+    <link rel="stylesheet" href="../../Style/language.css">
+    <script src="../../JavaScript/languageVi.js" defer></script>
+    <script src="../../JavaScript/language.js" defer></script>
+</head>
+<body class="home-page">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+    <header class="home-header" id="top-nav">
+        <div class="home-container home-header__inner">
+            <a class="home-brand" href="home.html" aria-label="AAIR Lab home">
+                <img src="/resource/icon/brand/aair-logo.svg" alt="" width="28" height="28">
+                <span>AAIR<span class="home-brand__light"> Lab</span></span>
+            </a>
+            <nav class="home-nav" id="home-navigation" aria-label="Main navigation">
+                <div class="home-nav__item home-nav__item--dropdown">
+                    <button class="home-nav__trigger" type="button" data-nav-section="features" aria-haspopup="true" aria-expanded="false" aria-controls="home-platform-menu">
+                        <span>Platform</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-platform-menu" role="menu" aria-label="Platform">
+                        <a class="home-nav__dropdown-item" href="#features" data-nav-section="features" role="menuitem">
+                            <span class="home-nav__dropdown-title">Document Intelligence</span>
+                            <span class="home-nav__dropdown-description">Explore AAIR's evidence-first document tooling.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="signIn.html" role="menuitem">
+                            <span class="home-nav__dropdown-title">Annotation workspace</span>
+                            <span class="home-nav__dropdown-description">Open the shared annotation workspace.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="#workflow" role="menuitem">
+                            <span class="home-nav__dropdown-title">Review &amp; consensus</span>
+                            <span class="home-nav__dropdown-description">See how experts and models resolve differences.</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="home-nav__item home-nav__item--dropdown">
+                    <button class="home-nav__trigger" type="button" data-nav-section="team" aria-haspopup="true" aria-expanded="false" aria-controls="home-research-menu">
+                        <span>Research</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-research-menu" role="menu" aria-label="Research">
+                        <a class="home-nav__dropdown-item" href="team.html" data-nav-section="team" role="menuitem">
+                            <span class="home-nav__dropdown-title">Team</span>
+                            <span class="home-nav__dropdown-description">Meet the people behind AAIR's applied research.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="researchpaper.html" role="menuitem">
+                            <span class="home-nav__dropdown-title">Publications</span>
+                            <span class="home-nav__dropdown-description">Read papers, methods, and empirical findings.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="#about" role="menuitem">
+                            <span class="home-nav__dropdown-title">Benchmarks</span>
+                            <span class="home-nav__dropdown-description">VN-CorpBench, FinIE-LLM, and more.</span>
+                        </a>
+                    </div>
+                </div>
+                <a class="home-nav__link" href="#workflow" data-nav-section="workflow">How it works</a>
+                <a class="home-nav__link" href="#about" data-nav-section="about">About</a>
+            </nav>
+            <div class="home-header__actions">
+                <a class="home-header__signin" href="signIn.html">Sign in</a>
+                <a class="home-button home-workspace-button" href="signIn.html">Open workspace</a>
+                <button class="home-menu" id="homeMenuToggle" type="button" aria-label="Open navigation" aria-controls="home-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+            </div>
+        </div>
+    </header>
+    <main id="main-content">
+        <section class="home-hero" aria-labelledby="hero-title">
+            <div class="home-container home-hero__grid">
+                <div class="home-hero__copy">
+                    <p class="home-eyebrow"><span class="home-signal" aria-hidden="true"></span>APPLIED AI RESEARCH LABORATORY</p>
+                    <h1 id="hero-title"><span class="home-hero__headline-line">Expert knowledge.</span><span class="home-hero__headline-line home-hero__headline-line--accent">Better AI data.</span></h1>
+                    <p class="home-lead">Bring human expertise and AI into the same workflow. Annotate financial reports, verify every value, and review results with your team.</p>
+                    <div class="home-actions">
+                        <a class="home-button" href="signIn.html">Get started <span aria-hidden="true">↗</span></a>
+                        <a class="home-text-link home-text-link--cta" href="#workflow">See how it works <span aria-hidden="true">↓</span></a>
+                    </div>
+                </div>
+                <div class="home-hero__visual" aria-hidden="true">
+                    <div class="home-logo-3d">
+                        <span class="home-logo-3d__orbit home-logo-3d__orbit--outer"></span>
+                        <span class="home-logo-3d__orbit home-logo-3d__orbit--inner"></span>
+                        <span class="home-logo-3d__node home-logo-3d__node--sun"></span>
+                        <span class="home-logo-3d__node home-logo-3d__node--clay"></span>
+                        <div class="home-logo-3d__card">
+                            <div class="home-logo-3d__face home-logo-3d__face--front">
+                                <img src="/resource/icon/brand/aair-logo.svg" alt="">
+                                <span class="home-logo-3d__wordmark">AAIR <em>Lab</em></span>
+                                <span class="home-logo-3d__caption">APPLIED AI RESEARCH</span>
+                            </div>
+                            <div class="home-logo-3d__face home-logo-3d__face--back">
+                                <img src="/resource/icon/brand/aair-logo.svg" alt="">
+                                <span class="home-logo-3d__wordmark">AAIR <em>Lab</em></span>
+                                <span class="home-logo-3d__caption">EVIDENCE · EXPERTISE · AI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="home-container home-paths" aria-label="Explore the platform">
+                <article><span class="home-eyebrow">THE WORKSPACE</span><h2>Keep the source in sight.</h2><p>Read financial reports and their annotations in one shared environment.</p><a class="home-text-link" href="#features">Explore the platform <span aria-hidden="true">→</span></a></article>
+                <article><span class="home-eyebrow">THE PROCESS</span><h2>Make every step clear.</h2><p>Move from a report to reviewed results, with a role for every contributor.</p><a class="home-text-link" href="#workflow">See how it works <span aria-hidden="true">→</span></a></article>
+                <article><span class="home-eyebrow">THE PEOPLE</span><h2>Keep expertise in the loop.</h2><p>Meet the people guiding AAIR Lab's applied research and discover the work they are building.</p><a class="home-text-link" href="team.html">Meet the team &amp; research <span aria-hidden="true">→</span></a></article>
+            </div>
+        </section>
+        <section class="home-section home-team-teaser" id="team" aria-labelledby="team-teaser-title">
+            <div class="home-container home-team-teaser__inner">
+                <div>
+                    <p class="home-eyebrow">THE PEOPLE BEHIND AAIR</p>
+                    <h2 id="team-teaser-title">Meet the team behind the research.</h2>
+                    <p>Explore the people, roles and research directions shaping AAIR Lab. Detailed member profiles are available on their own page.</p>
+                </div>
+                <a class="home-button" href="team.html">Meet the team &amp; research <span aria-hidden="true">↗</span></a>
+            </div>
+        </section>
+        <section class="home-section home-features" id="features" aria-labelledby="features-title">
+            <div class="home-container">
+                <div class="home-section-heading">
+                    <div>
+                        <p class="home-eyebrow">EMPIRICAL RESEARCH INFRASTRUCTURE</p>
+                        <h2 id="features-title">Document Intelligence.<br> Ground-Truth Provenance.</h2>
+                    </div>
+                </div>
+                <div class="home-feature-grid">
+                    <article class="home-feature">
+                        <div class="home-feature__top">
+                            <span class="home-feature__icon"><img src="/resource/icon/brand/knowledge-engineering.svg" alt="Spatial Grounding Icon" width="64" height="64" loading="lazy"></span>
+                        </div>
+                        <h3>Spatial Ground-Truth Annotation</h3>
+                        <p>Capture tabular structures, footnotes, and scalar figures with normalized bounding-box coordinates directly on vectorized multi-page PDFs, ensuring immutable spatial provenance for vision-language evaluation.</p>
+                        <span class="home-feature__tag">Spatial Coordinate Provenance</span>
+                    </article>
+                    <article class="home-feature">
+                        <div class="home-feature__top">
+                            <span class="home-feature__icon home-feature__icon--teal"><img src="/resource/icon/brand/ai-reasoning.svg" alt="Model Inference Icon" width="64" height="64" loading="lazy"></span>
+                        </div>
+                        <h3>Multi-Model Zero-Shot Inference</h3>
+                        <p>Orchestrate frontier Vision-Language Models (VLMs) and LLM extraction agents via structured JSON schema prompts, parsing dense accounting statements with automated confidence calibration.</p>
+                        <span class="home-feature__tag">Multi-Modal VLM Extraction</span>
+                    </article>
+                    <article class="home-feature">
+                        <div class="home-feature__top">
+                            <span class="home-feature__icon home-feature__icon--violet"><img src="/resource/icon/brand/quality-trust.svg" alt="Consensus Review Icon" width="64" height="64" loading="lazy"></span>
+                        </div>
+                        <h3>Dual-Track Consensus Adjudication</h3>
+                        <p>Conduct comparative disagreement analysis across model predictions and independent human annotations, computing Fleiss' Kappa reliability metrics to resolve variance and eradicate hallucinations.</p>
+                        <span class="home-feature__tag">Inter-Annotator Agreement (IAA)</span>
+                    </article>
+                    <article class="home-feature">
+                        <div class="home-feature__top">
+                            <span class="home-feature__icon home-feature__icon--amber"><img src="/resource/icon/brand/knowledge-graph.svg" alt="Knowledge Graph Icon" width="64" height="64" loading="lazy"></span>
+                        </div>
+                        <h3>Domain Ontologies & Knowledge Graphs</h3>
+                        <p>Ground heterogeneous disclosures into formal taxonomic hierarchies and financial knowledge graphs, standardizing accounting concepts across longitudinal corpora without semantic drift.</p>
+                        <span class="home-feature__tag">Taxonomic Ontology Mapping</span>
+                    </article>
+                </div>
+            </div>
+        </section>
+        <section class="home-section home-workflow" id="workflow" aria-labelledby="workflow-title">
+            <div class="home-container">
+                <div class="home-workflow__panel">
+                    <div class="home-workflow__intro">
+                        <p class="home-eyebrow">EMPIRICAL ANNOTATION PIPELINE</p>
+                        <h2 id="workflow-title">From Raw Disclosures<br> to Auditable Benchmarks.</h2>
+                        <p>A rigorous three-tier methodology designed for scientific reproducibility, guaranteed provenance tracking, and high-fidelity dataset curation in financial NLP.</p>
+                        <a class="home-text-link" href="signIn.html">Access Research Workspace <span aria-hidden="true">↗</span></a>
+                        <div class="home-workflow__motif" aria-hidden="true">
+                            <span>UNSTRUCTURED PDF</span>
+                            <i></i>
+                            <span>VLM + EXPERT LAB</span>
+                            <i></i>
+                            <span>GOLD BENCHMARK</span>
+                        </div>
+                    </div>
+                    <ol class="home-steps">
+                        <li>
+                            <span class="home-step-number">01</span>
+                            <div>
+                                <span class="home-step-role">CURATION &amp; PROTOCOL</span>
+                                <h3>Corpus Ingestion & Session Configuration</h3>
+                                <p>Ingest audited financial statements, define typed target schemas, and assign balanced double-blind annotator cohorts.</p>
+                                <small>Principal Investigator & Session Director</small>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="home-step-number">02</span>
+                            <div>
+                                <span class="home-step-role">MULTI-MODAL EXTRACTION</span>
+                                <h3>Parallel Spatial & Semantic Grounding</h3>
+                                <p>Extract financial figures through manual tagging and zero-shot VLM prompting, preserving page coordinates and scalar units.</p>
+                                <small>Domain Specialists & Autonomous AI Agents</small>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="home-step-number">03</span>
+                            <div>
+                                <span class="home-step-role">ADJUDICATION &amp; BENCHMARKING</span>
+                                <h3>Statistical Consensus & Dataset Publication</h3>
+                                <p>Resolve annotator disagreements through expert adjudication and compile peer-reviewed benchmark datasets.</p>
+                                <small>Scientific Reviewers & Research Analysts</small>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+        <section class="home-section home-about" id="about" aria-labelledby="about-title">
+            <div class="home-container home-about__grid">
+                <div class="home-about__identity">
+                    <div class="home-about__badge">
+                        <span class="home-signal" aria-hidden="true"></span>
+                        <span>APPLIED AI RESEARCH LABORATORY • HCMCOU</span>
+                    </div>
+                    <div class="home-about__mark">
+                        <img src="/resource/icon/brand/aair-logo.svg" alt="AAIR Lab Official Emblem" width="104" height="104" loading="lazy">
+                        <div>
+                            <strong>AAIR Lab</strong>
+                            <span>Applied AI Research Laboratory<br>Ho Chi Minh City Open University</span>
+                        </div>
+                    </div>
+                    <p class="home-about__tagline">Bridging domain-specific financial expertise with empirical foundation model research.</p>
+                    <div class="home-about__pillars">
+                        <div class="home-about__pillar">
+                            <span class="home-about__pillar-badge">INSTITUTIONAL ANCHOR</span>
+                            <p>Ho Chi Minh City Open University (HCMCOU)</p>
+                        </div>
+                        <div class="home-about__pillar">
+                            <span class="home-about__pillar-badge">CORE BENCHMARKS</span>
+                            <p>FinIE-LLM & VN-CorpBench Empirical Corpora</p>
+                        </div>
+                    </div>
+                    <div class="home-about__metrics">
+                        <div class="home-about__metric-pill">
+                            <strong>10+</strong>
+                            <span>Faculty & Scholars</span>
+                        </div>
+                        <div class="home-about__metric-pill">
+                            <strong>4</strong>
+                            <span>Core Initiatives</span>
+                        </div>
+                        <div class="home-about__metric-pill">
+                            <strong>2</strong>
+                            <span>Named Benchmarks</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="home-about__copy">
+                    <p class="home-eyebrow">MISSION &amp; PRINCIPLES</p>
+                    <h2 id="about-title">Human Expertise Belongs in the <span class="home-about__accent">Machine Learning Loop.</span></h2>
+                    <p>High-stakes financial document intelligence demands absolute factual fidelity. At AAIR Lab, we develop hybrid human-in-the-loop architectures where advanced multi-modal models are continuously calibrated, verified, and audited against ground-truth corporate evidence.</p>
+                    <div class="home-about__values">
+                        <div>
+                            <h3>Scientific Mission</h3>
+                            <p>To pioneer transparent, explainable document AI architectures that seamlessly integrate domain knowledge with foundation models, eliminating hallucinations in critical workflows.</p>
+                        </div>
+                        <div>
+                            <h3>Research Vision</h3>
+                            <p>To engineer open, high-fidelity benchmark datasets (e.g., VN-CorpBench, FinIE-LLM) that empower academic and industry researchers worldwide to evaluate model robustness.</p>
+                        </div>
+                    </div>
+                    <div class="home-research-focus">
+                        <h3>Active Research Thrusts</h3>
+                        <ul class="home-research-thrusts">
+                            <li><span class="home-research-thrust__icon" aria-hidden="true"></span><span>Multi-Modal Document Understanding (VLM)</span></li>
+                            <li><span class="home-research-thrust__icon" aria-hidden="true"></span><span>Financial Knowledge Graphs &amp; Ontological Grounding</span></li>
+                            <li><span class="home-research-thrust__icon" aria-hidden="true"></span><span>Inter-Annotator Agreement Dynamics</span></li>
+                            <li><span class="home-research-thrust__icon" aria-hidden="true"></span><span>Automated Audit Verification &amp; Fraud Detection</span></li>
+                        </ul>
+                    </div>
+                    <div class="home-about__actions">
+                        <a class="home-text-link" href="researchpaper.html">Explore research papers &amp; publications <span aria-hidden="true">↗</span></a>
+                        <a class="home-about__secondary-link" href="contactus.html#contactForm">Request benchmark access <span aria-hidden="true">↗</span></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="home-container home-cta" aria-labelledby="cta-title">
+            <div class="home-cta__content">
+                <p class="home-eyebrow">Your next report starts here</p>
+                <h2 id="cta-title">Put knowledge into practice.</h2>
+                <p>Open your workspace and pick up where your team left off.</p>
+            </div>
+            <div class="home-cta__actions">
+                <a class="home-button" href="signIn.html">Sign in to AAIR <span aria-hidden="true">↗</span></a>
+                <a class="home-cta__secondary" href="researchpaper.html">Browse research papers <span aria-hidden="true">↗</span></a>
+            </div>
+        </section>
+    </main>
+    <footer class="home-footer">
+        <div class="home-container">
+            <div class="home-footer__main">
+                <div class="home-footer__brand">
+                    <a class="home-brand" href="home.html" aria-label="AAIR Lab home"><img src="/resource/icon/brand/aair-logo.svg" alt="" width="32" height="32" loading="lazy"><span>AAIR<span class="home-brand__light"> Lab</span></span></a>
+                    <p>Human expertise. Intelligent systems.<br>A shared space for applied AI research.</p>
+                    <p class="home-footer__institution">Ho Chi Minh City Open University (HCMCOU)</p>
+                    <div class="home-footer__socials" aria-label="AAIR Lab contact channels">
+                        <a class="home-footer__social-link" href="mailto:contact@aair-lab.example" aria-label="Email AAIR Lab">@</a>
+                        <a class="home-footer__social-link" href="https://github.com/QKhang17/AAIRLAB" target="_blank" rel="noreferrer noopener" aria-label="AAIR Lab on GitHub">GH</a>
+                    </div>
+                </div>
+                <nav aria-label="Platform navigation"><h2>Platform</h2><a href="#features">Features</a><a href="#workflow">How it works</a><a href="signIn.html">Workspace</a></nav>
+                <nav aria-label="Laboratory navigation"><h2>Laboratory</h2><a href="#about">About AAIR</a><a href="team.html">Team &amp; Research</a><a href="researchpaper.html">Research papers</a><a href="contactus.html">Contact us</a></nav>
+                <div class="home-footer__contact">
+                    <h2>Get in touch</h2>
+                    <a href="mailto:contact@aair-lab.example">contact@aair-lab.example</a>
+                    <p>Research collaboration, benchmark access, and lab inquiries.</p>
+                </div>
+            </div>
+            <div class="home-footer__bottom"><p>© <span id="homeYear">2026</span> AAIR Lab. All rights reserved.</p><div><a href="privacy.html">Privacy policy</a><a href="service.html">Terms of service</a></div></div>
+        </div>
+    </footer>
+</body>
+</html>

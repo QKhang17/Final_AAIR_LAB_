@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { JSDOM } from 'jsdom'
 
-const root = resolve(import.meta.dirname, '../..')
+const root = resolve(import.meta.dirname, '../mpa')
 const read = path => readFileSync(resolve(root, path), 'utf8')
 
 test('review comparison distinguishes exact, format, value and missing results', () => {
@@ -84,7 +84,10 @@ test('shared completion guard paints document status and blocks incomplete submi
   })
   await guard.refresh()
   assert.equal(w.document.querySelector('#submit').getAttribute('aria-disabled'),'true')
-  assert.ok(w.document.querySelector('#file .session-completion-dot.is-processing'))
+  assert.equal(w.document.querySelector('#file .session-completion-dot'), null)
+  assert.equal(w.document.querySelector('#submit [data-session-completion-help]'), null)
+  assert.equal(w.document.querySelector('#submit').getAttribute('aria-describedby'), 'submitCompletionHelp')
+  assert.match(w.document.querySelector('#submitCompletionHelp').textContent, /Not all documents are complete/)
   assert.equal(await guard.ensure(),false)
   assert.match(w.document.querySelector('.session-completion-dialog').textContent,/REVENUE/)
   dom.window.close()

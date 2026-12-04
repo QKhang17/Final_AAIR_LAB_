@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Contact the Applied AI Research Laboratory (AAIR Lab) for research collaboration, dataset access, and academic inquiries.">
+    <meta name="theme-color" content="#FAF8F3">
+    <title>Contact Us | AAIR Lab</title>
+    <link rel="icon" type="image/svg+xml" href="/resource/icon/brand/aair-logo.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Newsreader:wght@500;600&amp;display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../Style/home.css">
+    <link rel="stylesheet" href="../../Style/homeEditorial.css">
+    <link rel="stylesheet" href="../../Style/homeDesignSystem.css">
+    <link rel="stylesheet" href="../../Style/jellykeyDesignSystem.css">
+    <link rel="stylesheet" href="../../Style/homeNavbar.css">
+    <link rel="stylesheet" href="../../Style/contact.css">
+    <link rel="stylesheet" href="../../Style/homeResearchEditorial.css">
+    <script src="../../JavaScript/home.js" defer></script>
+    <script src="../../JavaScript/contact.js" defer></script>
+    <link rel="stylesheet" href="../../Style/language.css">
+    <script src="../../JavaScript/languageVi.js" defer></script>
+    <script src="../../JavaScript/language.js" defer></script>
+</head>
+
+<body class="home-page contact-page">
+    <a class="home-skip" href="#main-content">Skip to content</a>
+
+    <!-- Shared AAIR Lab header -->
+    <header class="home-header" id="top-nav">
+        <div class="home-container home-header__inner">
+            <a class="home-brand" href="home.html" aria-label="AAIR Lab home">
+                <img src="/resource/icon/brand/aair-logo.svg" alt="" width="28" height="28">
+                <span>AAIR<span class="home-brand__light"> Lab</span></span>
+            </a>
+            <nav class="home-nav" id="home-navigation" aria-label="Main navigation">
+                <div class="home-nav__item home-nav__item--dropdown">
+                    <button class="home-nav__trigger" type="button" data-nav-section="features" aria-haspopup="true" aria-expanded="false" aria-controls="home-platform-menu">
+                        <span>Platform</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-platform-menu" role="menu" aria-label="Platform">
+                        <a class="home-nav__dropdown-item" href="home.html#features" data-nav-section="features" role="menuitem">
+                            <span class="home-nav__dropdown-title">Document Intelligence</span>
+                            <span class="home-nav__dropdown-description">Explore AAIR's evidence-first document tooling.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="signIn.html" role="menuitem">
+                            <span class="home-nav__dropdown-title">Annotation workspace</span>
+                            <span class="home-nav__dropdown-description">Open the shared annotation workspace.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="home.html#workflow" role="menuitem">
+                            <span class="home-nav__dropdown-title">Review &amp; consensus</span>
+                            <span class="home-nav__dropdown-description">See how experts and models resolve differences.</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="home-nav__item home-nav__item--dropdown">
+                    <button class="home-nav__trigger" type="button" data-nav-section="team" aria-haspopup="true" aria-expanded="false" aria-controls="home-research-menu">
+                        <span>Research</span><span class="home-nav__chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" /></svg></span>
+                    </button>
+                    <div class="home-nav__dropdown" id="home-research-menu" role="menu" aria-label="Research">
+                        <a class="home-nav__dropdown-item" href="team.html" data-nav-section="team" role="menuitem">
+                            <span class="home-nav__dropdown-title">Team</span>
+                            <span class="home-nav__dropdown-description">Meet the people behind AAIR's applied research.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="researchpaper.html" role="menuitem">
+                            <span class="home-nav__dropdown-title">Publications</span>
+                            <span class="home-nav__dropdown-description">Read papers, methods, and empirical findings.</span>
+                        </a>
+                        <a class="home-nav__dropdown-item" href="home.html#about" role="menuitem">
+                            <span class="home-nav__dropdown-title">Benchmarks</span>
+                            <span class="home-nav__dropdown-description">VN-CorpBench, FinIE-LLM, and more.</span>
+                        </a>
+                    </div>
+                </div>
+                <a class="home-nav__link" href="home.html#workflow" data-nav-section="workflow">How it works</a>
+                <a class="home-nav__link" href="home.html#about" data-nav-section="about">About</a>
+            </nav>
+            <div class="home-header__actions">
+                <a class="home-header__signin" href="signIn.html">Sign in</a>
+                <a class="home-button home-workspace-button" href="signIn.html">Open workspace</a>
+                <button class="home-menu" id="homeMenuToggle" type="button" aria-label="Open navigation" aria-controls="home-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" class="contact-main">
+        <!-- Contact hero -->
+        <section class="contact-hero" aria-labelledby="contact-page-title">
+            <div class="home-container">
+                <p class="home-eyebrow">CONTACT</p>
+                <h1 id="contact-page-title">Let's connect with the lab.</h1>
+                <p>Have questions about our research or looking for collaboration opportunities? We'd be glad to hear from you.</p>
+            </div>
+        </section>
+
+        <!-- Contact channels and form -->
+        <section class="contact-content" aria-labelledby="contact-form-title">
+            <div class="home-container contact-grid">
+                <div class="contact-channels">
+                    <h2 class="contact-sr-only">Ways to connect</h2>
+
+                    <article class="contact-channel-card">
+                        <div class="contact-channel-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false"><path d="M4 6.5h16v11H4z" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>
+                        </div>
+                        <div class="contact-channel-content">
+                            <h3>Direct Inquiries</h3>
+                            <a class="contact-email" href="mailto:contact@aair-lab.example">contact@aair-lab.example</a>
+                            <p class="contact-channel-meta">Response timeframe: 1–2 academic days</p>
+                        </div>
+                    </article>
+
+                    <article class="contact-channel-card">
+                        <div class="contact-channel-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false"><path d="M9 3h6" /><path d="M10 3v5l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 17l-5-9V3" /><path d="M8 14h8" /></svg>
+                        </div>
+                        <div class="contact-channel-content">
+                            <h3>Research &amp; Collaboration</h3>
+                            <p>Joint labs, model validation, and co-authored reviews.</p>
+                            <a class="contact-channel-link" href="#contactForm" data-contact-subject="Research &amp; Collaboration" data-contact-inquiry="Research collaboration">Discuss Research <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+
+                    <article class="contact-channel-card">
+                        <div class="contact-channel-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
+                        </div>
+                        <div class="contact-channel-content">
+                            <h3>Datasets &amp; Benchmarks</h3>
+                            <p>Access to benchmark datasets, published weights, and symposiums.</p>
+                            <a class="contact-channel-link" href="#contactForm" data-contact-subject="Dataset &amp; Benchmark Access" data-contact-inquiry="Datasets &amp; benchmarks">FAQ &amp; Inquiries <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="contact-form-card">
+                    <div id="contactFormContainer">
+                        <div class="contact-form-heading">
+                            <h2 id="contact-form-title">Send Us a Message</h2>
+                            <p>Fill out the form below and let us know how we can assist you.</p>
+                        </div>
+
+                        <form id="contactForm" novalidate>
+                            <div class="contact-form-fields">
+                                <div class="contact-field">
+                                    <label for="fullName">Full Name <span aria-hidden="true">*</span></label>
+                                    <input id="fullName" name="name" type="text" placeholder="Enter your name" autocomplete="name" required>
+                                </div>
+                                <div class="contact-field">
+                                    <label for="emailAddress">Email Address <span aria-hidden="true">*</span></label>
+                                    <input id="emailAddress" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+                                </div>
+                                <div class="contact-field contact-field--full">
+                                    <label for="inquiryType">Inquiry type <span aria-hidden="true">*</span></label>
+                                    <select id="inquiryType" name="inquiryType" required>
+                                        <option value="" selected disabled>Select an inquiry type</option>
+                                        <option value="General">General</option>
+                                        <option value="Research collaboration">Research collaboration</option>
+                                        <option value="Datasets &amp; benchmarks">Datasets &amp; benchmarks</option>
+                                    </select>
+                                </div>
+                                <div class="contact-field contact-field--full">
+                                    <label for="subject">Subject <span aria-hidden="true">*</span></label>
+                                    <input id="subject" name="subject" type="text" placeholder="What is your inquiry about?" required>
+                                </div>
+                                <div class="contact-field contact-field--full">
+                                    <label for="messageBody">Message <span aria-hidden="true">*</span></label>
+                                    <textarea id="messageBody" name="message" rows="5" placeholder="Write your message or project abstract..." required></textarea>
+                                </div>
+                            </div>
+
+                            <p class="contact-form-status" id="contactFormStatus" role="status" aria-live="polite" hidden></p>
+
+                            <div class="contact-form-actions">
+                                <button id="submitContactBtn" class="contact-submit-btn" type="submit"><span id="btnText">Send message</span></button>
+                                <p class="contact-data-note">We use your details only to respond to this inquiry.</p>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="contactSuccessSlate" class="contact-success" role="status" aria-live="polite" hidden>
+                        <div class="contact-success__icon" aria-hidden="true">✓</div>
+                        <h3>Message sent</h3>
+                        <p>Thank you for contacting AAIR Lab. We will get back to you within 1–2 academic days.</p>
+                        <button type="button" class="contact-reset-btn" id="resetContactBtn">Send another message</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Shared AAIR Lab footer -->
+    <footer class="home-footer">
+        <div class="home-container">
+            <div class="home-footer__main">
+                <div class="home-footer__brand">
+                    <a class="home-brand" href="home.html" aria-label="AAIR Lab home"><img src="/resource/icon/brand/aair-logo.svg" alt="" width="32" height="32" loading="lazy"><span>AAIR<span class="home-brand__light"> Lab</span></span></a>
+                    <p>Human expertise. Intelligent systems.<br>A shared space for applied AI research.</p>
+                    <p class="home-footer__institution">Ho Chi Minh City Open University (HCMCOU)</p>
+                    <div class="home-footer__socials" aria-label="AAIR Lab contact channels">
+                        <a class="home-footer__social-link" href="mailto:contact@aair-lab.example" aria-label="Email AAIR Lab">@</a>
+                        <a class="home-footer__social-link" href="https://github.com/QKhang17/AAIRLAB" target="_blank" rel="noreferrer noopener" aria-label="AAIR Lab on GitHub">GH</a>
+                    </div>
+                </div>
+                <nav aria-label="Platform navigation"><h2>Platform</h2><a href="home.html#features">Features</a><a href="home.html#workflow">How it works</a><a href="signIn.html">Workspace</a></nav>
+                <nav aria-label="Laboratory navigation"><h2>Laboratory</h2><a href="home.html#about">About AAIR</a><a href="team.html">Team &amp; Research</a><a href="researchpaper.html">Research papers</a><a href="contactus.html" aria-current="page">Contact us</a></nav>
+                <div class="home-footer__contact">
+                    <h2>Get in touch</h2>
+                    <a href="mailto:contact@aair-lab.example">contact@aair-lab.example</a>
+                    <p>Research collaboration, benchmark access, and lab inquiries.</p>
+                </div>
+            </div>
+            <div class="home-footer__bottom"><p>© <span id="homeYear">2026</span> AAIR Lab. All rights reserved.</p><div><a href="privacy.html">Privacy policy</a><a href="service.html">Terms of service</a></div></div>
+        </div>
+    </footer>
+</body>
+
+</html>

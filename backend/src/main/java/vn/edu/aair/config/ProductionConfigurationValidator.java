@@ -46,16 +46,16 @@ public class ProductionConfigurationValidator {
     @Value("${app.mail.from:}")
     private String mailFrom;
 
-    @Value("${app.ai.gemini.api-key:}")
+    @Value("${GEMINI_API_KEY:${app.ai.gemini.api-key:}}")
     private String geminiKey;
 
-    @Value("${app.ai.groq.api-key:}")
+    @Value("${GROQ_API_KEY:${app.ai.groq.api-key:}}")
     private String groqKey;
 
-    @Value("${app.ai.openai.api-key:}")
+    @Value("${OPENAI_API_KEY:${app.ai.openai.api-key:}}")
     private String openAiKey;
 
-    @Value("${app.ai.claude.api-key:}")
+    @Value("${ANTHROPIC_API_KEY:${app.ai.claude.api-key:}}")
     private String claudeKey;
 
     @PostConstruct
