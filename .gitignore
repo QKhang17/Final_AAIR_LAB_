@@ -43,3 +43,6 @@ preview-ui/
 /.ppt-read-render/
 /.ppt-build/
 /a. font/
+
+# Local report kept outside the repository
+/bao-cao-thuc-tap-admin.md
