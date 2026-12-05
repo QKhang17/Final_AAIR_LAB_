@@ -1,4 +1,4 @@
-import logo from '../../mpa/resource/icon/logo_remove_BG.png'
+import logo from '../../mpa/resource/icon/brand/logo-kdai-mark.svg'
 import manualAnnotationIcon from '../../mpa/resource/icon/8-removebg-preview.png'
 import aiAnnotationIcon from '../../mpa/resource/icon/9-removebg-preview.png'
 import terminologyIcon from '../../mpa/resource/icon/7-removebg-preview.png'

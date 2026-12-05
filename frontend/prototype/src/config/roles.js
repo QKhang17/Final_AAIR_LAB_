@@ -4,7 +4,7 @@ export const ROLE_CONFIG = {
     shortLabel: 'Admin',
     route: '/admin',
     eyebrow: 'SYSTEM ADMINISTRATION',
-    description: 'Manage users, permissions, and operations across the AAIR system.',
+    description: 'Manage users, permissions, and operations across the KDAI system.',
     accent: '#2563eb',
     actions: [
       ['User Management', 'Create, suspend, and update accounts.', 'manage_accounts'],

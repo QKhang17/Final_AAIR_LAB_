@@ -102,8 +102,11 @@
 }
 
 .home-page .home-brand img {
-  width: 34px !important;
-  height: 34px !important;
+  width: 190px !important;
+  height: 58px !important;
+  max-width: 190px !important;
+  max-height: 58px !important;
+  object-fit: contain;
 }
 
 .home-page .home-nav {
@@ -852,8 +855,9 @@
 }
 
 .home-page .home-about__mark img {
-  width: 82px !important;
-  height: 82px !important;
+  width: 112px !important;
+  height: 112px !important;
+  object-fit: contain;
 }
 
 .home-page .home-about__mark strong {
@@ -1898,8 +1902,10 @@
   }
 
   .home-page .home-brand img {
-    width: 29px !important;
-    height: 29px !important;
+    width: 148px !important;
+    height: 48px !important;
+    max-width: 148px !important;
+    max-height: 48px !important;
   }
 
   .home-page .home-nav {
@@ -2129,9 +2135,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero identity: a slow, CSS-only 3D AAIR Lab medallion replaces the
+   Hero identity: a slow, CSS-only 3D KDAI Lab medallion replaces the
    decorative abstract graphic. It is hidden from assistive technology because
-   the visual repeats the adjacent, real AAIR Lab identity.
+   the visual repeats the adjacent, real KDAI Lab identity.
    -------------------------------------------------------------------------- */
 
 .home-page .home-hero__copy::before,
@@ -2170,13 +2176,13 @@
 }
 
 .home-page .home-logo-3d__orbit--outer {
-  animation: aair-logo-orbit 14s linear infinite;
+  animation: aair-logo-orbit 28s linear infinite;
 }
 
 .home-page .home-logo-3d__orbit--inner {
   inset: 22%;
   border-color: rgba(216, 173, 71, 0.55);
-  animation: aair-logo-orbit 10s linear infinite reverse;
+  animation: aair-logo-orbit 22s linear infinite reverse;
 }
 
 .home-page .home-logo-3d__node {
@@ -2206,7 +2212,7 @@
   width: 68%;
   aspect-ratio: 1;
   transform-style: preserve-3d;
-  animation: aair-logo-turn 14s linear infinite;
+  animation: aair-logo-turn 24s linear infinite;
 }
 
 .home-page .home-logo-3d__card::before {
@@ -2291,24 +2297,24 @@
   position: relative;
   z-index: 1;
   display: block;
-  max-width: 70%;
-  margin-top: 10px;
+  max-width: 82%;
+  margin-top: 8px;
   color: var(--aair-forest);
   font-family: var(--aair-sans);
-  font-size: clamp(7px, 0.63vw, 10px);
-  font-weight: 700;
-  letter-spacing: 0.13em;
+  font-size: clamp(6px, 0.55vw, 8px);
+  font-weight: 600;
+  letter-spacing: 0.015em;
   line-height: 1.35;
   text-align: center;
 }
 
 @keyframes aair-logo-turn {
   from {
-    transform: rotateX(-13deg) rotateY(0deg) rotateZ(-5deg);
+    transform: rotateX(-8deg) rotateY(0deg) rotateZ(-3deg);
   }
 
   to {
-    transform: rotateX(-13deg) rotateY(360deg) rotateZ(-5deg);
+    transform: rotateX(-8deg) rotateY(360deg) rotateZ(-3deg);
   }
 }
 
@@ -2351,19 +2357,15 @@
   }
 }
 
-/* The AAIR Lab medallion is an intentional brand animation. */
+/* Keep the requested KDAI medallion rotation active. */
 @media (prefers-reduced-motion: reduce) {
-  .home-page .home-logo-3d__card,
-  .home-page .home-logo-3d__orbit--outer {
-    animation-duration: 14s !important;
-    animation-iteration-count: infinite !important;
-    animation-play-state: running !important;
+  .home-page .home-logo-3d__card {
+    animation: aair-logo-turn 24s linear infinite !important;
+    transform: rotateX(-8deg) rotateY(0deg) rotateZ(-3deg);
   }
 
+  .home-page .home-logo-3d__orbit--outer,
   .home-page .home-logo-3d__orbit--inner {
-    animation-duration: 10s !important;
-    animation-iteration-count: infinite !important;
-    animation-play-state: running !important;
+    animation: none !important;
   }
 }
-

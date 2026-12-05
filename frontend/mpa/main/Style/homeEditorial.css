@@ -1,7 +1,7 @@
 /* Home-only editorial treatment: centered introduction, large showcase and
    alternating stories. Loaded after the shared public-page compatibility CSS. */
 :root {
-  /* Color system for the pastel AAIR Lab landing page. */
+  /* Color system for the pastel KDAI Lab landing page. */
   --aair-navy: var(--aair-color-navy, #0A3D91);
   --aair-blue: var(--aair-color-blue, #0066CC);
   --aair-blue-bright: #0B78E3;

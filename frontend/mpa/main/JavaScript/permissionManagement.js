@@ -39,7 +39,7 @@ window.AAIRPermissionsPage = async function ({ request, user, notice }) {
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
   const metaForRole = role => roleMeta[role] || defaultRoleMeta;
-  const featureInfo = feature => featureMeta[feature.key] || ['Other operations', feature.label || feature.key, 'AAIR Lab workspace feature.', actions];
+  const featureInfo = feature => featureMeta[feature.key] || ['Other operations', feature.label || feature.key, 'KDAI Lab workspace feature.', actions];
   const isApplicable = (feature, action) => featureInfo(feature)[3].includes(action);
   const keyOf = (feature, action) => `${feature}:${action}`;
   const roleLabel = role => metaForRole(role).label;

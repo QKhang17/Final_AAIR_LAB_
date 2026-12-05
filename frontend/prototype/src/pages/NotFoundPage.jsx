@@ -5,7 +5,7 @@ export default function NotFoundPage() {
     <main className="not-found">
       <span>404</span>
       <h1>Page Not Found</h1>
-      <p>The link you opened does not exist in the AAIR application.</p>
+      <p>The link you opened does not exist in the KDAI application.</p>
       <Link className="button" to="/">Back to Home</Link>
     </main>
   )

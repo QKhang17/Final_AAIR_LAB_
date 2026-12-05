@@ -50,7 +50,7 @@
 
         const body = document.createElement('div');
         body.appendChild(createText('h3', '', publication.title || 'Untitled publication'));
-        body.appendChild(createText('p', 'publication-authors', publication.authors || 'AAIR Lab'));
+        body.appendChild(createText('p', 'publication-authors', publication.authors || 'KDAI Lab'));
         body.appendChild(createText('p', 'publication-venue', publication.venue || 'Verified research record'));
         card.appendChild(body);
 

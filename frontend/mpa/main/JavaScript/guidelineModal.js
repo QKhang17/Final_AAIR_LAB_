@@ -18,7 +18,7 @@ window.AAIRGuidelineModal = (() => {
 
         const modal = document.createElement('div');
         modal.className = 'guideline-modal'; modal.hidden = true;
-        modal.innerHTML = '<section class="guideline-dialog" role="dialog" aria-modal="true" aria-labelledby="guidelineTitle"><header><div><span class="material-symbols-outlined">menu_book</span><strong id="guidelineTitle">Guidelines</strong></div><button type="button" data-guide-close aria-label="Close guidelines"><span class="material-symbols-outlined">close</span></button></header><iframe title="AAIR Lab Guidelines"></iframe></section>';
+        modal.innerHTML = '<section class="guideline-dialog" role="dialog" aria-modal="true" aria-labelledby="guidelineTitle"><header><div><span class="material-symbols-outlined">menu_book</span><strong id="guidelineTitle">Guidelines</strong></div><button type="button" data-guide-close aria-label="Close guidelines"><span class="material-symbols-outlined">close</span></button></header><iframe title="KDAI Lab Guidelines"></iframe></section>';
         document.body.append(modal);
         const iframe = modal.querySelector('iframe');
         button.hidden = false;

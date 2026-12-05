@@ -23,7 +23,7 @@ export default function HomePage() {
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [menuOpen])
   useEffect(() => {
-    document.title = 'AAIR Lab | Applied AI Research Laboratory'
+    document.title = 'KDAI Lab | Knowledge Discovery and Data-Centric AI Lab'
 
     const navigation = document.getElementById('top-nav')
     const revealElements = document.querySelectorAll('.reveal')
@@ -76,8 +76,8 @@ export default function HomePage() {
       <nav className="fixed top-0 w-full z-50 transition-all duration-300 bg-transparent py-4" id="top-nav">
         <div className="max-w-container-max mx-auto px-gutter py-4 flex justify-between items-center">
           <div className="flex items-center gap-sm">
-            <img alt="AAIR Lab Logo" className="h-8 w-auto object-contain" src={logo} />
-            <span className="font-headline-md text-headline-md font-bold text-on-surface">AAIR Lab</span>
+            <img alt="KDAI Lab Logo" className="h-8 w-auto object-contain" src={logo} />
+            <span className="font-headline-md text-headline-md font-bold text-on-surface">KDAI Lab</span>
           </div>
 
           <div className="hidden md:flex items-center gap-xl">
@@ -113,7 +113,7 @@ export default function HomePage() {
           <div className="max-w-container-max mx-auto px-gutter grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
             <div className="lg:col-span-6 z-10 reveal active">
               <span className="inline-block px-4 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md mb-md">Advanced AI Systems</span>
-              <h1 className="font-display-lg text-display-lg mb-md leading-tight text-on-surface">Applied AI Research Laboratory</h1>
+              <h1 className="font-display-lg text-display-lg mb-md leading-tight text-on-surface">Knowledge Discovery and Data-Centric AI Lab</h1>
               <h2 className="font-headline-md text-headline-md text-primary mb-lg">Transforming Domain Knowledge into Intelligent Solutions</h2>
               <p className="font-body-lg text-body-lg text-on-surface-variant mb-xl max-w-xl">
                 An intelligent annotation platform that combines domain expertise with artificial intelligence to accelerate
@@ -134,7 +134,7 @@ export default function HomePage() {
         <section className="py-3xl bg-surface" id="about">
           <div className="max-w-container-max mx-auto px-gutter">
             <div className="text-center mb-3xl reveal active">
-              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-sm">About AAIR</h2>
+              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-sm">About KDAI</h2>
               <p className="font-body-md text-body-md text-on-surface-variant">The future of domain-specific intelligence starts here.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
@@ -151,7 +151,7 @@ export default function HomePage() {
               <div className="p-xl bg-white rounded-xl shadow-sm border border-outline-variant hover:shadow-md hover:-translate-y-1 transition-all reveal active" style={{ transitionDelay: '200ms' }}>
                 <div className="w-12 h-12 bg-tertiary/10 text-tertiary rounded-lg flex items-center justify-center mb-lg"><span className="material-symbols-outlined">hub</span></div>
                 <h3 className="font-headline-md text-headline-md mb-md">Overview</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant">AAIR Laboratory serves as a hub for innovation, providing a unified platform for large-scale data processing and research-grade AI orchestration.</p>
+                <p className="font-body-md text-body-md text-on-surface-variant">KDAI Laboratory serves as a hub for innovation, providing a unified platform for large-scale data processing and research-grade AI orchestration.</p>
               </div>
             </div>
           </div>
@@ -197,11 +197,11 @@ export default function HomePage() {
         <div className="max-w-container-max mx-auto px-gutter">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2xl mb-2xl">
             <div className="md:col-span-2">
-              <div className="flex items-center gap-sm mb-lg"><img alt="AAIR Lab" className="h-8" src={logo} /><span className="font-headline-md text-headline-md font-bold text-on-surface">AAIR Lab</span></div>
+              <div className="flex items-center gap-sm mb-lg"><img alt="KDAI Lab" className="h-8" src={logo} /><span className="font-headline-md text-headline-md font-bold text-on-surface">KDAI Lab</span></div>
               <p className="font-body-md text-body-md text-on-surface-variant max-w-sm mb-lg">Defining the future of specialized intelligent systems through expert-in-the-loop innovation. Scaling domain expertise with AI.</p>
               <div className="flex gap-md">
-                <a aria-label="AAIR Lab contact information" className="w-10 h-10 rounded-full bg-white border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-all hover:shadow-sm" href="/main/HTML/Home/contactus.html"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></a>
-                <a aria-label="Visit AAIR Lab website" className="w-10 h-10 rounded-full bg-white border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-all hover:shadow-sm" href="/"><span className="material-symbols-outlined" aria-hidden="true">language</span></a>
+                <a aria-label="KDAI Lab contact information" className="w-10 h-10 rounded-full bg-white border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-all hover:shadow-sm" href="/main/HTML/Home/contactus.html"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></a>
+                <a aria-label="Visit KDAI Lab website" className="w-10 h-10 rounded-full bg-white border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-all hover:shadow-sm" href="/"><span className="material-symbols-outlined" aria-hidden="true">language</span></a>
               </div>
             </div>
             <div className="ml-auto">
@@ -215,7 +215,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="pt-xl border-t border-outline-variant flex flex-col md:flex-row justify-between items-center gap-md">
-            <p className="font-body-sm text-body-sm text-on-surface-variant">© 2024 Applied AI Research Laboratory (AAIR Lab). All rights reserved.</p>
+            <p className="font-body-sm text-body-sm text-on-surface-variant">© 2024 Knowledge Discovery and Data-Centric AI Lab (KDAI Lab). All rights reserved.</p>
             <div className="flex gap-md text-on-surface-variant items-center"><span className="material-symbols-outlined text-sm">language</span><span className="font-body-sm text-body-sm">English (Global)</span></div>
           </div>
         </div>

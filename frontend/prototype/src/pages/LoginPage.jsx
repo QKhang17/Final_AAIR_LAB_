@@ -14,7 +14,7 @@ export default function LoginPage() {
   const location = useLocation()
 
   useEffect(() => {
-    document.title = 'Login | AAIR Lab'
+    document.title = 'Login | KDAI Lab'
     if (user) navigate(user.redirectPath || getRoleConfig(user.role).route, { replace: true })
   }, [navigate, user])
 
@@ -53,10 +53,10 @@ export default function LoginPage() {
           <div className="flex flex-col items-center text-center mb-xl">
             <div className="mb-lg flex flex-col items-center gap-xs">
               <Link to="/">
-                <img alt="AAIR Lab Logo" className="w-32 h-auto mb-xs" src={logo} />
+                <img alt="KDAI Lab Logo" className="w-32 h-auto mb-xs" src={logo} />
               </Link>
             </div>
-            <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">Welcome To AAIR Lab&nbsp;</h1>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface mb-xs">Welcome To KDAI Lab&nbsp;</h1>
           </div>
 
           <form className="space-y-lg" id="loginForm" onSubmit={handleSubmit}>
