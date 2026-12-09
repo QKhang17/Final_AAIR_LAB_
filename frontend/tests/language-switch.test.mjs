@@ -24,14 +24,16 @@ function page(path, locale = 'en') {
   return { dom, window }
 }
 
-test('Home places the language menu immediately left of Sign in and remembers the choice', async () => {
+test('Home keeps the language menu at the right edge and remembers the choice', async () => {
   const { dom, window } = page('main/HTML/Home/home.html')
   try {
     window.eval(language)
     window.document.dispatchEvent(new window.Event('DOMContentLoaded'))
     const selector = window.document.querySelector('.home-header__actions .aair-language')
     assert.ok(selector)
-    assert.equal(selector.nextElementSibling.classList.contains('home-header__signin'), true)
+    assert.equal(selector.parentElement.lastElementChild, selector)
+    assert.equal(selector.parentElement.querySelectorAll('a[href="signIn.html"]').length, 1)
+    assert.equal(selector.parentElement.querySelector('.home-workspace-button').textContent.trim(), 'Open workspace')
     selector.querySelector('.aair-language-trigger').click()
     assert.equal(selector.querySelector('.aair-language-menu').hidden, false)
     selector.querySelector('[lang="vi"]').click()
@@ -50,7 +52,7 @@ test('Vietnamese survives a fresh page load and translates dynamic workspace lab
     const search = window.document.querySelector('.aair-ws-search-button')
     const selector = window.document.querySelector('.aair-ws-top-actions .aair-language')
     assert.ok(selector)
-    assert.equal(search.nextElementSibling, selector)
+    assert.equal(selector.parentElement.lastElementChild, selector)
     assert.equal(window.document.documentElement.lang, 'vi')
     assert.equal(search.querySelector('span').textContent, 'Tìm trang…')
     search.click()

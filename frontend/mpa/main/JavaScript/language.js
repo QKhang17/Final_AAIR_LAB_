@@ -95,11 +95,10 @@
 
   function mountButton() {
     if (document.querySelector('.aair-language')) return;
-    const homeActions = document.querySelector('.home-header__actions');
-    const workspaceSearch = document.querySelector('.aair-ws-top-actions .aair-ws-search-button');
+    const actions = document.querySelector('.home-header__actions, .aair-ws-top-actions');
     const container = document.createElement('div');
     container.className = 'aair-language';
-    if (!homeActions && !workspaceSearch) container.classList.add('aair-language--floating');
+    if (!actions) container.classList.add('aair-language--floating');
     const trigger = document.createElement('button');
     trigger.className = 'aair-language-trigger';
     trigger.type = 'button';
@@ -138,9 +137,7 @@
     });
     document.addEventListener('click', event => { if (!container.contains(event.target)) close(); });
     container.append(trigger, menu);
-    if (homeActions) homeActions.insertBefore(container, homeActions.querySelector('.home-header__signin'));
-    else if (workspaceSearch) workspaceSearch.after(container);
-    else document.body.append(container);
+    (actions ?? document.body).append(container);
   }
 
   function refresh() {

@@ -27,8 +27,7 @@
     <header class="home-header" id="top-nav">
         <div class="home-container home-header__inner">
             <a class="home-brand" href="home.html" aria-label="KDAI Lab home">
-                <img src="/resource/icon/brand/logo-kdai-mark.svg?v=2" alt="" width="28" height="28">
-                <span>KDAI<span class="home-brand__light"> Lab</span></span>
+                <img src="/resource/icon/brand/logo-kdai.svg?v=2" alt="" width="160" height="48">
             </a>
             <nav class="home-nav" id="home-navigation" aria-label="Main navigation">
                 <div class="home-nav__item home-nav__item--dropdown">
@@ -73,7 +72,6 @@
                 <a class="home-nav__link" href="home.html#about" data-nav-section="about">About</a>
             </nav>
             <div class="home-header__actions">
-                <a class="home-header__signin" href="signIn.html">Sign in</a>
                 <a class="home-button home-workspace-button" href="signIn.html">Open workspace</a>
                 <button class="home-menu" id="homeMenuToggle" type="button" aria-label="Open navigation" aria-controls="home-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
             </div>
@@ -85,7 +83,7 @@
             <div class="home-container">
                 <p class="home-eyebrow">ACADEMIC LEADERSHIP &amp; RESEARCH TEAM</p>
                 <h1 id="team-page-title">Team &amp; Leadership</h1>
-                <p>Meet the researchers and engineers contributing to KDAI Lab's applied AI work. This page keeps member profiles and research updates together, away from the homepage.</p>
+                <p>Meet the researchers and engineers contributing to KDAI Lab's applied AI work.</p>
             </div>
         </section>
 
@@ -125,61 +123,145 @@
                     </div>
                 </div>
 
-                <div class="team-subsection">
+                <section class="team-subsection" aria-labelledby="team-members-title">
                     <div class="team-subsection-header">
                         <p class="home-eyebrow">RESEARCH SCHOLARS &amp; ENGINEERS</p>
-                        <h2 class="team-subsection-title">Lab Members</h2>
+                        <h2 class="team-subsection-title" id="team-members-title">Lab Members</h2>
                         <p class="team-subsection-desc">Student researchers and engineers specializing in Software Engineering and Artificial Intelligence.</p>
                     </div>
 
                     <div class="team-grid">
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/quoc-khang.png" alt="Quoc Khang" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Quoc Khang</h3><span class="team-role-pill team-role-pill--lead">Software Engineering Lead</span><p class="team-card__academic">4th-Year Student • Software Engineering</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Dec 2023 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">KDAI Workspace Platform</span><span class="team-project-tag">VN-CorpBench</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <span class="team-avatar team-avatar--placeholder"></span>
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name">Lương Tấn Sang</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/bao-thai.png" alt="Bao Thai" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Bao Thai</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">FinIE-LLM</span><span class="team-project-tag">MM-DocAlign</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <span class="team-avatar team-avatar--placeholder"></span>
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name">Cù Khắc Trung Tín</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/cu-khac-trung-tin.png" alt="Cu Khac Trung Tin" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Cu Khac Trung Tin</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">MM-DocAlign</span><span class="team-project-tag">FinTerm-KG</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <img class="team-avatar team-avatar--kim-nhu" src="/resource/icon/team/nguyen-huynh-kim-nhu.jpg" alt="" width="64" height="64" loading="lazy">
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name" aria-label="Nguyễn Huỳnh Kim Như" title="Nguyễn Huỳnh Kim Như">Nguyễn H. K. Như</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                    <a class="team-card__profile" href="https://www.linkedin.com/in/nh%C6%B0-nguy%E1%BB%85n-b8967941a">Professional profile</a>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/minh-chau.png" alt="Minh Chau" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Minh Chau</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">FinTerm-KG</span><span class="team-project-tag">AutoAudit-QA</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <img class="team-avatar team-avatar--tuan-kiet" src="/resource/icon/team/vo-tuan-kiet-portrait.png" alt="" width="64" height="64" loading="lazy">
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name">Võ Tuấn Kiệt</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/sang-luong.png" alt="Sang Luong" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Sang Luong</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">AutoAudit-QA</span><span class="team-project-tag">FinIE-LLM</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <span class="team-avatar team-avatar--placeholder"></span>
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name">Khov MengLay</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/vo-tuan-kiet.png" alt="Vo Tuan Kiet" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Vo Tuan Kiet</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">MM-DocAlign</span><span class="team-project-tag">VN-CorpBench</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <span class="team-avatar team-avatar--placeholder"></span>
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name" aria-label="Trương Quan Minh Châu" title="Trương Quan Minh Châu">Trương Q. M. Châu</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/kim-nhu.png" alt="Kim Nhu" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Kim Nhu</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">FinTerm-KG</span><span class="team-project-tag">VN-CorpBench</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <span class="team-avatar team-avatar--placeholder"></span>
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name" aria-label="Nguyên Trần Bảo Thái" title="Nguyên Trần Bảo Thái">Nguyên T. B. Thái</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                         <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/meng-lay.png" alt="Meng Lay" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Meng Lay</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">FinIE-LLM</span><span class="team-project-tag">AutoAudit-QA</span></div></div>
-                        </article>
-                        <article class="team-card">
-                            <div class="team-card__header"><div class="team-avatar-wrap"><img class="team-avatar" src="/resource/icon/team/research-member.png" alt="Research Member" width="60" height="60" loading="lazy"></div><div class="team-card__meta"><h3 class="team-card__name">Research Member</h3><span class="team-role-pill">AI Student Researcher</span><p class="team-card__academic">3rd-Year Student • Artificial Intelligence</p></div></div>
-                            <div class="team-card__tenure-row"><span class="team-tenure-text">Tenure: <strong>Sep 2024 – Present</strong></span></div>
-                            <div class="team-card__projects"><span class="team-projects-label">Initiatives</span><div class="team-project-tags"><span class="team-project-tag">FinIE-LLM</span><span class="team-project-tag">FinTerm-KG</span></div></div>
+                            <div class="team-card__header">
+                                <div class="team-avatar-wrap" aria-hidden="true">
+                                    <img class="team-avatar team-avatar--tuan-dat" src="/resource/icon/team/nguyen-tuan-dat.jpg" alt="" width="64" height="64" loading="lazy">
+                                </div>
+                                <div class="team-card__meta">
+                                    <h3 class="team-card__name">Nguyễn Tuấn Đạt</h3>
+                                    <span class="team-role-pill">Lab Member</span>
+                                    <p class="team-card__academic">Trường Đại học Mở thành phố Hồ Chí Minh</p>
+                                </div>
+                            </div>
+                            <p class="team-card__tenure">
+                                <span class="team-card__tenure-label">Lab tenure</span>
+                                <span><time datetime="2026-09">Sep 2026</time> – <span>Present</span></span>
+                            </p>
                         </article>
                     </div>
-                </div>
+                </section>
             </div>
         </section>
 

@@ -2,8 +2,6 @@
 /* Shared compatibility styles for the existing public information pages. */
 .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
 .glass-card { background:rgba(255,255,255,.7); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.3); }
-.reveal { opacity:0; transform:translateY(20px); transition:opacity .6s ease-out,transform .6s ease-out; }
-.reveal.active { opacity:1; transform:translateY(0); }
 .workflow-line { background:linear-gradient(90deg,#2563eb,#acedff); }
 .tech-card:hover { box-shadow:0 0 20px rgba(37,99,235,.15); }
 
@@ -178,4 +176,4 @@ html:has(.home-page) { scroll-behavior:smooth; }
   .home-hero { padding-top:32px; }
   .home-principles { margin-top:24px; padding-block:18px; }
 }
-@media (prefers-reduced-motion:reduce) { html:has(.home-page) { scroll-behavior:auto; }.reveal { opacity:1; transform:none; transition:none; }.home-page *, .home-page *::before, .home-page *::after { transition:none; } }
+@media (prefers-reduced-motion:reduce) { html:has(.home-page) { scroll-behavior:auto; }.home-page *, .home-page *::before, .home-page *::after { transition:none; } }

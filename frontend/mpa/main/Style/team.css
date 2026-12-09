@@ -63,8 +63,8 @@
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   align-items: start;
-  gap: 36px;
-  padding: 36px 40px 40px;
+  gap: var(--aair-space);
+  padding: clamp(18px, 3vw, 32px);
 }
 
 .team-director-avatar-col {
@@ -238,12 +238,12 @@
    3. Member directory
    -------------------------------------------------------------------------- */
 .team-subsection {
-  margin-top: 96px;
+  margin-top: var(--aair-section-space);
 }
 
 .team-subsection-header {
   max-width: 700px;
-  margin-bottom: 32px;
+  margin-bottom: clamp(20px, 3vw, 30px);
 }
 
 .team-subsection-title,
@@ -267,15 +267,18 @@
 
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--aair-space);
 }
 
 .team-card {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  padding: 24px;
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: var(--aair-space);
+  text-align: start;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -290,16 +293,15 @@
 }
 
 .team-card__header {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
   gap: 14px;
+  width: 100%;
 }
 
 .team-avatar-wrap {
   display: grid;
   width: 64px;
   height: 64px;
-  flex: 0 0 64px;
   place-items: center;
   overflow: hidden;
   border: 1px solid #D6E3E5;
@@ -312,6 +314,46 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.team-avatar--kim-nhu {
+  object-position: center 30%;
+}
+
+.team-avatar--tuan-kiet {
+  object-position: center 38%;
+}
+
+.team-avatar--tuan-dat {
+  object-position: center 54%;
+}
+
+.team-avatar--placeholder {
+  position: relative;
+  overflow: hidden;
+  background: #e4e6eb;
+}
+
+.team-avatar--placeholder::before,
+.team-avatar--placeholder::after {
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  background: #a8adb5;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.team-avatar--placeholder::before {
+  top: 19%;
+  width: 32%;
+  height: 32%;
+}
+
+.team-avatar--placeholder::after {
+  top: 56%;
+  width: 78%;
+  height: 65%;
 }
 
 .team-card__meta {
@@ -341,44 +383,42 @@
   line-height: 1.25;
 }
 
-.team-role-pill--lead {
-  border-color: var(--navy);
-  color: #FFFFFF;
-  background: var(--navy);
-}
-
 .team-card__academic {
   margin: 10px 0 0;
   color: var(--ink-3);
   font-size: 14px;
   line-height: 1.55;
+  overflow: visible;
+  white-space: normal;
 }
 
-.team-card__tenure-row {
-  margin-top: 22px;
-  padding-top: 14px;
+.team-card__tenure {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  margin: 0;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-}
-
-.team-tenure-text {
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.team-tenure-text strong {
-  color: var(--navy);
+  color: var(--aair-ink);
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
-.team-card__projects {
-  margin-top: auto;
-  padding-top: 20px;
+.team-card__tenure-label {
+  color: var(--aair-ink-soft);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.team-card__projects .team-projects-label {
-  display: block;
-  margin-bottom: 10px;
+.team-card__profile {
+  display: inline-block;
+  margin-top: 9px;
+  color: var(--teal);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* --------------------------------------------------------------------------
@@ -435,6 +475,12 @@
 /* --------------------------------------------------------------------------
    5. Responsive layout
    -------------------------------------------------------------------------- */
+@media (max-width: 1119px) {
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1023px) {
   .team-hero,
   .team-directory,
@@ -444,17 +490,12 @@
 
   .team-director-body {
     grid-template-columns: 144px minmax(0, 1fr);
-    gap: 28px;
-    padding: 30px;
+    gap: var(--aair-space);
   }
 
   .team-director-avatar-wrap {
     width: 132px;
     height: 132px;
-  }
-
-  .team-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -474,8 +515,7 @@
 
   .team-director-body {
     grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 26px 22px 28px;
+    gap: var(--aair-space);
   }
 
   .team-director-avatar-col {
@@ -495,14 +535,6 @@
     gap: 10px;
   }
 
-  .team-subsection {
-    margin-top: 68px;
-  }
-
-  .team-grid {
-    grid-template-columns: 1fr;
-  }
-
   .team-empty-state {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -511,6 +543,52 @@
   .team-empty-state p {
     flex-basis: 100%;
     margin-left: 54px;
+  }
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 540px) {
+    .team-card {
+      grid-row: span 6;
+      grid-template-rows: subgrid;
+      row-gap: 8px;
+    }
+
+    .team-card__header,
+    .team-card__meta {
+      display: contents;
+    }
+
+    .team-card .team-role-pill {
+      justify-self: start;
+      margin-top: 0;
+    }
+
+    .team-card :is(.team-card__academic, .team-card__profile) {
+      justify-self: start;
+      margin: 0;
+    }
+
+    .team-card__tenure {
+      grid-row: 6;
+    }
+  }
+}
+
+@media (max-width: 539px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-card__header {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 375px) {
+  .team-card__header {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -531,7 +609,4 @@
     white-space: normal;
   }
 
-  .team-card {
-    padding: 20px;
-  }
 }

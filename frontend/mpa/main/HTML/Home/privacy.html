@@ -11,38 +11,30 @@
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link rel="stylesheet" href="../../Style/home.css">
     <link href="../../Style/jellykeyDesignSystem.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../Style/homeNavbar.css">
+    <link rel="stylesheet" href="../../Style/homeResearchEditorial.css">
     <link rel="stylesheet" href="../../Style/language.css">
     <script src="../../JavaScript/languageVi.js" defer></script>
     <script src="../../JavaScript/language.js" defer></script>
 </head>
 
-<body class="bg-background text-on-surface font-body-md overflow-x-hidden">
-    <nav class="fixed top-0 w-full z-50 transition-all duration-300 bg-transparent py-4" id="top-nav">
-        <div class="max-w-container-max mx-auto px-gutter py-4 flex justify-between items-center">
-
-            <div class="flex items-center gap-sm">
-                <img src="/resource/icon/brand/logo-kdai-mark.svg?v=2" alt="KDAI Lab Logo" class="h-8 w-auto object-contain" width="32" height="32" style="height:32px;width:auto;max-height:32px;object-fit:contain;">
-                <span class="font-headline-md text-headline-md font-bold text-on-surface">KDAI Lab</span>
-            </div>
-
-            <div class="hidden md:flex items-center gap-xl">
-                 <!-- <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors"
-                    href="#about">About</a> <a
-                    class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors"
-                    href="#features">Features</a> -->
-                <div class="flex items-center gap-md ml-lg"> <a
-                        class="px-6 py-sm rounded-lg font-label-md text-label-md bg-primary text-white shadow-sm hover:shadow-md transition-all"
-                        href="../../../main/HTML/Home/signIn.html">Get Started</a>
-                </div>
+<body class="home-page legal-page">
+    <header class="home-header" id="top-nav">
+        <div class="home-container home-header__inner">
+            <a class="home-brand" href="home.html" aria-label="KDAI Lab home">
+                <img src="/resource/icon/brand/logo-kdai.svg?v=2" alt="" width="160" height="48">
+            </a>
+            <div class="home-header__actions">
+                <a class="home-button home-workspace-button" href="signIn.html">Open workspace</a>
             </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="w-full pt-16 bg-background">
+    <main class="legal-main">
         <div class="flex flex-col w-full">
             <!-- Privacy Hero Section -->
-            <section class="w-full bg-surface-container-low/60 py-12 md:py-16">
-                <div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col gap-6">
+            <section class="legal-intro">
+                <div class="home-container">
 
                     <div class="max-w-3xl">
                         <h1
@@ -57,10 +49,10 @@
                 </div>
             </section>
             <!-- Two-Column Main Layout -->
-            <main class="max-w-7xl mx-auto px-6 lg:px-12 py-12 md:py-16 w-full">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div class="legal-content">
+                <div class="home-container legal-layout">
                     <!-- Left Column: Sticky Table of Contents -->
-                    <aside class="hidden lg:block lg:col-span-4 sticky top-24 self-start">
+                    <aside class="legal-toc">
                         <div class="bg-white p-6 rounded-lg shadow-sm flex flex-col gap-4">
                             <div class="flex items-center justify-between pb-2">
                                 <span
@@ -156,7 +148,7 @@
                         </div>
                     </aside>
                     <!-- Right Column: Policy Document Sections -->
-                    <div class="lg:col-span-8 flex flex-col gap-10">
+                    <div class="legal-articles">
                         <!-- Section 1 -->
                         <article class="bg-white p-6 md:p-8 rounded-lg shadow-sm scroll-mt-24"
                             id="section-1">
@@ -715,7 +707,7 @@
                         </article>
                     </div>
                 </div>
-            </main>
+            </div>
         </div>
     </main>
     <footer class="bg-surface-dim pt-3xl pb-xl border-t border-outline-variant">

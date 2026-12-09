@@ -230,7 +230,7 @@ window.AAIRVietnamese = {
 
   'ACADEMIC LEADERSHIP & RESEARCH TEAM': 'BAN LÃNH ĐẠO HỌC THUẬT VÀ NHÓM NGHIÊN CỨU',
   'Team & Leadership': 'Đội ngũ và ban lãnh đạo',
-  "Meet the researchers and engineers contributing to KDAI Lab's applied AI work. This page keeps member profiles and research updates together, away from the homepage.": 'Gặp gỡ các nhà nghiên cứu và kỹ sư đóng góp cho hoạt động AI ứng dụng của KDAI Lab. Trang này tập hợp hồ sơ thành viên và cập nhật nghiên cứu.',
+  "Meet the researchers and engineers contributing to KDAI Lab's applied AI work.": 'Gặp gỡ các nhà nghiên cứu và kỹ sư đóng góp cho hoạt động AI ứng dụng của KDAI Lab.',
   'Principal Investigator': 'Chủ nhiệm nghiên cứu',
   'Ph.D. Computer Science': 'Tiến sĩ Khoa học Máy tính', 'Tenure:': 'Thời gian:',
   'Jan 2020 – Present': '01/2020 – nay', 'Dec 2023 – Present': '12/2023 – nay',
@@ -241,6 +241,9 @@ window.AAIRVietnamese = {
   'Research directions:': 'Hướng nghiên cứu:',
   'RESEARCH SCHOLARS & ENGINEERS': 'NHÀ NGHIÊN CỨU VÀ KỸ SƯ',
   'Lab Members': 'Thành viên phòng nghiên cứu',
+  'Lab Member': 'Thành viên',
+  'Lab tenure': 'Thời gian tham gia lab', 'Sep 2026': '09/2026', 'Present': 'nay',
+  'Professional profile': 'Hồ sơ chuyên môn',
   'Student researchers and engineers specializing in Software Engineering and Artificial Intelligence.': 'Sinh viên nghiên cứu và kỹ sư chuyên về Kỹ thuật phần mềm và Trí tuệ nhân tạo.',
   'Software Engineering Lead': 'Trưởng nhóm Kỹ thuật phần mềm',
   '4th-Year Student • Software Engineering': 'Sinh viên năm 4 • Kỹ thuật phần mềm',

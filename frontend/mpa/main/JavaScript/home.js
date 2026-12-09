@@ -1,56 +1,26 @@
 const nav = document.getElementById('top-nav');
-const isHomePage = document.body.classList.contains('home-page');
+const homeHeader = nav?.matches('.home-header') ? nav : null;
+const isHomePage = Boolean(document.querySelector('main .home-hero'));
 
-// Keep the legacy sticky treatment for the other public pages.
-if (nav && !isHomePage) {
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            nav.classList.add('bg-white/90', 'backdrop-blur-xl', 'shadow-md', 'py-2');
-            nav.classList.remove('bg-transparent', 'py-4');
-        } else {
-            nav.classList.remove('bg-white/90', 'backdrop-blur-xl', 'shadow-md', 'py-2');
-            nav.classList.add('bg-transparent', 'py-4');
-        }
-    }, { passive: true });
-}
-
-// Home header changes from warm paper to white after the first 8px of scroll.
-if (nav && isHomePage) {
-    const updateHeaderState = () => nav.classList.toggle('is-scrolled', window.scrollY > 8);
+if (nav) {
+    const updateHeaderState = homeHeader
+        ? () => nav.classList.toggle('is-scrolled', window.scrollY > 8)
+        : () => {
+            const scrolled = window.scrollY > 50;
+            ['bg-white/90', 'backdrop-blur-xl', 'shadow-md', 'py-2'].forEach(name => nav.classList.toggle(name, scrolled));
+            ['bg-transparent', 'py-4'].forEach(name => nav.classList.toggle(name, !scrolled));
+        };
     window.addEventListener('scroll', updateHeaderState, { passive: true });
     updateHeaderState();
 }
 
-// Scroll reveal for legacy content that still uses the shared utility class.
-if ('IntersectionObserver' in window) {
-    const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) entry.target.classList.add('active');
-        });
-    }, { threshold: 0.1 });
-
-    document.querySelectorAll('.reveal').forEach(reveal => revealObserver.observe(reveal));
-} else {
-    document.querySelectorAll('.reveal').forEach(reveal => reveal.classList.add('active'));
-}
-
-// Keep the existing press interaction away from the Home page buttons.
-if (!isHomePage) {
-    document.querySelectorAll('button, a').forEach(element => {
-        element.addEventListener('mousedown', () => element.classList.add('scale-95'));
-        element.addEventListener('mouseup', () => element.classList.remove('scale-95'));
-        element.addEventListener('mouseleave', () => element.classList.remove('scale-95'));
-    });
-}
-
 const homeMenu = document.getElementById('homeMenuToggle');
 const homeNavigation = document.getElementById('home-navigation');
-const homeHeader = document.getElementById('top-nav');
 const homeDropdownItems = [...document.querySelectorAll('.home-nav__item--dropdown')];
 
-if (isHomePage && homeMenu && homeNavigation && homeHeader) {
+if (homeMenu && homeNavigation && homeHeader) {
     document.body.classList.add('has-home-menu');
-    const isMobile = () => window.innerWidth <= 899;
+    const isMobile = () => window.innerWidth <= 1199;
 
     const setDropdown = (item, open) => {
         const trigger = item.querySelector('.home-nav__trigger');
@@ -130,19 +100,8 @@ if (isHomePage && homeMenu && homeNavigation && homeHeader) {
         setMobileMenu(!homeHeader.classList.contains('is-menu-open'));
     });
 
-    homeNavigation.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', event => {
-            if (link.classList.contains('home-nav__trigger')) return;
-            setMobileMenu(false);
-            closeDropdowns();
-            if (link.hash) {
-                const target = document.getElementById(link.hash.slice(1));
-                if (target && typeof target.scrollIntoView === 'function') {
-                    event.preventDefault();
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            }
-        });
+    homeNavigation.addEventListener('click', event => {
+        if (event.target.closest('a')) setMobileMenu(false);
     });
 
     document.addEventListener('click', event => {
@@ -177,65 +136,43 @@ if (isHomePage && homeMenu && homeNavigation && homeHeader) {
 const homeYear = document.getElementById('homeYear');
 if (homeYear) homeYear.textContent = String(new Date().getFullYear());
 
-// Scroll-spy: the matching top-level item receives .is-active.
-if (isHomePage) {
-    const navItems = [...document.querySelectorAll('[data-nav-section]')];
-    const sectionIds = [...new Set(navItems.map(item => item.dataset.navSection))];
-    const sections = sectionIds
-        .map(id => document.getElementById(id))
-        .filter(Boolean);
+// Keep the active link aligned with the current section in either scroll direction.
+if (homeHeader && isHomePage) {
+    const navItems = [...homeHeader.querySelectorAll('[data-nav-section]')];
+    const sectionIds = new Set(navItems.map(item => item.dataset.navSection));
+    const sections = [...document.querySelectorAll('main section[id]')]
+        .filter(section => sectionIds.has(section.id));
+    let activeSection;
+    let pendingFrame = null;
 
-    const setActiveSection = sectionId => {
-        const activeNodes = navItems.filter(item => item.dataset.navSection === sectionId);
-        const ariaNode = activeNodes.find(item => item.matches('.home-nav__link, .home-nav__dropdown-item'));
+    const updateActiveSection = () => {
+        pendingFrame = null;
+        const activationLine = homeHeader.offsetHeight + 96;
+        const current = sections.findLast(section => {
+            const box = section.getBoundingClientRect();
+            return box.height !== 0 && box.top <= activationLine;
+        })?.id;
+
+        if (current === activeSection) return;
+        activeSection = current;
+        const activeNodes = navItems.filter(item => item.dataset.navSection === current);
+        const currentLink = activeNodes.find(item => item.matches('a'));
 
         navItems.forEach(item => {
-            const isActive = item.dataset.navSection === sectionId;
-            item.classList.toggle('is-active', isActive);
-            if (isActive && item === ariaNode) item.setAttribute('aria-current', 'location');
+            item.classList.toggle('is-active', activeNodes.includes(item));
+            if (item === currentLink) item.setAttribute('aria-current', 'location');
             else item.removeAttribute('aria-current');
-
-            const parent = item.closest('.home-nav__item');
-            if (parent) parent.classList.toggle('is-active', isActive);
+        });
+        homeDropdownItems.forEach(item => {
+            item.classList.toggle('is-active', activeNodes.some(node => item.contains(node)));
         });
     };
 
-    if (typeof window.IntersectionObserver === 'function') {
-        const sectionObserver = new IntersectionObserver(entries => {
-            const visible = entries
-                .filter(entry => entry.isIntersecting)
-                .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-            if (visible[0]) setActiveSection(visible[0].target.id);
-        }, {
-            rootMargin: '-28% 0px -58% 0px',
-            threshold: [0, 0.2, 0.5]
-        });
+    const scheduleUpdate = () => {
+        if (pendingFrame === null) pendingFrame = requestAnimationFrame(updateActiveSection);
+    };
 
-        sections.forEach(section => sectionObserver.observe(section));
-    } else {
-        // Lightweight fallback for older browsers and non-layout test DOMs.
-        let pendingFrame = null;
-        const updateFallback = () => {
-            pendingFrame = null;
-            const activationLine = nav.offsetHeight + 96;
-            let activeId = null;
-
-            sections.forEach(section => {
-                // JSDOM has no layout box for the team section; IntersectionObserver
-                // remains the source of truth in real browsers.
-                if (section.id === 'team' && !section.getBoundingClientRect().height) return;
-                if (section.getBoundingClientRect().top <= activationLine) activeId = section.id;
-            });
-
-            setActiveSection(activeId);
-        };
-
-        const scheduleFallback = () => {
-            if (pendingFrame === null) pendingFrame = requestAnimationFrame(updateFallback);
-        };
-
-        window.addEventListener('scroll', scheduleFallback, { passive: true });
-        window.addEventListener('resize', scheduleFallback);
-        updateFallback();
-    }
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    updateActiveSection();
 }

@@ -18,7 +18,7 @@
 .aair-language-menu[hidden] { display: none; }
 .aair-language-option { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: 6px; background: transparent; color: #133341; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .aair-language-option:hover, .aair-language-option[aria-checked="true"] { background: #edf5f2; }
-.aair-language--floating { position: fixed; top: 16px; right: 20px; z-index: 1000; }
+.aair-language--floating { position: fixed; inset-block-start: 16px; inset-inline-end: 20px; z-index: 1000; }
 .home-page .aair-language-trigger { background: transparent; border-color: transparent; }
 .home-page .aair-language-trigger:hover, .home-page .aair-language-trigger:focus-visible { background: #e9eee9; }
 .home-page .aair-language-trigger {
@@ -34,4 +34,4 @@
   font-weight: 500 !important;
   line-height: 1.3 !important;
 }
-@media (max-width: 720px) { .aair-language-trigger { padding-inline: 6px; } .aair-language-current, .aair-language-chevron { display: none; } .aair-language--floating { right: 10px; top: 10px; } }
+@media (max-width: 720px) { .aair-language-trigger { padding-inline: 6px; } .aair-language-current, .aair-language-chevron { display: none; } .aair-language--floating { inset-inline-end: 10px; inset-block-start: 10px; } }

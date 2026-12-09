@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   color: #0A3D91;
   font-size: 21px;
   font-weight: 800;
@@ -70,14 +70,14 @@
 }
 
 .login-intro {
-  margin: 0 0 28px;
+  margin: 0 0 18px;
   color: #5f7082;
   font-size: 14px;
 }
 
 #loginForm {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 
 .login-field {
