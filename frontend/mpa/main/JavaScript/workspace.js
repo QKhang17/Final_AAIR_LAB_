@@ -678,12 +678,12 @@
         // even when the users.status column has not been refreshed yet.
         const [documents, userRows] = await Promise.all([request('/documents'),request('/assignees')]);
         const assignees=(userRows||[]).filter(row=>['USER','AI_LABELER','MANUAL_LABELER','REVIEWER','RESULT_ANALYST'].includes(String(row.role||'').toUpperCase()));
-        const modal=$('#modalContent'), name=$('input[placeholder^="e.g."]',modal), description=$('textarea',modal);
+        const modal=$('#modalContent'), name=$('#sessionName',modal) || $('input[placeholder^="e.g."]',modal), description=$('textarea',modal);
         const lists=$$('div.max-h-48',modal);
         const [documentList,typeList,memberList]=lists;
         const selected=container=>$$('input:checked',container).map(i=>i.value);
         let editing=null, createdId=null, pendingTasks=[];
-        const save=buttons(/^Create Session$/,modal)[0];
+        const save=$('#sessionModalSave',modal) || buttons(/^Create Session$/,modal)[0];
         function checkList(container,rows,key,radio=false){
             container.replaceChildren(...rows.map(row=>{
                 const label=document.createElement('label');label.className='flex items-center gap-3 px-4 py-3 border-b border-outline-variant cursor-pointer';
@@ -697,7 +697,8 @@
         const modelSection=typeList.parentElement;
         $('p',modelSection).textContent='Session Type';
         $$('p',modelSection)[1].textContent='Choose AI labeling, manual labeling, or both.';
-        const modelSearch=$('input[placeholder="Search AI models..."]',modal);modelSearch.parentElement.hidden=true;
+        const modelSearch=$('#sessionModelSearch',modal) || $('input[placeholder="Search AI models..."]',modal);
+        modelSearch.parentElement.hidden=true;
         const assignmentRoleLabel=u=>userRoleLabel(u?.role);
         memberList.replaceChildren();
         const userSection=memberList.parentElement;
@@ -991,7 +992,7 @@
         syncSessionType();
 
         for(const container of lists){
-            const section=container.parentElement, search=$('input[placeholder^="Search"]',section);
+            const section=container.parentElement, search=$('[data-session-list-search], input[placeholder^="Search"]',section);
             search?.addEventListener('input',()=>$$('label',container).forEach(l=>l.hidden=!text(l).toLowerCase().includes(search.value.toLowerCase())));
             bindText(/^Select All$/,()=>$$('input[type="checkbox"]',container).forEach(i=>i.checked=true),section);
             if(container===typeList)buttons(/^Select All$/,section).forEach(b=>b.hidden=true);
@@ -1053,10 +1054,14 @@
                 if(!confirm(`${row.status==='DRAFT'?'Start':'Close'} session “${row.name}”?`))return;
                 await request(`/sessions/${row.id}/status`,{method:'PATCH',json:{status:row.status==='DRAFT'?'ACTIVE':'CLOSED'}});await refresh();
             })]),
-        ],[['status',[['ACTIVE','Active'],['DRAFT','Draft'],['CLOSED','Closed']]]]);
+        ],[['status',[['ACTIVE','Active'],['DRAFT','Draft'],['CLOSED','Closed']]]],{search:$('#sessionSearch')});
         // Hide the static empty-state card; the actual table supplies its empty state.
         $$('h3').filter(h=>/No AI sessions/.test(text(h))).forEach(h=>h.parentElement.hidden=true);
-        bindText(/New Session|Create First Session/,async()=>{reset();modalOpen();await reloadAssignees();});
+        const openNewSession=async()=>{reset();modalOpen();await reloadAssignees();};
+        const newSession=$('.session-create-button');
+        if(newSession)bind(newSession,openNewSession);
+        else bindText(/New Session/,openNewSession);
+        bindText(/Create First Session/,openNewSession);
         bind(save,async()=>{
             const userIds=selected(memberList).map(Number);
             if(editing){
@@ -1971,7 +1976,7 @@
     }
     async function logsPage() {
         let pageIndex=0,rows=await request('/audit-logs');
-        const search=$('input[placeholder^="Search"]'),filters=$$('header select');
+        const search=$('#auditLogSearch') || $('input[placeholder^="Search"]'),filters=$$('header select');
         let selectedLog = null;
         let relatedTo = null;
         let paging = false;
@@ -2488,7 +2493,7 @@
         const logs=await request('/audit-logs');
         const root=$('main');
         root.className='w-full min-h-[calc(100vh-106px)] bg-surface pt-6';
-        root.innerHTML='<section class="mx-auto max-w-[1540px] px-6 py-6"><div class="mb-5"><h2 class="text-xl font-bold">System activity</h2><p class="mt-1 text-sm text-on-surface-variant">Live audit events returned by the API.</p></div><div class="overflow-hidden rounded-xl border border-outline-variant bg-white"><table class="w-full"><thead><tr><th>Timestamp</th><th>User</th><th>Resource</th><th>Action</th></tr></thead><tbody></tbody></table></div></section>';
+        root.innerHTML='<section class="mx-auto max-w-[1540px] px-6 py-6"><div class="mb-5"><h2 class="text-xl font-bold">System activity</h2><p class="mt-1 text-sm text-on-surface-variant">Live audit events returned by the API.</p></div><div class="aair-ws-table-scroll rounded-xl border border-outline-variant bg-white"><table class="aair-ws-data-table w-full"><thead><tr><th>Timestamp</th><th>User</th><th>Resource</th><th>Action</th></tr></thead><tbody></tbody></table></div></section>';
         table($('table'),[['Timestamp',r=>date(r.created_at)],['User','username'],['Resource','resource_type'],['Action','action']],Array.isArray(logs)?logs.slice(0,10):[]);
     }
     let main;

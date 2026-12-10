@@ -626,8 +626,7 @@
   transform: none !important;
 }
 
-.home-page .home-feature-grid .home-feature:hover,
-.home-page .home-feature-grid .home-feature:last-child:hover {
+.home-page .home-feature-grid .home-feature:hover {
   border-color: #C9D5D3 !important;
   background: var(--surface) !important;
   box-shadow: 0 4px 12px rgba(10, 31, 68, 0.08) !important;

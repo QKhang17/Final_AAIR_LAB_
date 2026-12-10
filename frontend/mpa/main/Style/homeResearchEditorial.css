@@ -22,6 +22,8 @@
   --aair-heading-gap: 0.625rem;
   --aair-space: clamp(0.875rem, 2.2vw, 1.5rem);
   --aair-section-space: clamp(1.75rem, 4.3vw, 3.75rem);
+  --aair-type-control: 0.875rem;
+  --aair-control-height: 44px;
   --aair-control-radius: 8px;
   --aair-panel-radius: 14px;
   --aair-panel-shadow: 0 2px 4px #102b3d0d, 0 12px 28px #102b3d12;
@@ -71,6 +73,7 @@
   letter-spacing: normal !important;
   word-spacing: 0.04em;
   line-height: var(--aair-heading-leading) !important;
+  text-wrap: balance;
 }
 
 .home-page main :is(.home-eyebrow, .research-kicker) + :is(h1, h2, h3) {
@@ -190,21 +193,32 @@
   font-size: var(--aair-type-small) !important;
 }
 
+.home-page :is(.home-button, .home-workspace-button, .home-text-link--cta, .research-secondary-button, .publication-action, .contact-submit-btn, .contact-reset-btn),
+.login-page .login-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--aair-control-height) !important;
+  max-width: 100%;
+  padding: 9px 16px !important;
+  border-radius: var(--aair-control-radius) !important;
+  font-family: var(--aair-sans) !important;
+  font-size: var(--aair-type-control) !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.015em !important;
+  text-align: center;
+  text-transform: none !important;
+  text-wrap: balance;
+}
+
 .home-page .home-button,
 .home-page .home-workspace-button {
-  min-height: 45px !important;
-  gap: 10px !important;
-  padding: 10px 18px !important;
   border: 1px solid var(--aair-forest) !important;
-  border-radius: 8px !important;
   background: var(--aair-forest) !important;
   box-shadow: var(--aair-control-shadow) !important;
   color: #fffdf8 !important;
-  font-family: var(--aair-sans) !important;
-  font-size: var(--aair-type-small) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.03em !important;
-  text-transform: uppercase !important;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease !important;
 }
 
@@ -381,8 +395,26 @@
 }
 
 .home-page .home-hero .home-text-link--cta {
-  min-height: 45px !important;
-  padding-bottom: 0 !important;
+  border: 1px solid var(--aair-rule) !important;
+  border-radius: var(--aair-control-radius) !important;
+  color: var(--aair-forest-deep) !important;
+  font-size: var(--aair-type-control) !important;
+  transition: background-color 160ms ease, border-color 160ms ease !important;
+}
+
+.home-page .home-hero .home-text-link--cta,
+.home-page .home-hero .home-text-link--cta:is(:hover, :focus-visible, :active) {
+  text-decoration: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .home-hero .home-text-link--cta > span {
+    transition: translate 160ms ease;
+  }
+
+  .home-page .home-hero .home-text-link--cta:is(:hover, :focus-visible) > span {
+    translate: 0 2px;
+  }
 }
 
 .home-page .home-paths {
@@ -505,6 +537,22 @@
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
+}
+
+.home-page .home-features .home-section-heading > div {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.home-page .home-features #features-title {
+  max-width: none !important;
+  font-size: min(var(--aair-type-section), 4cqi) !important;
+  white-space: nowrap;
+}
+
+.home-page .home-features #features-title:lang(vi) {
+  font-size: min(var(--aair-type-section), 3.1cqi) !important;
 }
 
 .home-page .home-section-heading > p {
@@ -654,6 +702,7 @@
 
 .home-page .home-workflow__intro {
   position: relative !important;
+  container: workflow-intro / inline-size;
   min-height: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -667,7 +716,7 @@
 }
 
 .home-page .home-workflow h2 {
-  max-width: 10ch !important;
+  max-width: 24ch !important;
   margin: 17px 0 21px !important;
   color: #fffdf8 !important;
   font-family: var(--aair-display) !important;
@@ -684,50 +733,98 @@
   line-height: 1.72 !important;
 }
 
-.home-page .home-workflow .home-text-link {
+.home-page .home-workflow__intro > .home-text-link {
+  justify-content: center;
+  min-height: var(--aair-control-height);
+  max-width: 100%;
   margin-top: 28px !important;
-  padding: 0 !important;
+  padding: 9px 16px !important;
+  border-radius: var(--aair-control-radius) !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: #d6c18a !important;
+  color: #f1dca6 !important;
+  font-size: var(--aair-type-control) !important;
+  text-align: center;
+  text-decoration: none !important;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.home-page .home-workflow .home-text-link:hover,
-.home-page .home-workflow .home-text-link:focus-visible {
-  background: transparent !important;
+.home-page .home-workflow__intro > .home-text-link:is(:hover, :focus-visible, :active) {
+  background: #ffffff16 !important;
   color: #fffdf8 !important;
+  text-decoration: none !important;
 }
 
-.home-page .home-workflow__motif {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  justify-items: start !important;
-  gap: 0 !important;
-  margin-top: 52px !important;
-  padding-top: 21px !important;
-  border-top: 1px solid rgba(255, 253, 248, 0.18) !important;
+.home-page .home-workflow__intro > .home-text-link:focus-visible {
+  outline-color: #f1dca6 !important;
 }
 
-.home-page .home-workflow__motif span,
-.home-page .home-workflow__motif span:last-child {
-  width: auto !important;
-  height: auto !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: rgba(255, 253, 248, 0.76) !important;
-  font-family: var(--aair-sans) !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.12em !important;
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .home-workflow__intro > .home-text-link > span {
+    transition: translate 160ms ease;
+  }
+
+  .home-page .home-workflow__intro > .home-text-link:is(:hover, :focus-visible) > span {
+    translate: 2px -2px;
+  }
 }
 
-.home-page .home-workflow__motif i {
-  width: 1px !important;
-  height: 20px !important;
-  margin: 6px 0 !important;
-  background: #d6c18a !important;
+.home-page .home-pipeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 24px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgb(255 253 248 / 20%);
+  list-style: none;
+}
+
+.home-page .home-pipeline > li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  place-items: center;
+  padding: 8px 10px;
+  border: 1px solid rgb(255 253 248 / 25%);
+  border-radius: var(--aair-control-radius);
+  background: rgb(255 253 248 / 6%);
+  color: #fffdf8;
+  font: 700 0.8125rem/1.35 var(--aair-sans);
+  letter-spacing: 0.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.home-page .home-pipeline > li:last-child {
+  border-color: rgb(241 220 166 / 55%);
+  background: rgb(241 220 166 / 11%);
+  color: #f1dca6;
+}
+
+.home-page .home-pipeline > li:not(:last-child)::after {
+  position: absolute;
+  inset: calc(100% + 1px) auto auto 50%;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: #f1dca6;
+  font: 600 18px/1 var(--aair-sans);
+  content: "↓" / "";
+  translate: -50% 0;
+}
+
+@container workflow-intro (min-width: 22rem) {
+  .home-page .home-pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-page .home-pipeline > li:not(:last-child)::after {
+    inset: 50% auto auto calc(100% + 1px);
+    content: "→" / "";
+    translate: 0 -50%;
+  }
 }
 
 .home-page .home-steps {
@@ -942,7 +1039,7 @@
 }
 
 .home-page .home-about__copy h2 {
-  max-width: 13ch !important;
+  max-width: 28ch !important;
   margin: 15px 0 22px !important;
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
@@ -952,7 +1049,9 @@
   line-height: var(--aair-heading-leading) !important;
 }
 
-.home-page .home-about__accent {
+.home-page .home-about__copy h2 > .home-about__accent {
+  font: inherit !important;
+  letter-spacing: inherit !important;
   color: var(--aair-forest) !important;
   background: none !important;
   -webkit-text-fill-color: currentColor !important;
@@ -1327,11 +1426,11 @@
 .team-page .team-card__name {
   color: var(--aair-ink) !important;
   font-family: var(--aair-sans) !important;
-  font-size: var(--aair-type-card) !important;
+  font-size: min(var(--aair-type-card), 9cqi) !important;
   font-weight: 700 !important;
   letter-spacing: normal !important;
   line-height: 1.3 !important;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .team-page .team-director-role,
@@ -1428,13 +1527,8 @@
 .research-page .research-secondary-button,
 .research-page .publication-action {
   border: 1px solid var(--aair-forest) !important;
-  border-radius: 0 !important;
   background: var(--aair-forest) !important;
   color: #fffdf8 !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase !important;
 }
 
 .research-page .research-secondary-button:hover,
@@ -1530,6 +1624,7 @@
 .contact-page .contact-channel-link,
 .contact-page .contact-email {
   color: var(--aair-forest) !important;
+  overflow-wrap: anywhere;
 }
 
 .contact-page .contact-form-card {
@@ -1552,6 +1647,7 @@
 .contact-page .contact-field input,
 .contact-page .contact-field select,
 .contact-page .contact-field textarea {
+  font-family: var(--aair-sans) !important;
   border-color: var(--aair-rule) !important;
   border-radius: var(--aair-control-radius) !important;
   background: #fffdf8 !important;
@@ -1563,15 +1659,6 @@
 .contact-page .contact-field textarea:focus {
   border-color: var(--aair-forest) !important;
   box-shadow: 0 0 0 3px rgba(23, 108, 99, 0.14) !important;
-}
-
-.contact-page .contact-submit-btn,
-.contact-page .contact-reset-btn {
-  border-radius: 8px !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
 }
 
 .contact-page .contact-submit-btn {
@@ -1655,11 +1742,13 @@
 }
 
 .login-brand {
+  gap: 10px;
+  margin-bottom: clamp(0.875rem, 3vw, 1.375rem);
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
-  font-size: 30px !important;
-  font-weight: 500 !important;
-  letter-spacing: -0.055em !important;
+  font-size: clamp(1.25rem, 4.5vw, 1.5rem) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
 }
 
 .login-brand:hover {
@@ -1670,7 +1759,7 @@
 .login-card h1 {
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
-  font-size: var(--aair-type-title) !important;
+  font-size: clamp(1.625rem, 6.4vw, 2.375rem) !important;
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
@@ -1690,6 +1779,7 @@
 }
 
 .login-field input {
+  font-family: var(--aair-sans) !important;
   height: 49px !important;
   border-color: var(--aair-rule) !important;
   border-radius: var(--aair-control-radius) !important;
@@ -1703,13 +1793,27 @@
   transform: none !important;
 }
 
+.login-password {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.login-password input {
+  min-width: 0;
+  padding-inline-end: 12px;
+}
+
 .login-password button {
+  position: static;
+  min-width: 44px;
+  min-height: var(--aair-control-height);
+  padding-inline: 10px;
   border-radius: var(--aair-control-radius) !important;
   color: var(--aair-forest) !important;
   background: #edf4ef !important;
-  font-size: 10px !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase !important;
+  font: 700 var(--aair-type-small)/1.25 var(--aair-sans) !important;
 }
 
 .login-password button:hover {
@@ -1720,16 +1824,10 @@
 }
 
 .login-submit {
-  min-height: 49px !important;
   border: 1px solid var(--aair-forest) !important;
-  border-radius: 8px !important;
   background: var(--aair-forest) !important;
   box-shadow: var(--aair-control-shadow) !important;
   color: #fffdf8 !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
 }
 
 .login-submit:hover:not(:disabled),
@@ -1779,6 +1877,14 @@
   font-family: var(--aair-sans) !important;
   font-size: var(--aair-type-body) !important;
   line-height: 1.65;
+}
+
+.legal-page :is(.legal-toc, .legal-articles, footer) :where(p, a, li, span, small, strong, h4):not(.material-symbols-outlined, .material-icons):not(:is(h1, h2, h3, h4, h5, h6) *) {
+  font-family: var(--aair-sans) !important;
+}
+
+.legal-page .legal-articles h4 {
+  font-family: var(--aair-display) !important;
 }
 
 .legal-page .legal-content { padding-block: var(--aair-section-space); }
@@ -2013,10 +2119,10 @@
   }
 
   .home-page .home-header .home-workspace-button {
-    min-height: 38px !important;
+    min-height: 40px !important;
     max-width: 120px;
-    padding: 6px 8px !important;
-    font-size: 11px !important;
+    padding: 6px 9px !important;
+    font-size: var(--aair-type-small) !important;
     line-height: 1.2 !important;
     text-align: center;
     white-space: normal;
@@ -2027,7 +2133,13 @@
   }
 
   .home-page .home-hero h1 {
-    max-width: 14ch !important;
+    max-width: 100% !important;
+  }
+
+  .home-page .home-workflow h2,
+  .home-page .home-about__copy h2 {
+    max-width: 100% !important;
+    font-size: clamp(1.5rem, 6.5vw, 2rem) !important;
   }
 
   .home-page .home-hero .home-lead {
@@ -2041,7 +2153,7 @@
     margin-top: 16px !important;
   }
 
-  .home-page .home-hero .home-actions > .home-button {
+  .home-page .home-hero .home-actions > :is(.home-button, .home-text-link--cta) {
     width: 100% !important;
   }
 
@@ -2062,10 +2174,6 @@
     bottom: 10% !important;
     width: 57vw !important;
     height: 57vw !important;
-  }
-
-  .home-page .home-workflow__motif {
-    display: none !important;
   }
 
   .home-page .home-steps li {
@@ -2145,7 +2253,7 @@
 
 @media (max-width: 360px) {
   .home-page .home-header .home-brand img { width: 80px !important; }
-  .home-page .home-header .home-workspace-button { max-width: 96px; }
+  .home-page .home-header .home-workspace-button { max-width: 96px; font-size: 0.75rem !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2380,7 +2488,7 @@
   }
 }
 
-/* Keep the requested KDAI medallion rotation active. */
+/* Keep the home logo rotating while its decorative orbits stay still in reduced-motion mode. */
 @media (prefers-reduced-motion: reduce) {
   .home-page .home-logo-3d__card {
     animation: aair-logo-turn 24s linear infinite !important;
@@ -2394,9 +2502,7 @@
 }
 
 .home-page :is(.contact-submit-btn, .contact-reset-btn, .research-secondary-button, .publication-action) {
-  border-radius: 8px !important;
   box-shadow: var(--aair-control-shadow) !important;
-  font-size: 12px !important;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease !important;
 }
 
@@ -2411,6 +2517,18 @@
   transform: translateY(1px) !important;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .home-page :is(.home-hero__copy, .team-hero .home-container, .research-hero .home-container, .contact-hero .home-container),
+  .login-page .login-card {
+    animation: aair-page-intro 360ms ease-out both;
+  }
+}
+
+@keyframes aair-page-intro {
+  from { opacity: 0.7; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .home-page main :is(.home-paths article, .home-feature, .home-team-teaser .home-button, .home-about__identity, .home-cta .home-button,
@@ -2423,9 +2541,8 @@
 }
 
 @keyframes aair-scroll-reveal {
-  entry 0% { opacity: 0.92; translate: 0 10px; }
-  entry 65%, exit 35% { opacity: 1; translate: 0 0; }
-  exit 100% { opacity: 0.92; translate: 0 -10px; }
+  entry 0% { translate: 0 12px; }
+  entry 65%, exit 100% { translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

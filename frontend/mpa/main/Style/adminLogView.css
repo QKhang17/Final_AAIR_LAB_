@@ -8,6 +8,14 @@
     transform: translateX(0);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    #detail-drawer.open { animation: audit-drawer-enter 220ms ease-out; }
+}
+
+@keyframes audit-drawer-enter {
+    from { transform: translateX(100%); }
+}
+
 /* Custom Scrollbar for Table */
 .table-container::-webkit-scrollbar {
     height: 8px;

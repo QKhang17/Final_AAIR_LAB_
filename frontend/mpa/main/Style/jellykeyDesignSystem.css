@@ -306,7 +306,7 @@ button.manual-navbar__logout,
   background: rgba(255, 255, 255, 0.16) !important;
   backdrop-filter: blur(10px) !important;
   color: #ffffff !important;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.01em !important;
@@ -352,7 +352,7 @@ button[id*="refresh"] {
   border: 1px solid rgba(0, 163, 181, 0.4) !important;
   background: var(--jelly-gradient-primary) !important;
   color: #ffffff !important;
-  font-family: 'Inter', system-ui, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   box-shadow: var(--jelly-depth-sm) !important;
@@ -402,7 +402,7 @@ select[aria-label*="Time"] {
   border: 1px solid #cbd5e1 !important;
   background-color: #ffffff !important;
   color: #1f2937 !important;
-  font-family: 'Inter', system-ui, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
@@ -641,7 +641,7 @@ button[data-sort] {
   border: 1px solid #cbd5e1 !important;
   background: #ffffff !important;
   color: var(--aair-slate) !important;
-  font-family: 'Inter', system-ui, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   box-shadow: 0 2px 0 #e2e8f0, 0 1px 3px rgba(0,0,0,0.05) !important;
@@ -1108,7 +1108,7 @@ header.w-full.h-12,
   justify-content: center !important;
   gap: 12px !important;
   padding: 24px !important;
-  font-family: 'Inter', system-ui, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   color: #1E3A8A !important;
   background: rgba(255, 255, 255, 0.7) !important;
   backdrop-filter: blur(2px) !important;
@@ -1171,7 +1171,7 @@ select.bg-surface {
   line-height: 1.4 !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   background-color: #ffffff !important;
   border: 1px solid #d1d5db !important;
   border-radius: 8px !important;
@@ -1289,7 +1289,7 @@ select:focus,
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
   background: linear-gradient(105deg, #1d4ed8 0%, #0066CC 55%, #0e9f9a 100%) !important;
   color: #ffffff !important;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 15px !important;
   font-weight: 700 !important;
   letter-spacing: -0.01em !important;

@@ -59,7 +59,9 @@ function securityPolicy(apiBase) {
 }
 
 export default defineConfig(({ mode }) => {
-  const apiBase = loadEnv(mode, frontend, 'VITE_').VITE_API_BASE_URL || '/api'
+  const env = loadEnv(mode, frontend, ['VITE_', 'AAIR_DEV_API_TARGET'])
+  const apiBase = env.VITE_API_BASE_URL || '/api'
+  const apiTarget = env.AAIR_DEV_API_TARGET || 'http://localhost:8080'
   const contentSecurityPolicy = securityPolicy(apiBase)
   const securityHeaders = {
     'Content-Security-Policy': contentSecurityPolicy,
@@ -74,7 +76,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      proxy: { '/api': { target: 'http://localhost:8080', changeOrigin: true } },
+      proxy: { '/api': { target: apiTarget, changeOrigin: true } },
     },
     build: {
       sourcemap: false,

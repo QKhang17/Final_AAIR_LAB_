@@ -224,6 +224,10 @@
   font-weight: 800;
 }
 
+body.aair-workspace.admin-operations-page {
+  --admin-pagebar-offset: 0px;
+}
+
 .admin-operations-page .admin-topbar {
   position: sticky !important;
   z-index: 30;
@@ -233,7 +237,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-left: 248px;
+  margin-left: var(--admin-pagebar-offset, 248px);
   padding: 24px 38px 20px;
   border-bottom: 1px solid var(--admin-line);
   background: rgba(244, 248, 247, 0.9);

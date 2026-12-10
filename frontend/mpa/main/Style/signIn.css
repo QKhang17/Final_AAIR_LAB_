@@ -38,6 +38,10 @@
               0 0 0 1px rgba(255, 255, 255, 0.95) inset;
 }
 
+.login-heading {
+  text-align: center;
+}
+
 .login-brand {
   display: inline-flex;
   align-items: center;

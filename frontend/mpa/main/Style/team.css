@@ -273,6 +273,7 @@
 
 .team-card {
   display: grid;
+  container-type: inline-size;
   min-width: 0;
   grid-template-rows: 1fr auto;
   align-items: start;
@@ -326,6 +327,11 @@
 
 .team-avatar--tuan-dat {
   object-position: center 54%;
+}
+
+.team-avatar--quoc-khang {
+  object-position: center 10%;
+  transform: scale(2.2);
 }
 
 .team-avatar--placeholder {
@@ -583,6 +589,10 @@
   .team-card__header {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
+  }
+
+  .team-card__meta {
+    container-type: inline-size;
   }
 }
 
