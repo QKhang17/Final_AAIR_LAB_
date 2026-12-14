@@ -1,4 +1,6 @@
 import * as pdfjsLib from './pdf.min.mjs';
+import { normalizeBbox, findTextBbox } from './source-geometry.mjs';
+import { findOcrBbox } from './source-ocr.mjs';
 
 // The bundled viewer components use this library instance. All assets stay on this origin.
 globalThis.pdfjsLib = pdfjsLib;
@@ -6,6 +8,27 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', import.
 const { EventBus, PDFLinkService, PDFFindController, PDFViewer } = await import('./pdf_viewer.mjs');
 const applications = new WeakMap();
 const loadingTask = data => pdfjsLib.getDocument({ data, isEvalSupported: false, useWasm: false });
+let ocrWorkerPromise;
+async function ocrWorker() {
+    if (!ocrWorkerPromise) ocrWorkerPromise = (async () => {
+        if (!globalThis.Tesseract) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = '/resource/ocr/tesseract.min.js';
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('OCR assets could not be loaded'));
+                document.head.append(script);
+            });
+        }
+        return globalThis.Tesseract.createWorker(['eng', 'vie'], 1, {
+            workerPath: '/resource/ocr/worker.min.js',
+            corePath: '/resource/ocr/core',
+            langPath: '/resource/ocr/lang',
+            workerBlobURL: false,
+        });
+    })().catch(error => { ocrWorkerPromise = null; throw error; });
+    return ocrWorkerPromise;
+}
 export const openDocument = data => loadingTask(data).promise;
 
 function element(tag, className, text) {
@@ -53,7 +76,8 @@ async function createApplication(host) {
     const container = element('div', 'pdf-viewport'); container.tabIndex = 0; container.setAttribute('role', 'region'); container.setAttribute('aria-label', 'PDF pages');
     const pages = element('div', 'pdfViewer'); container.append(pages);
     const message = element('p', 'pdf-message', 'Loading PDF…'); message.setAttribute('role', 'status');
-    root.append(toolbar, findRow, container, message);
+    const sourceStatus = element('p', 'pdf-source-status'); sourceStatus.setAttribute('role', 'status'); sourceStatus.hidden = true;
+    root.append(toolbar, findRow, container, message, sourceStatus);
     await stylesReady;
 
     const eventBus = new EventBus();
@@ -61,7 +85,156 @@ async function createApplication(host) {
     const findController = new PDFFindController({ eventBus, linkService });
     const pdfViewer = new PDFViewer({ container, viewer: pages, eventBus, linkService, findController, textLayerMode: 1, removePageBorders: true });
     linkService.setViewer(pdfViewer);
-    let activeTask = null, pdfDocument = null, generation = 0, requestedPage = 1, fit = 'page-width';
+    let activeTask = null, pdfDocument = null, generation = 0, requestedPage = 1, fit = 'page-width', highlightRequest = 0, highlighted = null, selectionCleanup = null;
+    const ocrPages = new Map();
+    const textContentPages = new Map();
+    const sourceMatchCache = new Map();
+    const localText = (en, vi) => document.documentElement.lang === 'vi' ? vi : en;
+    const showSourceStatus = value => { sourceStatus.textContent = value; sourceStatus.hidden = !value; };
+    const pageNodeFor = page => pages.querySelector(`.page[data-page-number="${page}"]`);
+    async function waitForPage(page, version) {
+        for (let attempt = 0; attempt < 80; attempt++) {
+            if (version !== highlightRequest || !pdfDocument) return null;
+            const node = pageNodeFor(page);
+            if (node?.clientWidth && node?.clientHeight) return node;
+            await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        return null;
+    }
+    function clearSourceHighlight() {
+        highlightRequest++;
+        highlighted?.remove(); highlighted = null;
+        selectionCleanup?.(); selectionCleanup = null;
+        showSourceStatus('');
+    }
+    function drawSourceBox(pageNode, box) {
+        highlighted?.remove();
+        highlighted = element('div', 'pdf-source-highlight');
+        const x = Math.max(0, box.x - .004), y = Math.max(0, box.y - .006);
+        highlighted.style.left = `${x * 100}%`;
+        highlighted.style.top = `${y * 100}%`;
+        highlighted.style.width = `${(Math.min(1, box.x + box.w + .004) - x) * 100}%`;
+        highlighted.style.height = `${(Math.min(1, box.y + box.h + .006) - y) * 100}%`;
+        pageNode.append(highlighted);
+        container.scrollTop = Math.max(0, pageNode.offsetTop + (box.y + box.h / 2) * pageNode.clientHeight - container.clientHeight / 2);
+    }
+    async function textContentForPage(pdfPage, pageNumber) {
+        if (!textContentPages.has(pageNumber)) textContentPages.set(pageNumber, pdfPage.getTextContent().catch(error => { textContentPages.delete(pageNumber); throw error; }));
+        return textContentPages.get(pageNumber);
+    }
+    async function scanPage(pdfPage, pageNumber, { scale = 2 } = {}) {
+        const rotation = (pdfPage.rotate + pdfViewer.pagesRotation) % 360;
+        const cacheKey = `${pageNumber}:${rotation}:${scale}`;
+        if (!ocrPages.has(cacheKey)) ocrPages.set(cacheKey, (async () => {
+            const viewport = pdfPage.getViewport({ scale, rotation });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+            try {
+                await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                const worker = await ocrWorker();
+                const result = await worker.recognize(canvas, {}, { text: true, tsv: true });
+                return { tsv: result.data.tsv, width: canvas.width, height: canvas.height };
+            } finally { canvas.width = 0; canvas.height = 0; }
+        })().catch(error => { ocrPages.delete(cacheKey); throw error; }));
+        return ocrPages.get(cacheKey);
+    }
+    async function highlightSource({ page, bbox, value, sourceLabel } = {}) {
+        clearSourceHighlight();
+        if (!pdfDocument || !Number.isInteger(Number(page)) || Number(page) < 1 || Number(page) > pdfDocument.numPages) return false;
+        const version = highlightRequest;
+        const pageNumber = Number(page);
+        goToPage(pageNumber);
+        const pdfPage = await pdfDocument.getPage(pageNumber);
+        if (version !== highlightRequest) return false;
+        const rotation = (pdfPage.rotate + pdfViewer.pagesRotation) % 360;
+        const viewport = pdfPage.getViewport({ scale: 1, rotation });
+        const searchKey = JSON.stringify([pageNumber, rotation, String(value || '').trim(), String(sourceLabel || '').trim()]);
+        let box = normalizeBbox(bbox, { width: viewport.width, height: viewport.height });
+        const savedBox = Boolean(box);
+        if (!box) box = sourceMatchCache.get(searchKey) || null;
+        if (!box) {
+            const text = await textContentForPage(pdfPage, pageNumber);
+            if (version !== highlightRequest) return false;
+            for (const query of [value, sourceLabel]) {
+                box = findTextBbox(text.items, query, viewport, pdfjsLib.Util.transform);
+                if (box) break;
+            }
+        }
+        if (!box && (value || sourceLabel)) {
+            try {
+                const numericQuery = String(value || '').replace(/\D/g, '').length >= 5;
+                if (numericQuery) {
+                    showSourceStatus(localText('Quickly scanning for the number…', 'Đang quét nhanh giá trị số…'));
+                    const quickScan = await scanPage(pdfPage, pageNumber, { scale: 1.35 });
+                    if (version !== highlightRequest) return false;
+                    box = findOcrBbox(quickScan.tsv, value, quickScan);
+                }
+                if (!box) {
+                    showSourceStatus(localText('Scanning this PDF page for the value…', 'Đang nhận dạng giá trị trên trang PDF…'));
+                    const scanned = await scanPage(pdfPage, pageNumber);
+                    if (version !== highlightRequest) return false;
+                    for (const query of [value, sourceLabel]) {
+                        box = findOcrBbox(scanned.tsv, query, scanned);
+                        if (box) break;
+                    }
+                }
+            } catch (error) {
+                if (version !== highlightRequest) return false;
+                console.error('PDF source OCR failed', error);
+                showSourceStatus(localText('Could not scan this PDF page. Try again or mark the source area.', 'Không thể nhận dạng trang PDF. Hãy thử lại hoặc đánh dấu vùng nguồn.'));
+                return false;
+            }
+        }
+        if (box && !savedBox) sourceMatchCache.set(searchKey, box);
+        const pageNode = await waitForPage(Number(page), version);
+        if (!pageNode || version !== highlightRequest) return false;
+        if (!box) {
+            showSourceStatus(localText('No exact source area is recorded or searchable on this page.', 'Trang này chưa có tọa độ vùng nguồn và không tìm được chữ trong PDF.'));
+            return false;
+        }
+        drawSourceBox(pageNode, box);
+        showSourceStatus(localText('Source location highlighted', 'Đã khoanh vùng nguồn dữ liệu'));
+        return true;
+    }
+    async function selectSourceArea(page, onSelect) {
+        clearSourceHighlight();
+        if (!pdfDocument || Number(page) < 1 || Number(page) > pdfDocument.numPages) return false;
+        const version = highlightRequest;
+        goToPage(page);
+        const pageNode = await waitForPage(Number(page), version);
+        if (!pageNode) return false;
+        pageNode.classList.add('pdf-source-selecting');
+        showSourceStatus(localText('Drag a rectangle around the source value in the PDF.', 'Kéo chuột khoanh vùng giá trị nguồn trong PDF.'));
+        let start = null, draft = null;
+        const coords = event => {
+            const rect = pageNode.getBoundingClientRect();
+            return { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+        };
+        const down = event => {
+            if (event.button !== 0 || !pageNode.contains(event.target)) return;
+            event.preventDefault(); start = coords(event);
+            draft = element('div', 'pdf-source-highlight pdf-source-highlight--draft'); pageNode.append(draft);
+            pageNode.setPointerCapture?.(event.pointerId);
+        };
+        const move = event => {
+            if (!start || !draft) return;
+            const end = coords(event), x = Math.min(start.x, end.x), y = Math.min(start.y, end.y);
+            Object.assign(draft.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${Math.abs(end.x - start.x) * 100}%`, height: `${Math.abs(end.y - start.y) * 100}%` });
+        };
+        const up = event => {
+            if (!start) return;
+            const end = coords(event), box = { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), w: Math.abs(end.x - start.x), h: Math.abs(end.y - start.y), unit: 'normalized', origin: 'top-left' };
+            start = null; draft?.remove(); draft = null;
+            if (box.w < .005 || box.h < .005) return;
+            selectionCleanup?.(); selectionCleanup = null;
+            drawSourceBox(pageNode, box);
+            showSourceStatus(localText('Source area selected. Save the field to keep it.', 'Đã chọn vùng nguồn. Hãy lưu giá trị để giữ lại.'));
+            onSelect?.(box);
+        };
+        pageNode.addEventListener('pointerdown', down); pageNode.addEventListener('pointermove', move); pageNode.addEventListener('pointerup', up);
+        selectionCleanup = () => { pageNode.classList.remove('pdf-source-selecting'); pageNode.removeEventListener('pointerdown', down); pageNode.removeEventListener('pointermove', move); pageNode.removeEventListener('pointerup', up); draft?.remove(); };
+        return true;
+    }
     const goToPage = value => {
         requestedPage = Math.min(pdfDocument?.numPages || 9999, Math.max(1, Math.trunc(Number(value)) || 1));
         if (pdfViewer.pagesCount) pdfViewer.currentPageNumber = requestedPage;
@@ -95,12 +268,18 @@ async function createApplication(host) {
 
     async function clear() {
         generation++;
+        clearSourceHighlight();
+        ocrPages.clear();
+        textContentPages.clear();sourceMatchCache.clear();
         const oldTask = activeTask; activeTask = null; pdfDocument = null;
         pdfViewer.setDocument(null); linkService.setDocument(null);
         pageCount.textContent = '/ 0'; message.textContent = 'Loading PDF…'; message.hidden = false;
         if (oldTask) await oldTask.destroy();
     }
     async function load(data, { title = 'PDF document', page = 1, scale = 'page-width' } = {}) {
+        clearSourceHighlight();
+        ocrPages.clear();
+        textContentPages.clear();sourceMatchCache.clear();
         const oldTask = activeTask, version = ++generation;
         activeTask = null; pdfDocument = null; pdfViewer.setDocument(null); linkService.setDocument(null);
         message.hidden = false; message.textContent = 'Loading PDF…';
@@ -121,5 +300,5 @@ async function createApplication(host) {
             throw error;
         }
     }
-    return { load, clear, pdfViewer, get pdfDocument() { return pdfDocument; }, goToPage, openFind, fitWidth() { fit = 'page-width'; applyFit(); }, fitPage() { fit = 'page-fit'; applyFit(); }, rotate() { pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 90) % 360; applyFit(); } };
+    return { load, clear, pdfViewer, get pdfDocument() { return pdfDocument; }, goToPage, highlightSource, selectSourceArea, clearSourceHighlight, openFind, fitWidth() { fit = 'page-width'; applyFit(); }, fitPage() { fit = 'page-fit'; applyFit(); }, rotate() { clearSourceHighlight(); ocrPages.clear(); sourceMatchCache.clear(); pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 90) % 360; applyFit(); } };
 }

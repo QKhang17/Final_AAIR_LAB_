@@ -1781,7 +1781,7 @@
   font-weight: 600 !important;
   letter-spacing: 0.06em !important;
   line-height: 1.35 !important;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   white-space: normal;
 }
 

@@ -316,7 +316,8 @@ CREATE TABLE public.documents (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     file_data bytea,
     file_size bigint,
-    content_type character varying(100)
+    content_type character varying(100),
+    storage_key character varying(255)
 );
 
 
@@ -562,6 +563,7 @@ CREATE TABLE public.review_field_decisions (
     left_source_bbox jsonb,
     right_source_bbox jsonb,
     final_value text,
+    final_source_page integer,
     selected_source character varying(20),
     feedback text,
     reviewed_by bigint,
@@ -573,6 +575,7 @@ CREATE TABLE public.review_field_decisions (
     CONSTRAINT review_field_decisions_comparison_type_check CHECK (((comparison_type)::text = ANY ((ARRAY['EXACT'::character varying, 'FORMAT_ONLY'::character varying, 'VALUE_DIFFERENT'::character varying, 'MISSING'::character varying])::text[]))),
     CONSTRAINT review_field_decisions_left_source_page_check CHECK (((left_source_page IS NULL) OR (left_source_page > 0))),
     CONSTRAINT review_field_decisions_right_source_page_check CHECK (((right_source_page IS NULL) OR (right_source_page > 0))),
+    CONSTRAINT review_field_decisions_final_source_page_check CHECK (((final_source_page IS NULL) OR (final_source_page > 0))),
     CONSTRAINT review_field_decisions_selected_source_check CHECK (((selected_source IS NULL) OR ((selected_source)::text = ANY ((ARRAY['LEFT'::character varying, 'RIGHT'::character varying, 'CUSTOM'::character varying])::text[]))))
 );
 
@@ -1750,7 +1753,46 @@ $bootstrap_admin$;
 
 COMMIT;
 
--- Verification: expected result is 21 tables.
+CREATE TABLE IF NOT EXISTS public.auth_login_attempt_windows (
+    window_key character varying(64) PRIMARY KEY,
+    window_started_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_auth_login_attempt_windows_started
+    ON public.auth_login_attempt_windows USING btree (window_started_at);
+
+CREATE TABLE IF NOT EXISTS public.jwt_revocations (
+    token_fingerprint character varying(64) PRIMARY KEY,
+    expires_at timestamp with time zone NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_jwt_revocations_expires
+    ON public.jwt_revocations USING btree (expires_at);
+
+CREATE TABLE IF NOT EXISTS public.ai_extraction_jobs (
+    id uuid PRIMARY KEY,
+    task_id bigint NOT NULL REFERENCES public.annotation_tasks(id) ON DELETE CASCADE,
+    requested_by bigint NOT NULL REFERENCES public.users(id),
+    requested_username character varying(100) NOT NULL,
+    provider character varying(30) NOT NULL,
+    prompt_override text,
+    status character varying(20) NOT NULL DEFAULT 'PENDING',
+    attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+    next_attempt_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    started_at timestamp with time zone,
+    finished_at timestamp with time zone,
+    result_run_id uuid,
+    result_model character varying(120),
+    saved_results integer,
+    error_message character varying(500),
+    created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ai_extraction_jobs_status_check CHECK (status IN ('PENDING','RUNNING','COMPLETED','FAILED'))
+);
+CREATE INDEX IF NOT EXISTS idx_ai_extraction_jobs_pending
+    ON public.ai_extraction_jobs USING btree (status,next_attempt_at,created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ai_extraction_jobs_active_task
+    ON public.ai_extraction_jobs USING btree (task_id) WHERE status IN ('PENDING','RUNNING');
+
+-- Verification: expected result is 24 tables.
 SELECT tablename
 FROM pg_catalog.pg_tables
 WHERE schemaname = 'public'

@@ -7,7 +7,7 @@ Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `fron
 - `backend/`: Spring Boot, Java 21, JPA, Spring Security, JWT và PostgreSQL.
 - `database/bootstrap/create_database.sql`: tạo database `aair_db`.
 - `database/patches/legacy/create_users_table.sql`: tạo bảng `users` (không chèn tài khoản mẫu).
-- `API_LOGIN_NOTE.txt`: tài liệu tham số vào/ra của API đăng nhập.
+- `docs/api-login-note.txt`: tài liệu tham số vào/ra của API đăng nhập.
 - `frontend/mpa/main/HTML/`, `frontend/mpa/main/Style/`: giao diện đang sử dụng.
 - `frontend/mpa/main/JavaScript/api.js`: đăng nhập, token, kiểm tra phiên và quyền truy cập trang.
 - `frontend/mpa/main/JavaScript/workspace.js`: nối API vào các bảng, thẻ số liệu, modal và ô nhãn hiện có.
@@ -25,7 +25,9 @@ Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `fron
 4. Nếu muốn tạo `admin01` ngay khi import, đặt hash BCrypt trong phiên pgAdmin theo [hướng dẫn triển khai](deploy/README.md#first-deployment).
 5. Với database rỗng, chạy `database/bootstrap/aair_full_schema_pgadmin.sql` trong cùng phiên pgAdmin. Đây cũng là schema dùng cho QA và triển khai.
 
-Backend kết nối tới PostgreSQL server; pgAdmin 4 chỉ là giao diện để quản trị server đó.
+Backend kết nối tới PostgreSQL server; pgAdmin 4 chỉ là giao diện để quản trị server đó. Schema mới có thêm hàng đợi AI, trạng thái giới hạn đăng nhập dùng chung và danh sách JWT bị thu hồi dùng chung.
+
+Với database hiện có, trước khi chạy phiên bản mới hãy sao lưu rồi chạy các patch tương ứng trong `database/patches/`: `add_review_final_source_page.sql`, `add_shared_auth_state.sql`, `add_ai_extraction_jobs.sql` và `add_document_object_storage.sql`. Không chạy các patch cũ trùng chức năng nếu database đã có schema mới.
 
 ## 2. Chạy backend bằng Java 21 LTS
 
@@ -50,9 +52,11 @@ user sẽ rollback và không để lại tài khoản thiếu email thông báo
 Backend chạy tại `http://localhost:8080`. Hibernate đang để `ddl-auto: validate`, vì vậy
 backend chỉ kiểm tra cấu trúc và không tự ý sửa bảng bạn tạo trong pgAdmin.
 
+Môi trường local mặc định lưu nội dung PDF trong PostgreSQL để có thể chạy ngay. Production bắt buộc dùng bucket S3-compatible riêng và HTTPS. Cấu hình server-side bằng `DOCUMENT_STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` và `S3_SECRET_KEY`; bật path-style nếu nhà cung cấp yêu cầu bằng `S3_PATH_STYLE_ACCESS=true`. Bucket phải ở chế độ private. PDF cũ trong `file_data` vẫn đọc được và được giữ làm bản khôi phục; file mới dùng `storage_key` UUID. Chuyển PDF cũ sang bucket cần thực hiện theo quy trình migration riêng sau khi xác định bucket đích.
+
 ## API nghiệp vụ và phân quyền
 
-Sau khi đăng nhập, gửi `Authorization: Bearer <accessToken>` cho mọi endpoint dưới đây.
+Trong giao diện trình duyệt, access token được giữ trong cookie `HttpOnly`; client gửi cookie tự động và kèm CSRF token cho request ghi dữ liệu. Tích hợp API bên ngoài có thể gửi `Authorization: Bearer <accessToken>`.
 
 | Nhóm API | Vai trò được phép | Endpoint chính |
 |---|---|---|
@@ -60,6 +64,7 @@ Sau khi đăng nhập, gửi `Authorization: Bearer <accessToken>` cho mọi end
 | Người dùng, nhật ký | Admin | `GET/POST /api/users`, `PUT /api/users/{id}`, `GET /api/audit-logs` |
 | Tài liệu, phiên, phân công | Manager | `GET/POST /api/documents`, `GET/POST /api/sessions`, `PUT /api/sessions/{id}/members`, `PATCH /api/sessions/{id}/status`, `POST /api/tasks` |
 | Nhãn | AI Labeler hoặc Manual Labeler được giao task | `GET /api/tasks`, `POST /api/tasks/{id}/start`, `PUT /api/tasks/{id}/labels`, `POST /api/tasks/{id}/submit` |
+| Trích xuất AI | AI Labeler, Manual Labeler hoặc Analyst có quyền với task | `POST /api/tasks/{id}/run-ai` trả job ID; theo dõi bằng `GET /api/tasks/{id}/ai-jobs/{jobId}` |
 | Kiểm duyệt | Reviewer trong phiên được phân công | `POST /api/tasks/{id}/review` |
 | Phân tích | Result Analyst | `GET /api/tasks`, `GET /api/statistics` |
 | Thuật ngữ | Terminology | `GET/POST /api/terms`, `PUT/DELETE /api/terms/{id}` |
@@ -74,25 +79,30 @@ Các trang `Dashboard.html` dùng API theo vai trò; `ViewAll.html` mở `Task.h
 Đăng nhập tại `/main/HTML/Home/signIn.html` sẽ mở dashboard HTML tương ứng.
 Bấm tên tài khoản trên thanh đầu trang để đăng xuất.
 
+`GET /api/documents/page?page=0&size=10&search=...` và
+`GET /api/sessions/page?page=0&size=10&status=ACTIVE&search=...` trả `{items,page,size,totalItems,totalPages,summary}`.
+`size` được giới hạn từ 1 đến 100. Hai màn hình quản lý tài liệu và phiên dùng phân trang
+server-side; `/api/documents` và `/api/sessions` vẫn trả danh sách đầy đủ cho các luồng
+tạo phiên hiện tại. Các danh sách task và một số màn hình tổng hợp vẫn cần chuyển sang
+phân trang DB ở đợt tiếp theo.
+
 ### Chức năng trên giao diện gốc
 
 - **Admin:** xem tài khoản trực tiếp từ PostgreSQL; tạo user với Gmail và mật khẩu ngẫu nhiên
   được sinh ở backend; gửi tên đăng nhập và mật khẩu qua email; tự làm mới bảng sau khi tạo;
   sửa vai trò/khóa tài khoản và xem nhật ký.
-- **Manager:** quản lý tài khoản người dùng tương tự Admin; chọn và tải nhiều file PDF trong một lần (tối đa 50 MB mỗi file) và lưu trực tiếp vào PostgreSQL; sửa tên/xóa/tải tài liệu; tạo phiên với tài liệu PDF, thành viên và ngày hết hạn bắt buộc theo `dd/mm/yyyy`. Mỗi tài liệu tạo một tác vụ cho mỗi labeler được chọn đúng vai trò. Chọn reviewer làm thành viên để họ có quyền duyệt. Bấm Start chuyển phiên sang ACTIVE; Close chỉ thành công khi tất cả tác vụ đã duyệt. Nút edit sửa thành viên, Tasks xuất danh sách phân công.
+- **Manager:** quản lý tài khoản người dùng tương tự Admin; chọn và tải nhiều file PDF trong một lần (tối đa 50 MB mỗi file). Local lưu file trong PostgreSQL; production lưu vào bucket S3-compatible private. Sửa tên/xóa/tải tài liệu; tạo phiên với tài liệu PDF, thành viên và ngày hết hạn bắt buộc theo `dd/mm/yyyy`. Mỗi tài liệu tạo một tác vụ cho mỗi labeler được chọn đúng vai trò. Chọn reviewer làm thành viên để họ có quyền duyệt. Bấm Start chuyển phiên sang ACTIVE; Close chỉ thành công khi tất cả tác vụ đã duyệt. Nút edit sửa thành viên, Tasks xuất danh sách phân công.
 
 Với cơ sở dữ liệu đã tồn tại, sao lưu và đối chiếu schema trước khi áp dụng các script nâng cấp phù hợp. Dump đầy đủ chỉ dành cho database rỗng. Các script `create_users_table.sql` và `create_feature_schema.sql` là schema cũ và không đủ cho backend hiện tại.
 Nếu bản cài hiện tại có 19 bảng theo dump cũ, áp dụng `database/patches/add_user_permissions_and_terminology_audit.sql` để bổ sung bảng quyền cá nhân và nhật ký thuật ngữ.
 - **Labeler:** mở tác vụ được giao, xem tài liệu thật, sửa trực tiếp Term/Definition. Add Label thêm nhãn; xóa cả hai ô để bỏ nhãn. Save lưu qua API; Submit Task lưu rồi nộp. Mở tác vụ không tự chuyển trạng thái; lần lưu đầu tiên bắt đầu tác vụ.
-- **Reviewer:** xem nhãn và lịch sử, nút Approve Review nhận quyết định APPROVED hoặc REJECTED; từ chối cần phản hồi.
-- **Result Analyst:** xem tác vụ, thống kê; Analyze xuất nhãn và quyết định kiểm duyệt của tác vụ.
+- **Reviewer:** so sánh hai bản nhãn Manual, lưu giá trị cuối cùng và trang nguồn tùy chọn, sau đó hoàn tất review.
+- **Result Analyst:** so sánh kết quả AI với kết quả review Manual cuối cùng của session Manual mới nhất cho đúng tài liệu. Nếu session mới nhất chưa review xong, giao diện báo chưa có kết quả Manual và không lấy session cũ.
 - **Terminology:** tạo/sửa/xóa, tìm kiếm, lọc và nhập CSV có cột `term,definition,category,status`. Nhập CSV dừng và báo số dòng đã lưu khi gặp lỗi.
 - **AI Labeler / Session:** tải phiên và tác vụ được phân công từ API, lọc theo phiên/trạng thái, mở PDF bằng API có JWT, bắt đầu, lưu nhãn và nộp tác vụ.
 - **AI Labeler / Prompt:** tải danh sách và tạo/sửa, bật/tắt, xóa mẫu prompt qua API.
 
-Backend hiện chưa có API thực thi mô hình AI, giám sát CPU/GPU, độ chính xác theo thời gian,
-avatar/team/synonyms và quyền chi tiết theo từng tính năng. Các mục đó không dùng dữ liệu giả;
-trường chưa được hỗ trợ được ẩn, thay bằng trường có API hoặc báo chưa có dữ liệu.
+API chạy AI dùng hàng đợi PostgreSQL, trạng thái PENDING/RUNNING/COMPLETED/FAILED và tối đa ba lần thử cho lỗi tạm thời. Giới hạn đăng nhập và thu hồi JWT được lưu trong PostgreSQL để các instance chia sẻ cùng trạng thái. Model B của Analyst dùng kết quả Manual đã review cuối cùng trong session Manual mới nhất; nếu session mới nhất chưa có kết quả review thì trả trạng thái chưa có kết quả Manual, không lấy dữ liệu từ session cũ.
 Manager chỉ được xem danh sách user để phân công; chỉ Admin có quyền tạo/khóa tài khoản.
 
 ## 3. Chạy giao diện main
@@ -120,6 +130,6 @@ cd ..\backend
 mvn test
 ```
 
-Xem chi tiết request/response, mã lỗi và ví dụ gọi API trong `API_LOGIN_NOTE.txt`.
+Xem chi tiết request/response, mã lỗi và ví dụ gọi API trong `docs/api-login-note.txt`.
 
 Build xuất toàn bộ trang gốc và tài nguyên vào `frontend/dist`; chạy `npm run preview` để xem bản build. Nếu preview ở cổng 4173, đặt `FRONTEND_ORIGIN=http://localhost:4173` cho backend. Kiểm tra tự động dùng dữ liệu mô phỏng, không ghi vào PostgreSQL.

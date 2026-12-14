@@ -6,6 +6,12 @@
  */
 
 :root {
+  --aair-space-1: 4px;
+  --aair-space-2: 8px;
+  --aair-space-3: 12px;
+  --aair-space-4: 16px;
+  --aair-space-6: 24px;
+  --aair-reading-measure: 75ch;
   --aair-paper: #f5f2e9;
   --aair-paper-deep: #ebe4d6;
   --aair-ink: #102b3d;
@@ -465,6 +471,10 @@
   line-height: var(--aair-heading-leading) !important;
 }
 
+.home-page .home-paths article:nth-child(2) h2 {
+  max-width: none !important;
+}
+
 .home-page .home-paths p {
   max-width: 38ch !important;
   margin: 0 0 12px !important;
@@ -529,7 +539,7 @@
 }
 
 .home-page .home-section-heading h2 {
-  max-width: 15ch !important;
+  max-width: min(100%, 15em) !important;
   margin-top: 15px !important;
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
@@ -537,6 +547,11 @@
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
+  text-wrap: balance !important;
+}
+
+.home-page .home-section-heading h2 br {
+  display: block !important;
 }
 
 .home-page .home-features .home-section-heading > div {
@@ -711,12 +726,19 @@
   box-shadow: none !important;
 }
 
+@media (min-width: 641px) {
+  .home-page .home-workflow__intro {
+    padding-right: clamp(20px, 2.5vw, 36px) !important;
+  }
+}
+
 .home-page .home-workflow .home-eyebrow {
   color: #d6c18a !important;
 }
 
 .home-page .home-workflow h2 {
   max-width: 24ch !important;
+  max-width: none !important;
   margin: 17px 0 21px !important;
   color: #fffdf8 !important;
   font-family: var(--aair-display) !important;
@@ -724,6 +746,7 @@
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
+  text-wrap: balance !important;
 }
 
 .home-page .home-workflow__intro > p:not(.home-eyebrow) {
@@ -740,6 +763,7 @@
   margin-top: 28px !important;
   padding: 9px 16px !important;
   border-radius: var(--aair-control-radius) !important;
+  padding: 12px 16px !important;
   background: transparent !important;
   box-shadow: none !important;
   color: #f1dca6 !important;
@@ -955,7 +979,8 @@
 }
 
 .home-page .home-about__mark {
-  margin: var(--aair-space) 0 16px !important;
+  gap: 12px !important;
+  margin: clamp(22px, 2.5vw, 34px) 0 16px !important;
 }
 
 .home-page .home-about__mark img {
@@ -965,16 +990,23 @@
 }
 
 .home-page .home-about__mark strong {
+  display: block !important;
+  margin-bottom: 2px !important;
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
   font-size: clamp(34px, 3vw, 45px) !important;
   font-weight: 500 !important;
   letter-spacing: -0.055em !important;
+  line-height: 1 !important;
 }
 
 .home-page .home-about__mark span,
 .home-page .home-about__tagline {
   color: var(--aair-ink-soft) !important;
+}
+
+.home-page .home-about__mark span {
+  line-height: 1.4 !important;
 }
 
 .home-page .home-about__pillars {
@@ -1186,23 +1218,38 @@
 
 .home-page .home-cta .home-eyebrow {
   color: #d6c18a !important;
+  display: block !important;
+  text-align: center !important;
+}
+
+.home-page .home-cta__content {
+  text-align: center !important;
 }
 
 .home-page .home-cta h2 {
-  max-width: 15ch !important;
-  margin: 14px 0 13px !important;
+  max-width: none !important;
+  margin: 14px auto 13px !important;
   color: #fffdf8 !important;
   font-family: var(--aair-display) !important;
   font-size: var(--aair-type-section) !important;
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
+  text-wrap: balance !important;
 }
 
 .home-page .home-cta p:last-child {
   max-width: 54ch !important;
+  margin-inline: auto !important;
   color: rgba(255, 253, 248, 0.74) !important;
   font-size: 15px !important;
+  text-align: center !important;
+}
+
+@media (min-width: 1280px) {
+  .home-page .home-cta h2 {
+    white-space: nowrap !important;
+  }
 }
 
 .home-page .home-cta__actions {
@@ -1749,6 +1796,10 @@
   font-size: clamp(1.25rem, 4.5vw, 1.5rem) !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em !important;
+  font-size: 30px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.055em !important;
+  white-space: nowrap;
 }
 
 .login-brand:hover {
@@ -1760,9 +1811,11 @@
   color: var(--aair-ink) !important;
   font-family: var(--aair-display) !important;
   font-size: clamp(1.625rem, 6.4vw, 2.375rem) !important;
+  font-size: clamp(1.5rem, 8vw, 2.5rem) !important;
   font-weight: 500 !important;
   letter-spacing: normal !important;
   line-height: var(--aair-heading-leading) !important;
+  white-space: nowrap;
 }
 
 .login-intro {
@@ -2265,6 +2318,46 @@
   }
 }
 
+/* Bilingual type scale, balanced headings, and readable paragraph measures. */
+.home-page.home-page :is(h1, h2, h3, h4) {
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em !important;
+  text-wrap: balance !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+.home-page.home-page p {
+  max-width: min(var(--aair-reading-measure), 100%);
+  line-height: 1.6;
+  text-wrap: pretty !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+.home-page.home-page :where(li, [role="alert"], [role="status"], .toast, .alert, .modal) {
+  line-height: 1.6;
+  text-wrap: pretty !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+.home-page :where(.aair-no-break, .aair-unit-pair, .currency-value, .date-time-pair) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-page :where(.home-button, .home-cta__secondary, .home-nav__link, .home-nav__dropdown-item, .home-workspace-button) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  text-wrap: balance;
+}
+
+.home-page :where(.home-about__metric-pill strong, .home-about__metric-pill span, .home-step-number, time, output, [data-numeric]) {
+  font-variant-numeric: tabular-nums;
+}
+
 /* --------------------------------------------------------------------------
    Hero identity: a slow, CSS-only 3D KDAI Lab medallion replaces the
    decorative abstract graphic. It is hidden from assistive technology because
@@ -2432,10 +2525,10 @@
   margin-top: 8px;
   color: var(--aair-forest);
   font-family: var(--aair-sans);
-  font-size: clamp(6px, 0.55vw, 8px);
+  font-size: clamp(9px, 0.7vw, 11px);
   font-weight: 600;
   letter-spacing: 0.015em;
-  line-height: 1.35;
+  line-height: 1.45;
   text-align: center;
 }
 
@@ -2484,11 +2577,160 @@
   }
 
   .home-page .home-logo-3d__caption {
-    font-size: 7px;
+    font-size: 9px;
   }
 }
 
 /* Keep the home logo rotating while its decorative orbits stay still in reduced-motion mode. */
+/* Research questions introduce the work before the detailed workflow. */
+.home-page .home-research-tasks {
+  background: #edf2ed !important;
+  border-block: 1px solid var(--aair-rule-soft);
+  scroll-margin-top: 96px;
+}
+
+.home-page .home-research-tasks__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr);
+  align-items: end;
+  gap: clamp(24px, 5vw, 80px);
+  margin-bottom: 42px;
+}
+
+.home-page .home-research-tasks__intro h2,
+.home-page .home-research-tasks__intro h1 {
+  max-width: 16ch;
+  margin: 14px 0 0;
+  color: var(--aair-ink);
+  font-family: var(--aair-display);
+  font-size: clamp(38px, 4.5vw, 62px);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.home-page .home-research-tasks__intro > p {
+  max-width: 48ch;
+  margin: 0 0 6px;
+  color: var(--aair-ink-soft);
+  font-size: 15px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.home-page .home-research-tasks__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--aair-rule);
+  border: 1px solid var(--aair-rule);
+}
+
+.home-page .home-research-task {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 270px;
+  padding: clamp(24px, 3vw, 38px);
+  background: #fffdf8;
+}
+
+.home-page .home-research-task__number,
+.home-page .home-research-task__focus {
+  color: var(--aair-forest);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.4;
+}
+
+.home-page .home-research-task h3,
+.home-page .home-research-task h2 {
+  max-width: 26ch;
+  margin: 20px 0 12px;
+  color: var(--aair-ink);
+  font-family: var(--aair-display);
+  font-size: clamp(26px, 2.5vw, 34px);
+  font-weight: 500;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+.home-page .home-research-task p {
+  max-width: 57ch;
+  margin: 0 0 24px;
+  color: var(--aair-muted);
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.home-page .home-research-task__focus {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--aair-rule-soft);
+}
+
+.home-page .home-research-tasks__link {
+  display: inline-flex;
+  margin-top: 26px;
+}
+
+.home-page .home-research-tasks--teaser .home-research-tasks__intro {
+  margin-bottom: 24px;
+}
+
+.research-tasks-page .research-tasks-main {
+  min-height: 60vh;
+}
+
+.research-tasks-page .home-research-tasks {
+  padding-block: clamp(72px, 8vw, 120px) !important;
+}
+
+.research-tasks-page .home-research-tasks__pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 260px;
+  padding: 32px;
+  border: 1px solid var(--aair-rule);
+  background: #fffdf8;
+  color: var(--aair-ink);
+  text-align: center;
+}
+
+.research-tasks-page .home-research-tasks__pending-mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--aair-sun);
+}
+
+.research-tasks-page .home-research-tasks__pending p {
+  margin: 0;
+  font-size: clamp(22px, 2.5vw, 32px);
+  font-family: var(--aair-display);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.research-tasks-page .home-research-tasks__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-top: 28px;
+}
+
+@media (max-width: 760px) {
+  .home-page .home-research-tasks__intro,
+  .home-page .home-research-tasks__grid { grid-template-columns: 1fr; }
+  .home-page .home-research-task { min-height: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-page .home-logo-3d__card {
     animation: aair-logo-turn 24s linear infinite !important;

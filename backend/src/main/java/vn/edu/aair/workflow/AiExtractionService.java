@@ -5,11 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vn.edu.aair.extraction.AiRateLimiter;
+import vn.edu.aair.documents.DocumentStorage;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -30,6 +36,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class AiExtractionService {
@@ -41,16 +50,21 @@ public class AiExtractionService {
     private final AiRateLimiter rateLimiter;
     private final ObjectMapper json;
     private final JdbcTemplate db;
+    private final DocumentStorage documentStorage;
     private final TransactionTemplate writes;
+    private final Executor jobExecutor;
+    private final AtomicInteger activeJobs = new AtomicInteger();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
     private final Map<String, Provider> providers;
 
     public AiExtractionService(
             WorkspaceService workspace,
+            DocumentStorage documentStorage,
             ObjectMapper json,
             JdbcTemplate db,
             PlatformTransactionManager transactionManager,
             AiRateLimiter rateLimiter,
+            @Qualifier("aiJobExecutor") Executor jobExecutor,
             @Value("${GEMINI_API_KEY:${app.ai.gemini.api-key:}}") String geminiKey,
             @Value("${app.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
             @Value("${GROQ_API_KEY:${app.ai.groq.api-key:}}") String groqKey,
@@ -60,10 +74,12 @@ public class AiExtractionService {
             @Value("${ANTHROPIC_API_KEY:${app.ai.claude.api-key:}}") String claudeKey,
             @Value("${app.ai.claude.model:claude-sonnet-4-6}") String claudeModel) {
         this.workspace = workspace;
+        this.documentStorage = documentStorage;
         this.rateLimiter = rateLimiter;
         this.json = json;
         this.db = db;
         this.writes = new TransactionTemplate(transactionManager);
+        this.jobExecutor = jobExecutor;
         this.providers = Map.of(
                 "Gemini", new Provider(geminiKey, geminiModel),
                 "Groq", new Provider(groqKey, groqModel),
@@ -72,6 +88,11 @@ public class AiExtractionService {
     }
 
     public Map<String, Object> run(long taskId, String providerName, String promptOverride) {
+        return execute(taskId, providerName, promptOverride, true, null);
+    }
+
+    private Map<String, Object> execute(long taskId, String providerName, String promptOverride,
+                                        boolean enforceRateLimit, UUID requestedRunId) {
         var actor = workspace.actor();
         workspace.require(actor, "AI_LABELER", "MANUAL_LABELER", "RESULT_ANALYST");
         var task = workspace.task(taskId);
@@ -79,12 +100,12 @@ public class AiExtractionService {
             throw WorkspaceService.error(HttpStatus.BAD_REQUEST, "This task type does not support model runs");
         validateWorkflow(actor, task);
 
-        if (!rateLimiter.tryAcquire(actor.id())) {
+        if (enforceRateLimit && !rateLimiter.tryAcquire(actor.id())) {
             throw WorkspaceService.error(HttpStatus.TOO_MANY_REQUESTS, "AI run limit reached. Please try again later.");
         }
         var document = workspace.document(((Number) task.get("document_id")).longValue());
-        if (!(document.get("file_data") instanceof byte[] pdf) || pdf.length == 0)
-            throw WorkspaceService.error(HttpStatus.CONFLICT, "This document has no PDF data");
+        byte[] pdf = documentStorage.readDocument(document);
+        if (pdf.length == 0) throw WorkspaceService.error(HttpStatus.CONFLICT, "This document has no PDF data");
 
         PdfContent pdfContent = extractPdfText(pdf);
         String promptTemplate = promptOverride != null && !promptOverride.isBlank()
@@ -116,12 +137,148 @@ public class AiExtractionService {
             workspace.lockAiTask(taskId);
             var current = workspace.task(taskId);
             validateWorkflow(currentActor, current);
-            return saveResults(taskId, WorkspaceService.id(document, "id"), currentActor, labels);
+            return saveResults(taskId, WorkspaceService.id(document, "id"), currentActor, labels, requestedRunId);
         });
         result.put("runId", runId.toString());
         result.put("savedResults", labels.size());
         result.put("createdByUsername", actor.username());
         return result;
+    }
+
+    @Transactional
+    public Map<String,Object> enqueue(long taskId, String providerName, String promptOverride) {
+        var actor=workspace.actor();
+        workspace.require(actor,"AI_LABELER","MANUAL_LABELER","RESULT_ANALYST");
+        var task=workspace.task(taskId);
+        if(!Set.of("AI","MANUAL").contains(String.valueOf(task.get("task_type"))))
+            throw WorkspaceService.error(HttpStatus.BAD_REQUEST,"This task type does not support model runs");
+        validateWorkflow(actor,task);
+        var provider=providers.get(providerName);
+        if(provider==null) throw WorkspaceService.error(HttpStatus.BAD_REQUEST,"Invalid AI provider");
+        if(provider.apiKey()==null||provider.apiKey().isBlank())
+            throw WorkspaceService.error(HttpStatus.CONFLICT,"No API key is configured for "+providerName);
+
+        var active=db.queryForList("SELECT * FROM ai_extraction_jobs WHERE task_id=? AND status IN ('PENDING','RUNNING') ORDER BY created_at,id LIMIT 1",taskId);
+        if(!active.isEmpty()) return jobView(active.getFirst());
+        if(!rateLimiter.tryAcquire(actor.id()))
+            throw WorkspaceService.error(HttpStatus.TOO_MANY_REQUESTS,"AI run limit reached. Please try again later.");
+
+        UUID id=UUID.randomUUID();
+        var inserted=db.queryForList("""
+                INSERT INTO ai_extraction_jobs(id,task_id,requested_by,requested_username,provider,prompt_override)
+                VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING *
+                """,id,taskId,actor.id(),actor.username(),providerName,promptOverride);
+        if(inserted.isEmpty()) {
+            active=db.queryForList("SELECT * FROM ai_extraction_jobs WHERE task_id=? AND status IN ('PENDING','RUNNING') ORDER BY created_at,id LIMIT 1",taskId);
+            if(active.isEmpty()) throw WorkspaceService.error(HttpStatus.CONFLICT,"Unable to queue the AI request. Try again.");
+            return jobView(active.getFirst());
+        }
+        return jobView(inserted.getFirst());
+    }
+
+    public Map<String,Object> job(long taskId, UUID jobId) {
+        var actor=workspace.actor();
+        workspace.require(actor,"AI_LABELER","MANUAL_LABELER","RESULT_ANALYST");
+        workspace.task(taskId);
+        var rows=db.queryForList("SELECT * FROM ai_extraction_jobs WHERE id=? AND task_id=? AND requested_by=?",jobId,taskId,actor.id());
+        if(rows.isEmpty()) throw WorkspaceService.error(HttpStatus.NOT_FOUND,"The AI job was not found");
+        return jobView(rows.getFirst());
+    }
+
+    private Map<String,Object> jobView(Map<String,Object> row) {
+        var result=new LinkedHashMap<String,Object>();
+        result.put("jobId",String.valueOf(row.get("id")));
+        result.put("taskId",row.get("task_id"));
+        result.put("status",row.get("status"));
+        result.put("provider",row.get("provider"));
+        result.put("attempt",row.get("attempt_count"));
+        result.put("runId",row.get("result_run_id")==null?null:String.valueOf(row.get("result_run_id")));
+        result.put("model",row.get("result_model"));
+        result.put("savedResults",row.get("saved_results"));
+        result.put("error",row.get("error_message"));
+        return result;
+    }
+
+    @Scheduled(fixedDelayString="${app.ai.jobs.poll-delay-ms:500}")
+    public void dispatchPendingJobs() {
+        for(int slot=0;slot<4;slot++) {
+            if(activeJobs.incrementAndGet()>4) { activeJobs.decrementAndGet(); return; }
+            var job=claimNextJob();
+            if(job==null) { activeJobs.decrementAndGet(); return; }
+            try { jobExecutor.execute(()->processJob(job)); }
+            catch(RejectedExecutionException error) {
+                deferClaimedJob(UUID.fromString(String.valueOf(job.get("id"))));
+                activeJobs.decrementAndGet();
+                LOG.warn("AI job {} could not be dispatched to the worker pool",job.get("id"),error);
+                return;
+            }
+        }
+    }
+
+    private Map<String,Object> claimNextJob() {
+        return writes.execute(transaction -> {
+            db.update("""
+                    UPDATE ai_extraction_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,
+                           error_message='AI extraction failed. Please try again.'
+                    WHERE status='RUNNING' AND attempt_count>=3
+                      AND started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes'
+                    """);
+            var rows=db.queryForList("""
+                    WITH candidate AS (
+                        SELECT id FROM ai_extraction_jobs
+                        WHERE (status='PENDING' AND next_attempt_at<=CURRENT_TIMESTAMP)
+                           OR (status='RUNNING' AND attempt_count<3
+                               AND started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes')
+                        ORDER BY created_at,id
+                        FOR UPDATE SKIP LOCKED
+                        LIMIT 1
+                    )
+                    UPDATE ai_extraction_jobs j
+                    SET status='RUNNING',attempt_count=j.attempt_count+1,started_at=CURRENT_TIMESTAMP,error_message=NULL
+                    FROM candidate c WHERE j.id=c.id
+                    RETURNING j.id,j.task_id,j.requested_username,j.provider,j.prompt_override,j.attempt_count
+                    """);
+            return rows.isEmpty()?null:rows.getFirst();
+        });
+    }
+
+    private void deferClaimedJob(UUID jobId) {
+        db.update("UPDATE ai_extraction_jobs SET status='PENDING',started_at=NULL,next_attempt_at=CURRENT_TIMESTAMP WHERE id=? AND status='RUNNING'",jobId);
+    }
+
+    private void processJob(Map<String,Object> job) {
+        var context=SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(new UsernamePasswordAuthenticationToken(String.valueOf(job.get("requested_username")),null,List.of()));
+        SecurityContextHolder.setContext(context);
+        UUID jobId=UUID.fromString(String.valueOf(job.get("id")));
+        try {
+            var result=execute(((Number)job.get("task_id")).longValue(),String.valueOf(job.get("provider")),
+                    job.get("prompt_override")==null?null:String.valueOf(job.get("prompt_override")),false,jobId);
+            db.update("""
+                    UPDATE ai_extraction_jobs SET status='COMPLETED',result_run_id=?,result_model=?,saved_results=?,
+                           finished_at=CURRENT_TIMESTAMP,error_message=NULL WHERE id=? AND status='RUNNING'
+                    """,UUID.fromString(String.valueOf(result.get("runId"))),result.get("model"),result.get("savedResults"),jobId);
+        } catch(Exception error) {
+            LOG.warn("AI extraction job {} failed",jobId,error);
+            int attempt=((Number)job.get("attempt_count")).intValue();
+            boolean retryable=error instanceof vn.edu.aair.exception.AuthException auth
+                    && Set.of(HttpStatus.SERVICE_UNAVAILABLE,HttpStatus.BAD_GATEWAY,HttpStatus.GATEWAY_TIMEOUT,HttpStatus.TOO_MANY_REQUESTS).contains(auth.getStatus());
+            if(retryable&&attempt<3) {
+                db.update("""
+                        UPDATE ai_extraction_jobs SET status='PENDING',started_at=NULL,
+                               next_attempt_at=CURRENT_TIMESTAMP+CASE WHEN attempt_count=1 THEN INTERVAL '2 seconds' ELSE INTERVAL '5 seconds' END,
+                               error_message='Retrying AI extraction.' WHERE id=? AND status='RUNNING'
+                        """,jobId);
+            } else {
+                db.update("""
+                        UPDATE ai_extraction_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,
+                               error_message='AI extraction failed. Please try again.' WHERE id=? AND status='RUNNING'
+                        """,jobId);
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+            activeJobs.decrementAndGet();
+        }
     }
 
     private void validateWorkflow(WorkspaceService.Actor actor, Map<String,Object> task) {
@@ -145,9 +302,10 @@ public class AiExtractionService {
     }
 
     private UUID saveResults(long taskId, long documentId, WorkspaceService.Actor actor,
-                             List<Map<String, Object>> labels) {
-        UUID runId = UUID.randomUUID();
+                             List<Map<String, Object>> labels, UUID requestedRunId) {
+        UUID runId = requestedRunId == null ? UUID.randomUUID() : requestedRunId;
         String table = actor.role().equals("MANUAL_LABELER") ? "manual_labeler_results" : "ai_labeler_results";
+        db.update("DELETE FROM " + table + " WHERE run_id=?", runId);
         String sql = """
                 INSERT INTO %s
                     (run_id, task_id, document_id, provider, model, indicator_name, indicator_value,

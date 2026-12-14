@@ -46,7 +46,8 @@ window.AAIRTerminologyDashboardPage = async function ({ request, user }) {
             await loadDashboard();
         } catch (error) {
             if (refreshError) {
-                refreshError.textContent = error.message || 'Unable to refresh terminology metrics.';
+                console.error(error);
+                refreshError.textContent = window.AAIRLanguage?.t('Unable to refresh terminology metrics. Please try again.') || 'Unable to refresh terminology metrics. Please try again.';
                 refreshError.hidden = false;
             }
         } finally {

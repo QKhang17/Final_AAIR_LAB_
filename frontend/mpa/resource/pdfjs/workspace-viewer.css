@@ -18,3 +18,8 @@ input { width: 44px; padding: 4px; }
 .pdf-message { position: absolute; z-index: 2; top: 80px; right: 12px; left: 12px; margin: 0; padding: 15px; border: 1px solid #d5e1dd; border-radius: 7px; background: #fff; text-align: center; }
 .pdfViewer { padding: 8px 0; }
 .pdfViewer .page { box-sizing: content-box; margin-bottom: 8px; }
+.pdf-source-highlight { position: absolute; z-index: 5; pointer-events: none; border: 2px solid #d97706; border-radius: 3px; background: rgba(245, 158, 11, .1); box-shadow: 0 0 0 2px #fff, 0 0 18px rgba(217, 119, 6, .5); }
+.pdf-source-highlight--draft { border-style: dashed; }
+.pdf-source-selecting { cursor: crosshair; }
+.pdf-source-selecting .textLayer { pointer-events: none; }
+.pdf-source-status { position: absolute; z-index: 6; right: 12px; bottom: 12px; max-width: min(340px, 80%); margin: 0; padding: 7px 10px; border: 1px solid #d7e3dc; border-radius: 6px; background: #fff; box-shadow: 0 2px 9px #18323d26; color: #294d51; font-size: 11px; }

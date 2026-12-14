@@ -10,6 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.aair.dto.PageResult;
 import vn.edu.aair.workflow.WorkspaceRequests.*;
 import vn.edu.aair.exception.AuthException;
 
@@ -118,6 +119,10 @@ public class WorkspaceService {
     private long count(String sql, Object... args) {
         Long val = db.queryForObject(sql, Long.class, args);
         return val == null ? 0L : val;
+    }
+    private void validatePage(int page, int size) {
+        valid(page >= 0 && page <= 1_000_000, "Invalid page");
+        valid(size >= 1 && size <= 100, "Page size must be between 1 and 100");
     }
     public void audit(Actor a, String action, String resource, Long resourceId) {
         db.update("INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES (?,?,?,?)", a.id(), action, resource, resourceId);
@@ -348,6 +353,27 @@ public class WorkspaceService {
         if (a.role().equals("MANAGER")) scope="d.uploaded_by="+a.id();
         return db.queryForList("SELECT d.id,d.title,d.original_name,d.document_type,d.status,d.uploaded_by,u.username AS uploaded_by_username,d.file_size,d.content_type,d.created_at FROM documents d JOIN users u ON u.id=d.uploaded_by WHERE "+scope+" AND d.document_type='PDF' ORDER BY d.id DESC");
     }
+    public PageResult<Map<String,Object>> documentsPage(int page, int size, String search, String sort, String direction) {
+        validatePage(page,size);
+        var a=actor();
+        if (a.role().equals("MANAGER")) requirePermission(a, "DOCUMENTS", "READ");
+        String sortColumn=switch(sort==null?"":sort){case "title"->"d.title";case "createdAt"->"d.created_at";default->"d.id";};
+        String sortDirection="ASC".equalsIgnoreCase(direction)?"ASC":"DESC";
+        String scope = "EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.document_id=d.id AND ("+taskScope(a)+"))";
+        if (a.role().equals("MANAGER")) scope="d.uploaded_by="+a.id();
+        var args=new ArrayList<Object>();
+        String filter=scope+" AND d.document_type='PDF'";
+        if(search!=null&&!search.isBlank()) {
+            filter+=" AND (LOWER(d.title) LIKE LOWER(?) OR LOWER(d.original_name) LIKE LOWER(?))";
+            String query="%"+search.trim()+"%"; args.add(query); args.add(query);
+        }
+        long total=count("SELECT count(*) FROM documents d WHERE "+filter,args.toArray());
+        int actualPage=total==0?0:Math.min(page,(int)((total-1)/size));
+        var queryArgs=new ArrayList<>(args);
+        queryArgs.add(size); queryArgs.add((long)actualPage*size);
+        var rows=db.queryForList("SELECT d.id,d.title,d.original_name,d.document_type,d.status,d.uploaded_by,u.username AS uploaded_by_username,d.file_size,d.content_type,d.created_at FROM documents d JOIN users u ON u.id=d.uploaded_by WHERE "+filter+" ORDER BY "+sortColumn+" "+sortDirection+",d.id DESC LIMIT ? OFFSET ?",queryArgs.toArray());
+        return PageResult.of(rows,actualPage,size,total);
+    }
     public Map<String,Object> document(long documentId) {
         var a=actor(); if (a.role().equals("MANAGER")) requirePermission(a, "DOCUMENTS", "READ");
         var d=one("SELECT * FROM documents WHERE id=?",documentId);
@@ -356,26 +382,59 @@ public class WorkspaceService {
         if (!access) throw error(HttpStatus.FORBIDDEN,"You do not have permission to view this document");
         return d;
     }
-    public Map<String,Object> createDocument(Document r, String originalName, byte[] content) {
+    public Map<String,Object> createDocument(Document r, String originalName, String storageKey, byte[] content, long fileSize) {
         var a=actor(); require(a,"MANAGER"); requirePermission(a, "DOCUMENTS", "WRITE");
-        var d=one("INSERT INTO documents(title,original_name,document_type,uploaded_by,file_data,file_size,content_type) VALUES (?,?,'PDF',?,?,?,'application/pdf') RETURNING id,title,original_name,document_type,status,file_size,content_type,created_at",
-                r.title(),originalName,a.id(),content,(long)content.length);
+        var d=one("INSERT INTO documents(title,original_name,document_type,uploaded_by,file_data,storage_key,file_size,content_type) VALUES (?,?,'PDF',?,?,?,?, 'application/pdf') RETURNING id,title,original_name,document_type,status,file_size,content_type,created_at",
+                r.title(),originalName,a.id(),content,storageKey,fileSize);
         audit(a,"UPLOAD","DOCUMENT",id(d,"id")); return d;
     }
     public void updateDocument(long documentId, Document r) {
         var a=actor(); require(a,"MANAGER"); requirePermission(a, "DOCUMENTS", "WRITE"); owns(a,one("SELECT * FROM documents WHERE id=? FOR UPDATE",documentId),"uploaded_by");
         db.update("UPDATE documents SET title=?,document_type='PDF' WHERE id=?",r.title(),documentId); audit(a,"UPDATE","DOCUMENT",documentId);
     }
-    public void deleteDocument(long documentId) {
+    public String deleteDocument(long documentId) {
         var a=actor(); require(a,"MANAGER"); requirePermission(a, "DOCUMENTS", "DELETE"); owns(a,one("SELECT * FROM documents WHERE id=? FOR UPDATE",documentId),"uploaded_by");
         state(count("SELECT count(*) FROM annotation_tasks WHERE document_id=?",documentId)==0,"This document has tasks and cannot be deleted");
+        var row=one("SELECT storage_key FROM documents WHERE id=?",documentId);
         db.update("DELETE FROM documents WHERE id=?",documentId); audit(a,"DELETE","DOCUMENT",documentId);
+        return row.get("storage_key")==null?null:String.valueOf(row.get("storage_key"));
     }
     public List<Map<String,Object>> sessions() {
         var a=actor(); require(a,"MANAGER"); requirePermission(a, "SESSIONS", "READ");
         var rows=db.queryForList("SELECT * FROM annotation_sessions WHERE created_by=? ORDER BY id DESC",a.id());
         for(var r:rows) r.put("members",db.queryForList("SELECT u.id,u.username,u.role FROM users u JOIN session_members m ON m.user_id=u.id WHERE m.session_id=? ORDER BY u.username",id(r,"id")));
         return rows;
+    }
+    public PageResult<Map<String,Object>> sessionsPage(int page, int size, String requestedStatus, String search) {
+        validatePage(page,size);
+        var a=actor(); require(a,"MANAGER"); requirePermission(a,"SESSIONS","READ");
+        String status=requestedStatus==null?null:requestedStatus.trim().toUpperCase(Locale.ROOT);
+        if(status!=null&&!status.isBlank()) valid(Set.of("DRAFT","ACTIVE","CLOSED").contains(status),"Invalid session status");
+        var args=new ArrayList<Object>(); args.add(a.id());
+        String filter="created_by=?";
+        if(status!=null&&!status.isBlank()){filter+=" AND status=?";args.add(status);}
+        if(search!=null&&!search.isBlank()){filter+=" AND (LOWER(name) LIKE LOWER(?) OR LOWER(COALESCE(description,'')) LIKE LOWER(?))";String query="%"+search.trim()+"%";args.add(query);args.add(query);}
+        long total=count("SELECT count(*) FROM annotation_sessions WHERE "+filter,args.toArray());
+        int actualPage=total==0?0:Math.min(page,(int)((total-1)/size));
+        var pageArgs=new ArrayList<>(args);pageArgs.add(size);pageArgs.add((long)actualPage*size);
+        var rows=db.queryForList("SELECT * FROM annotation_sessions WHERE "+filter+" ORDER BY id DESC LIMIT ? OFFSET ?",pageArgs.toArray());
+        if(!rows.isEmpty()) {
+            String placeholders=String.join(",",Collections.nCopies(rows.size(),"?"));
+            Object[] ids=rows.stream().map(row->row.get("id")).toArray();
+            var members=db.queryForList("SELECT m.session_id,u.id,u.username,u.role FROM session_members m JOIN users u ON u.id=m.user_id WHERE m.session_id IN ("+placeholders+") ORDER BY u.username",ids);
+            var membersBySession=new HashMap<Long,List<Map<String,Object>>>();
+            for(var member:members) membersBySession.computeIfAbsent(((Number)member.get("session_id")).longValue(),ignored->new ArrayList<>()).add(member);
+            for(var row:rows) {
+                var attached=membersBySession.getOrDefault(id(row,"id"),List.of()).stream().map(member->{
+                    var clean=new LinkedHashMap<String,Object>(member); clean.remove("session_id"); return (Map<String,Object>)clean;
+                }).toList();
+                row.put("members",attached);
+            }
+        }
+        var summary=new LinkedHashMap<String,Long>();
+        for(var row:db.queryForList("SELECT status,count(*) AS total FROM annotation_sessions WHERE created_by=? GROUP BY status",a.id()))
+            summary.put(String.valueOf(row.get("status")),((Number)row.get("total")).longValue());
+        return PageResult.of(rows,actualPage,size,total,summary);
     }
     private Map<String,Object> ownSession(Actor a,long sessionId) {
         var s=one("SELECT * FROM annotation_sessions WHERE id=? FOR UPDATE",sessionId); owns(a,s,"created_by"); return s;
@@ -499,11 +558,11 @@ public class WorkspaceService {
     private void assignSessionRoles(String sessionType, Session r) {
         if ("MANUAL".equalsIgnoreCase(sessionType)) {
             for (Long userId : r.manualLabelerIds()) {
-                db.update("UPDATE users SET role='MANUAL_LABELER' WHERE id=? AND role='USER'", userId);
+                db.update("UPDATE users SET role='MANUAL_LABELER' WHERE id=? AND role IN ('USER','AI_LABELER')", userId);
             }
             db.update("UPDATE users SET role='REVIEWER' WHERE id=? AND role='USER'", r.reviewerId());
         } else {
-            db.update("UPDATE users SET role='AI_LABELER' WHERE id=? AND role='USER'", r.aiLabelerId());
+            db.update("UPDATE users SET role='AI_LABELER' WHERE id=? AND role IN ('USER','MANUAL_LABELER')", r.aiLabelerId());
             db.update("UPDATE users SET role='RESULT_ANALYST' WHERE id=? AND role='USER'", r.analystId());
         }
     }
@@ -576,9 +635,18 @@ public class WorkspaceService {
         String identifier = u.get("username") != null ? String.valueOf(u.get("username")) : String.valueOf(userId);
         java.util.Set<String> allowed = new java.util.HashSet<>(java.util.Arrays.asList(expectedRoles));
         allowed.add("USER");
+        if (allowed.contains("AI_LABELER")) allowed.add("MANUAL_LABELER");
+        if (allowed.contains("MANUAL_LABELER")) allowed.add("AI_LABELER");
         valid(allowed.contains(String.valueOf(u.get("role"))),
-                "User " + identifier + " must have role USER or " + String.join(" or ", expectedRoles) + ".");
+                "User " + identifier + " does not have an eligible role for this session.");
         valid(Boolean.TRUE.equals(u.get("is_active")), "User " + identifier + " is inactive.");
+        if (!"USER".equals(u.get("role")) && !java.util.Arrays.asList(expectedRoles).contains(u.get("role"))) {
+            state(count("""
+                    SELECT count(*) FROM session_members m
+                    JOIN annotation_sessions s ON s.id=m.session_id
+                    WHERE m.user_id=? AND s.status IN ('DRAFT','ACTIVE')
+                    """, userId)==0, "Close the user's current session before changing their labeling role");
+        }
     }
 
     public boolean isUserAvailable(long userId) {
@@ -685,7 +753,7 @@ public class WorkspaceService {
     public List<Map<String,Object>> tasks(String type, String status, Long sessionId, String due, String search) {
         var a=actor(); if (a.role().equals("MANAGER")) requirePermission(a, "TASKS", "READ");
         StringBuilder sql=new StringBuilder("SELECT t.*,t.id AS task_id,d.title AS document_title,u.username AS assignee,u.role AS assignee_role,s.name AS session_name, " +
-                "s.started_at AS session_started_at, " +
+                "s.started_at AS session_started_at, s.status AS session_status, " +
                 "(SELECT count(*) FROM ai_labeler_results ar WHERE ar.task_id=t.id) AS result_count " +
                 "FROM annotation_tasks t JOIN documents d ON d.id=t.document_id LEFT JOIN users u ON u.id=t.assigned_to " +
                 "LEFT JOIN annotation_sessions s ON s.id=t.session_id WHERE "+taskScope(a));
@@ -729,6 +797,85 @@ public class WorkspaceService {
                 WHERE task_id=?
                 ORDER BY created_at DESC, id DESC
                 """, taskId, taskId);
+    }
+    public Map<String,Object> latestManualResultsForAnalyst(long analystTaskId) {
+        var a=actor();
+        require(a,"RESULT_ANALYST");
+        var analystTask=one("SELECT document_id,task_type FROM annotation_tasks WHERE id=?",analystTaskId);
+        if (!"AI".equals(analystTask.get("task_type")) || !canReadTask(a,analystTaskId))
+            throw error(HttpStatus.FORBIDDEN,"You cannot view manual results for this task");
+
+        long documentId=id(analystTask,"document_id");
+        var result=new LinkedHashMap<String,Object>();
+        result.put("document_id",documentId);
+        result.put("labels",List.of());
+        var manualSessions=db.queryForList("""
+                SELECT s.id AS session_id,s.name AS session_name,s.created_at AS session_created_at
+                FROM annotation_sessions s
+                WHERE s.session_type='MANUAL'
+                  AND EXISTS (
+                      SELECT 1 FROM annotation_tasks t
+                      WHERE t.session_id=s.id AND t.document_id=? AND t.task_type='MANUAL'
+                  )
+                ORDER BY s.created_at DESC,s.id DESC
+                LIMIT 1
+                """,documentId);
+        if (manualSessions.isEmpty()) {
+            result.put("state","NO_SESSION");
+            return result;
+        }
+
+        var latest=manualSessions.getFirst();
+        long manualSessionId=id(latest,"session_id");
+        var completedReviews=db.queryForList("""
+                SELECT rc.id AS review_case_id,rc.completed_at
+                FROM review_cases rc
+                WHERE rc.document_id=? AND rc.status='COMPLETED'
+                  AND EXISTS (
+                      SELECT 1 FROM annotation_tasks t
+                      WHERE t.id=rc.left_task_id AND t.session_id=?
+                        AND t.document_id=? AND t.task_type='MANUAL'
+                  )
+                  AND EXISTS (
+                      SELECT 1 FROM annotation_tasks t
+                      WHERE t.id=rc.right_task_id AND t.session_id=?
+                        AND t.document_id=? AND t.task_type='MANUAL'
+                  )
+                ORDER BY rc.completed_at DESC NULLS LAST,rc.created_at DESC,rc.id DESC
+                LIMIT 1
+                """,documentId,manualSessionId,documentId,manualSessionId,documentId);
+        result.put("session_id",manualSessionId);
+        result.put("session_name",latest.get("session_name"));
+        result.put("session_created_at",latest.get("session_created_at"));
+        if (completedReviews.isEmpty()) {
+            result.put("state","NO_RESULTS");
+            return result;
+        }
+
+        var completedReview=completedReviews.getFirst();
+        long reviewCaseId=id(completedReview,"review_case_id");
+        var labels=db.queryForList("""
+                SELECT fd.id,fd.field_key,fd.field_name AS label_name,fd.final_value AS label_value,
+                       COALESCE(fd.final_source_page,CASE fd.selected_source
+                           WHEN 'LEFT' THEN fd.left_source_page
+                           WHEN 'RIGHT' THEN fd.right_source_page
+                           ELSE NULL
+                       END) AS source_page,
+                       NULL::numeric AS confidence,
+                       CASE fd.selected_source
+                           WHEN 'LEFT' THEN CASE WHEN fd.final_source_page IS NULL OR fd.final_source_page=fd.left_source_page THEN fd.left_source_bbox::text END
+                           WHEN 'RIGHT' THEN CASE WHEN fd.final_source_page IS NULL OR fd.final_source_page=fd.right_source_page THEN fd.right_source_bbox::text END
+                           ELSE NULL
+                       END AS source_bbox
+                FROM review_field_decisions fd
+                WHERE fd.review_case_id=? AND fd.final_value IS NOT NULL AND btrim(fd.final_value)<>''
+                ORDER BY fd.id
+                """,reviewCaseId);
+        result.put("state",labels.isEmpty()?"NO_RESULTS":"AVAILABLE");
+        result.put("review_case_id",reviewCaseId);
+        result.put("review_completed_at",completedReview.get("completed_at"));
+        result.put("labels",labels);
+        return result;
     }
     private void validAssignee(String type, Long sessionId, long userId) {
         var u=one("SELECT role,is_active FROM users WHERE id=? FOR SHARE",userId);
@@ -1114,7 +1261,7 @@ public class WorkspaceService {
         var field=new LinkedHashMap<String,Object>();
         field.put("fieldKey",key);field.put("fieldName",left!=null?left.get("label_name"):right.get("label_name"));field.put("comparisonType",type);
         field.put("left",left);field.put("right",right);
-        if(decision!=null){field.put("finalValue",decision.get("final_value"));field.put("selectedSource",decision.get("selected_source"));field.put("feedback",decision.get("feedback"));}
+        if(decision!=null){field.put("finalValue",decision.get("final_value"));field.put("finalSourcePage",decision.get("final_source_page"));field.put("selectedSource",decision.get("selected_source"));field.put("feedback",decision.get("feedback"));}
         else if("EXACT".equals(type)){field.put("finalValue",leftValue);field.put("selectedSource","AUTO");}
         return field;
     }
@@ -1146,11 +1293,11 @@ public class WorkspaceService {
         var l=left.get(key);var rr=right.get(key);String type=comparisonType(l==null?null:(String)l.get("label_value"),rr==null?null:(String)rr.get("label_value"));
         String name=String.valueOf(l!=null?l.get("label_name"):rr.get("label_name"));
         var row=one("""
-                INSERT INTO review_field_decisions(review_case_id,field_key,field_name,comparison_type,left_value,right_value,left_source_page,right_source_page,left_source_bbox,right_source_bbox,final_value,selected_source,feedback,reviewed_by,reviewed_at)
-                VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,?,?,?,CURRENT_TIMESTAMP)
-                ON CONFLICT (review_case_id,field_key) DO UPDATE SET field_name=EXCLUDED.field_name,comparison_type=EXCLUDED.comparison_type,left_value=EXCLUDED.left_value,right_value=EXCLUDED.right_value,left_source_page=EXCLUDED.left_source_page,right_source_page=EXCLUDED.right_source_page,left_source_bbox=EXCLUDED.left_source_bbox,right_source_bbox=EXCLUDED.right_source_bbox,final_value=EXCLUDED.final_value,selected_source=EXCLUDED.selected_source,feedback=EXCLUDED.feedback,reviewed_by=EXCLUDED.reviewed_by,reviewed_at=CURRENT_TIMESTAMP
+                INSERT INTO review_field_decisions(review_case_id,field_key,field_name,comparison_type,left_value,right_value,left_source_page,right_source_page,left_source_bbox,right_source_bbox,final_value,final_source_page,selected_source,feedback,reviewed_by,reviewed_at)
+                VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                ON CONFLICT (review_case_id,field_key) DO UPDATE SET field_name=EXCLUDED.field_name,comparison_type=EXCLUDED.comparison_type,left_value=EXCLUDED.left_value,right_value=EXCLUDED.right_value,left_source_page=EXCLUDED.left_source_page,right_source_page=EXCLUDED.right_source_page,left_source_bbox=EXCLUDED.left_source_bbox,right_source_bbox=EXCLUDED.right_source_bbox,final_value=EXCLUDED.final_value,final_source_page=EXCLUDED.final_source_page,selected_source=EXCLUDED.selected_source,feedback=EXCLUDED.feedback,reviewed_by=EXCLUDED.reviewed_by,reviewed_at=CURRENT_TIMESTAMP
                 RETURNING *
-                """,reviewCaseId,key,name,type,l==null?null:l.get("label_value"),rr==null?null:rr.get("label_value"),l==null?null:l.get("source_page"),rr==null?null:rr.get("source_page"),l==null?null:l.get("source_bbox"),rr==null?null:rr.get("source_bbox"),r.finalValue().trim(),selectedSource,r.feedback(),a.id());
+                """,reviewCaseId,key,name,type,l==null?null:l.get("label_value"),rr==null?null:rr.get("label_value"),l==null?null:l.get("source_page"),rr==null?null:rr.get("source_page"),l==null?null:l.get("source_bbox"),rr==null?null:rr.get("source_bbox"),r.finalValue().trim(),r.finalSourcePage(),selectedSource,r.feedback(),a.id());
         db.update("UPDATE review_cases SET status='IN_PROGRESS',started_at=COALESCE(started_at,CURRENT_TIMESTAMP) WHERE id=?",reviewCaseId);
         audit(a,"RESOLVE_FIELD","REVIEW_CASE",reviewCaseId);return row;
     }
@@ -1390,9 +1537,12 @@ public class WorkspaceService {
             data.put("Terms",count("SELECT count(*) FROM terminology_entries"));data.put("In Use",count("SELECT count(*) FROM terminology_entries WHERE status='ACTIVE'"));
             data.put("Categories",count("SELECT count(DISTINCT category) FROM terminology_entries WHERE category<>''"));
         } else {
-            data.put("Total Tasks",count("SELECT count(*) FROM annotation_tasks t WHERE "+taskScope(a)));
-            data.put("Pending Review",count("SELECT count(*) FROM annotation_tasks t WHERE ("+taskScope(a)+") AND status='SUBMITTED'"));
-            data.put("Approved",count("SELECT count(*) FROM annotation_tasks t WHERE ("+taskScope(a)+") AND status='APPROVED'"));
+            String scope = taskScope(a);
+            if (a.role().equals("AI_LABELER")) scope = "("+scope+") AND t.task_type='AI'";
+            if (a.role().equals("MANUAL_LABELER")) scope = "("+scope+") AND t.task_type='MANUAL'";
+            data.put("Total Tasks",count("SELECT count(*) FROM annotation_tasks t WHERE "+scope));
+            data.put("Pending Review",count("SELECT count(*) FROM annotation_tasks t WHERE ("+scope+") AND status='SUBMITTED'"));
+            data.put("Approved",count("SELECT count(*) FROM annotation_tasks t WHERE ("+scope+") AND status='APPROVED'"));
         }
         return data;
     }

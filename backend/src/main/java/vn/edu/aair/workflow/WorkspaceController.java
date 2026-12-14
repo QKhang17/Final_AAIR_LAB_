@@ -6,17 +6,22 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 import vn.edu.aair.dto.ApiResponse;
 import vn.edu.aair.workflow.WorkspaceRequests.*;
 import vn.edu.aair.documents.DocumentStorage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api")
 public class WorkspaceController {
+    private static final Logger LOG=LoggerFactory.getLogger(WorkspaceController.class);
     private final WorkspaceService service;
     private final DocumentStorage storage;
     private final AiExtractionService aiExtraction;
@@ -38,24 +43,44 @@ public class WorkspaceController {
     @GetMapping("/audit-logs") public ApiResponse<?> logs(@RequestParam(defaultValue="0") int page) { return ok(service.logs(page)); }
     @GetMapping("/assignees") public ApiResponse<?> assignees() { return ok(service.assignees()); }
     @GetMapping("/documents") public ApiResponse<?> documents() { return ok(service.documents()); }
+    @GetMapping("/documents/page") public ApiResponse<?> documentsPage(
+            @RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="10") int size,
+            @RequestParam(required=false) String search,
+            @RequestParam(defaultValue="createdAt") String sort,
+            @RequestParam(defaultValue="DESC") String direction) { return ok(service.documentsPage(page,size,search,sort,direction)); }
     @PostMapping(value="/documents",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<?> upload(@Valid @RequestPart("metadata") Document r,@RequestPart("file") MultipartFile file) throws IOException {
         service.require(service.actor(),"MANAGER");
-        return ok(service.createDocument(r,file.getOriginalFilename(),storage.readPdf(file)));
+        var stored=storage.storePdf(file);
+        try {
+            return ok(service.createDocument(r,file.getOriginalFilename(),stored.storageKey(),stored.databaseContent(),stored.size()));
+        } catch (RuntimeException error) {
+            if(stored.storageKey()!=null) {
+                try { storage.deleteDocument(stored.storageKey()); }
+                catch (RuntimeException cleanupError) { LOG.error("Could not clean up a newly uploaded PDF after database persistence failed",cleanupError); }
+            }
+            throw error;
+        }
     }
     @PutMapping("/documents/{id}") public ApiResponse<?> updateDocument(@PathVariable long id,@Valid @RequestBody Document r) { service.updateDocument(id,r);return ok(null); }
-    @DeleteMapping("/documents/{id}") public ApiResponse<?> deleteDocument(@PathVariable long id) { service.deleteDocument(id);return ok(null); }
+    @Transactional
+    @DeleteMapping("/documents/{id}") public ApiResponse<?> deleteDocument(@PathVariable long id) { String key=service.deleteDocument(id);storage.deleteDocument(key);return ok(null); }
     @GetMapping("/documents/{id}/file") public ResponseEntity<Resource> file(@PathVariable long id) throws IOException {
         var doc=service.document(id);
-        if (!(doc.get("file_data") instanceof byte[] content) || content.length == 0)
-            throw WorkspaceService.error(HttpStatus.CONFLICT,"This document has no PDF data. A Manager must upload it again");
+        byte[] content=storage.readDocument(doc);
         Resource resource=new ByteArrayResource(content);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename((String)doc.get("original_name"),StandardCharsets.UTF_8).build().toString())
                 .header(HttpHeaders.CACHE_CONTROL,"no-store").header("X-Content-Type-Options","nosniff").body(resource);
     }
     @GetMapping("/sessions") public ApiResponse<?> sessions() { return ok(service.sessions()); }
+    @GetMapping("/sessions/page") public ApiResponse<?> sessionsPage(
+            @RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="10") int size,
+            @RequestParam(required=false) String status,
+            @RequestParam(required=false) String search) { return ok(service.sessionsPage(page,size,status,search)); }
     @PostMapping("/sessions") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> session(@Valid @RequestBody Session r) { return ok(service.createSession(r)); }
     @PutMapping("/sessions/{id}/members") public ApiResponse<?> members(@PathVariable long id,@Valid @RequestBody Members r) { service.members(id,r);return ok(null); }
     @PatchMapping("/sessions/{id}/status") public ApiResponse<?> sessionStatus(@PathVariable long id,@Valid @RequestBody State r) { service.sessionState(id,r);return ok(null); }
@@ -69,6 +94,7 @@ public class WorkspaceController {
     }
     @GetMapping("/tasks/{id}") public ApiResponse<?> task(@PathVariable long id) { return ok(service.task(id)); }
     @GetMapping("/tasks/{id}/ai-results") public ApiResponse<?> aiResults(@PathVariable long id) { return ok(service.aiResults(id)); }
+    @GetMapping("/tasks/{id}/manual-results") public ApiResponse<?> latestManualResults(@PathVariable long id) { return ok(service.latestManualResultsForAnalyst(id)); }
     @GetMapping("/session-completion") public ApiResponse<?> sessionCompletion(@RequestParam(required=false) Long sessionId,
             @RequestParam(required=false) Long reviewCaseId) {
         return ok(reviewCaseId == null ? service.sessionCompletion(sessionId) : service.sessionCompletion(sessionId, reviewCaseId));
@@ -76,7 +102,8 @@ public class WorkspaceController {
     @PostMapping("/tasks") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> createTask(@Valid @RequestBody Task r) { return ok(service.createTask(r)); }
     @PutMapping("/tasks/{id}/assignment") public ApiResponse<?> assign(@PathVariable long id,@Valid @RequestBody Assignment r) { service.assign(id,r);return ok(null); }
     @PostMapping("/tasks/{id}/start") public ApiResponse<?> start(@PathVariable long id) { service.start(id);return ok(null); }
-    @PostMapping("/tasks/{id}/run-ai") public ApiResponse<?> runAi(@PathVariable long id,@Valid @RequestBody AiRun r) { return ok(aiExtraction.run(id,r.provider(),r.prompt())); }
+    @PostMapping("/tasks/{id}/run-ai") public ApiResponse<?> runAi(@PathVariable long id,@Valid @RequestBody AiRun r) { return ok(aiExtraction.enqueue(id,r.provider(),r.prompt())); }
+    @GetMapping("/tasks/{taskId}/ai-jobs/{jobId}") public ApiResponse<?> aiJob(@PathVariable long taskId,@PathVariable UUID jobId) { return ok(aiExtraction.job(taskId,jobId)); }
     @PutMapping("/tasks/{id}/labels") public ApiResponse<?> labels(@PathVariable long id,@Valid @RequestBody Labels r) { service.labels(id,r);return ok(null); }
     @PostMapping("/tasks/{id}/submit") public ApiResponse<?> submit(@PathVariable long id) { service.submit(id);return ok(null); }
     @PostMapping("/tasks/{id}/review") public ApiResponse<?> review(@PathVariable long id,@Valid @RequestBody Review r) { service.review(id,r);return ok(null); }

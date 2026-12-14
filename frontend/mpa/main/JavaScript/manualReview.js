@@ -75,24 +75,26 @@
       console.error('Unable to display review PDF', error);
     }
   }
-  async function saveDecision(index, selectedSource, rawFinalValue) {
+  async function saveDecision(index, selectedSource, rawFinalValue, rawFinalSourcePage = null) {
     if (state.current?.previewOnly) throw new Error('Both manual labelers must submit before reviewing this document.');
     const finalValue = String(rawFinalValue ?? '').trim();
     if (!finalValue) throw new Error('The final value cannot be empty.');
+    const finalSourcePage = rawFinalSourcePage == null || String(rawFinalSourcePage).trim() === '' ? null : Number(rawFinalSourcePage);
+    if (finalSourcePage !== null && (!Number.isInteger(finalSourcePage) || finalSourcePage < 1 || finalSourcePage > 10000)) throw new Error('Source page must be a whole number from 1 to 10000.');
     const field = state.fields[index], caseId = state.current.id;
     const choice = ['LEFT', 'RIGHT', 'CUSTOM'].includes(selectedSource) ? selectedSource : 'CUSTOM';
-    field.finalValue = finalValue; field.selectedSource = choice; field.unsaved = true;
+    field.finalValue = finalValue; field.finalSourcePage = finalSourcePage; field.selectedSource = choice; field.unsaved = true;
     if (caseId < 0) {
       delete $('#comparisonRows').dataset.editing; renderRows();
       paintSaveStatus('Unsaved changes');
       return;
     }
     paintSaveStatus('Saving…');
-    const pending = request(`/review-cases/${state.current.id}/fields/${encodeURIComponent(field.fieldKey)}`, { method: 'PUT', json: { selectedSource:choice,finalValue,feedback:null } });
+    const pending = request(`/review-cases/${state.current.id}/fields/${encodeURIComponent(field.fieldKey)}`, { method: 'PUT', json: { selectedSource:choice,finalValue,finalSourcePage,feedback:null } });
     pendingDecisionSaves.add(pending);
     try {
       const saved = await pending;
-      field.finalValue = saved.final_value; field.selectedSource = saved.selected_source; field.unsaved = false;
+      field.finalValue = saved.final_value; field.finalSourcePage = saved.final_source_page ?? null; field.selectedSource = saved.selected_source; field.unsaved = false;
       if (state.current.id !== caseId) return;
       state.history.unshift({ ...saved, reviewer: $('#reviewerName').textContent });
       delete $('#comparisonRows').dataset.editing; renderRows(); renderHistory();
@@ -112,7 +114,8 @@
       const input = $('#comparisonRows').querySelector('[data-final-input]');
       if (input) {
         const index = Number(input.closest('[data-index]').dataset.index);
-        await saveDecision(index, state.fields[index].selectedSource || 'CUSTOM', input.value);
+        const page = $('#comparisonRows').querySelector('[data-final-source-page]')?.value;
+        await saveDecision(index, state.fields[index].selectedSource || 'CUSTOM', input.value, page);
       }
       if (state.current.id < 0) {
         const cases = await window.AAIR.request('/review-cases');
@@ -121,7 +124,7 @@
           const seed = state.fields.find(field => field.unsaved && hasFinalValue(field)) || state.fields.find(hasFinalValue);
           if (!seed) throw new Error('Choose or enter a final result before saving this review.');
           const selectedSource = seed.selectedSource === 'AUTO' ? 'LEFT' : ['LEFT', 'RIGHT', 'CUSTOM'].includes(seed.selectedSource) ? seed.selectedSource : 'CUSTOM';
-          const saved = await request(`/review-cases/${state.current.id}/fields/${encodeURIComponent(seed.fieldKey)}`, { method: 'PUT', json: { selectedSource, finalValue: String(seed.finalValue).trim(), feedback: null } });
+          const saved = await request(`/review-cases/${state.current.id}/fields/${encodeURIComponent(seed.fieldKey)}`, { method: 'PUT', json: { selectedSource, finalValue: String(seed.finalValue).trim(), finalSourcePage: seed.finalSourcePage ?? null, feedback: null } });
           const caseId = Number(saved.review_case_id);
           if (!Number.isSafeInteger(caseId) || caseId <= 0) throw new Error('The server did not confirm the review assignment. Your changes are kept; try Save Review again.');
           assigned = { id: caseId };
@@ -129,28 +132,28 @@
         const detail = await request(`/review-cases/${assigned.id}`);
         if (!matchesPair(state.current, detail)) throw new Error('The review assignment changed. Your changes are kept; reload the review before saving.');
         const reversed = String(state.current.left_task_id) !== String(detail.left_task_id);
-        const drafts = state.fields.filter(field => field.unsaved).map(field => ({ key: field.fieldKey, value: field.finalValue, source: reversed ? ({ LEFT: 'RIGHT', RIGHT: 'LEFT' }[field.selectedSource] || field.selectedSource) : field.selectedSource }));
+        const drafts = state.fields.filter(field => field.unsaved).map(field => ({ key: field.fieldKey, value: field.finalValue, source: reversed ? ({ LEFT: 'RIGHT', RIGHT: 'LEFT' }[field.selectedSource] || field.selectedSource) : field.selectedSource, sourcePage: field.finalSourcePage ?? null }));
         if (drafts.some(draft => !(detail.fields || []).some(field => field.fieldKey === draft.key))) throw new Error('The review fields changed. Your drafts are kept; check the assignment before saving.');
         state.current = detail; state.fields = detail.fields || []; state.history = detail.history || [];
         state.cases = [detail, ...(cases || []).filter(item => Number(item.id) !== Number(detail.id) && !(Number(item.id) < 0 && matchesPair(item, detail)))];
         drafts.forEach(draft => {
           const field = state.fields.find(field => field.fieldKey === draft.key);
           const unsaved = String(field.finalValue ?? '').trim() !== draft.value || field.selectedSource !== draft.source;
-          Object.assign(field, { finalValue: draft.value, selectedSource: draft.source, unsaved });
+          Object.assign(field, { finalValue: draft.value, finalSourcePage: draft.sourcePage, selectedSource: draft.source, unsaved });
         });
         history.replaceState(null, '', `?caseId=${detail.id}`); renderCases(); renderRows();
         $('#reviewerAName').textContent = detail.left_assignee || `Task #${detail.left_task_id}`;
         $('#reviewerBName').textContent = detail.right_assignee || `Task #${detail.right_task_id}`;
         if (detail.status !== 'COMPLETED' && AAIR.createWorkTimer) state.timer = AAIR.createWorkTimer({ reviewCaseId: detail.id }, seconds => { $('#timeSpent').textContent = formatDuration(seconds); });
       }
-      const expected = state.fields.filter(hasFinalValue).map(field => ({ key: field.fieldKey, value: String(field.finalValue).trim(), source: field.selectedSource }));
+      const expected = state.fields.filter(hasFinalValue).map(field => ({ key: field.fieldKey, value: String(field.finalValue).trim(), source: field.selectedSource, sourcePage: field.finalSourcePage ?? null }));
       for (const draft of expected) {
         const index = state.fields.findIndex(field => field.fieldKey === draft.key);
-        if (state.fields[index].unsaved) await saveDecision(index, draft.source, draft.value);
+        if (state.fields[index].unsaved) await saveDecision(index, draft.source, draft.value, draft.sourcePage);
       }
       const verified = await request(`/review-cases/${state.current.id}`);
       for (const draft of expected) {
-        if (!(verified.fields || []).some(field => field.fieldKey === draft.key && String(field.finalValue ?? '').trim() === draft.value && field.selectedSource === draft.source)) {
+        if (!(verified.fields || []).some(field => field.fieldKey === draft.key && String(field.finalValue ?? '').trim() === draft.value && field.selectedSource === draft.source && (field.finalSourcePage ?? null) === draft.sourcePage)) {
           const field = state.fields.find(field => field.fieldKey === draft.key); if (field) field.unsaved = true;
           throw new Error('The saved result could not be verified. Your changes are kept; try Save Review again.');
         }
@@ -169,9 +172,9 @@
       return false;
     } finally { savingReview = false; const button = $('#saveReviewButton'); if (button) { button.disabled = state.current?.status === 'COMPLETED'; button.setAttribute('aria-busy', 'false'); } }
   }
-  function beginInlineEdit(index) { if (savingReview) return; $('#comparisonRows').dataset.editing = String(index); state.selected = index; renderRows(); }
+  function beginInlineEdit(index) { if (savingReview) return; $('#comparisonRows').dataset.editing = String(index); state.selected = index; renderRows(); const editor = $('.inline-final-editor'); if (editor && !editor.querySelector('[data-final-source-page]')) { const page = document.createElement('input'); page.type = 'number'; page.min = '1'; page.max = '10000'; page.step = '1'; page.placeholder = 'Source page'; page.setAttribute('aria-label', 'Source page for final value'); page.dataset.finalSourcePage = ''; page.value = state.fields[index]?.finalSourcePage ?? ''; editor.insertBefore(page, editor.querySelector('[data-inline-save]')); } }
   function cancelInlineEdit() { delete $('#comparisonRows').dataset.editing; renderRows(); }
-  async function commitInlineEdit(index) { const input = $('#comparisonRows').querySelector('[data-final-input]'), error = $('#comparisonRows').querySelector('[data-inline-error]'); try { await saveDecision(index, state.fields[index].selectedSource || 'CUSTOM', input?.value); } catch (failure) { if (error) error.textContent = failure.message; } }
+  async function commitInlineEdit(index) { const input = $('#comparisonRows').querySelector('[data-final-input]'), page = $('#comparisonRows').querySelector('[data-final-source-page]'), error = $('#comparisonRows').querySelector('[data-inline-error]'); try { await saveDecision(index, state.fields[index].selectedSource || 'CUSTOM', input?.value, page?.value); } catch (failure) { if (error) error.textContent = failure.message; } }
   async function quickPick(index, side) { if (savingReview) return; const field = state.fields[index], picked = value(field, side); if (picked == null || !String(picked).trim()) { await focusSource(index, side); return; } try { await saveDecision(index, side === 'A' ? 'LEFT' : 'RIGHT', picked); } catch (error) { $('#sourceNote').textContent = error.message; } await focusSource(index, side); }
   window.addEventListener('beforeunload', event => {
     if (!state.fields.some(field => field.unsaved) && !pendingDecisionSaves.size && !$('#comparisonRows').querySelector('[data-final-input]')) return;
@@ -310,7 +313,7 @@
         if (target.dataset.source) return quickPick(index, target.dataset.source);
       });
       $('#comparisonRows').addEventListener('keydown', event => {
-        const input = event.target.closest('[data-final-input]'); if (!input) return;
+        const input = event.target.closest('[data-final-input],[data-final-source-page]'); if (!input) return;
         const index = Number(event.target.closest('[data-index]').dataset.index);
         if (event.key === 'Enter') { event.preventDefault(); commitInlineEdit(index); }
         if (event.key === 'Escape') cancelInlineEdit();

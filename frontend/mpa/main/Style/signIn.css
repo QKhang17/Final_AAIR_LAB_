@@ -228,7 +228,7 @@
   color: #dc2626;
   font-size: 13px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 #loginError:empty {

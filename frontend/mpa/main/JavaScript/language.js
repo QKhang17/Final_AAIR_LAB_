@@ -143,11 +143,15 @@
   function refresh() {
     scheduled = false;
     if (destroyed) return;
-    mountButton();
-    translateTree(document.body);
-    if (language === 'vi') {
-      const title = translate(document.title);
-      if (title !== document.title) document.title = title;
+    try {
+      mountButton();
+      translateTree(document.body);
+      if (language === 'vi') {
+        const title = translate(document.title);
+        if (title !== document.title) document.title = title;
+      }
+    } finally {
+      document.documentElement.classList.remove('aair-language-pending');
     }
   }
 

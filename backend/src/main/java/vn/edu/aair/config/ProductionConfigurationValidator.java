@@ -34,6 +34,24 @@ public class ProductionConfigurationValidator {
     @Value("${app.auth.cookie-secure:false}")
     private boolean secureCookies;
 
+    @Value("${app.storage.provider:database}")
+    private String storageProvider;
+
+    @Value("${app.storage.s3.endpoint:}")
+    private String storageEndpoint;
+
+    @Value("${app.storage.s3.region:}")
+    private String storageRegion;
+
+    @Value("${app.storage.s3.bucket:}")
+    private String storageBucket;
+
+    @Value("${app.storage.s3.access-key:}")
+    private String storageAccessKey;
+
+    @Value("${app.storage.s3.secret-key:}")
+    private String storageSecretKey;
+
     @Value("${spring.mail.host:}")
     private String mailHost;
 
@@ -78,6 +96,18 @@ public class ProductionConfigurationValidator {
         }
         if (!secureCookies) {
             throw new IllegalStateException("Production authentication cookies must be Secure");
+        }
+
+        if (!"s3".equalsIgnoreCase(storageProvider)) {
+            throw new IllegalStateException("Production PDF storage must use a private S3-compatible object store");
+        }
+        require("app.storage.s3.endpoint", storageEndpoint);
+        require("app.storage.s3.region", storageRegion);
+        require("app.storage.s3.bucket", storageBucket);
+        require("app.storage.s3.access-key", storageAccessKey);
+        require("app.storage.s3.secret-key", storageSecretKey);
+        if (!storageEndpoint.startsWith("https://")) {
+            throw new IllegalStateException("Production object storage endpoint must use HTTPS");
         }
 
         require("spring.mail.host", mailHost);

@@ -43,6 +43,14 @@ app:
     from: ${MAIL_FROM:${spring.mail.username:}}
   storage:
     directory: ${UPLOAD_DIRECTORY:./uploads}
+    provider: ${DOCUMENT_STORAGE_PROVIDER:database}
+    s3:
+      endpoint: ${S3_ENDPOINT:}
+      region: ${S3_REGION:us-east-1}
+      bucket: ${S3_BUCKET:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      path-style-access: ${S3_PATH_STYLE_ACCESS:true}
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   jwt:

@@ -86,6 +86,13 @@
             <version>3.0.5</version>
         </dependency>
 
+        <!-- S3-compatible private object storage for uploaded report PDFs. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>2.47.6</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

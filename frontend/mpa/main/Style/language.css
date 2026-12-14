@@ -1,3 +1,4 @@
+.aair-language-pending body { visibility: hidden !important; }
 .aair-language { position: relative; z-index: 60; flex: none; font-family: inherit; }
 .aair-language-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 5px 10px; border: 1px solid #dce6e3; border-radius: 7px; background: #fff; color: #133341; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; white-space: nowrap; }
 .aair-language-trigger:hover, .aair-language-trigger:focus-visible { border-color: #176c65; background: #f3faf8; }

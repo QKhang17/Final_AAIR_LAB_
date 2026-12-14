@@ -26,7 +26,7 @@
 .resolved-cell{align-items:center;position:relative}
 .edit-final{display:grid;place-items:center;width:26px;height:26px;margin-left:auto;padding:0;border:1px solid #cbd7de;border-radius:5px;color:#61717f;background:#fff;cursor:pointer}
 .edit-final:hover{color:#0088b7;border-color:#0099cc;background:#f2fbfd}
-.inline-final-editor{display:grid;grid-template-columns:minmax(0,1fr) 26px 26px;gap:4px;width:100%;align-items:start}
+.inline-final-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,90px) 26px 26px;gap:4px;width:100%;align-items:start}
 .inline-final-editor input{min-width:0;width:100%;padding:6px 7px;border:1px solid #0099cc;border-radius:5px;color:#23313b;background:#fff;font:11px/1.35 Inter,Arial,sans-serif}
 .inline-final-editor button{display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid #cbd7de;border-radius:5px;color:#147f5e;background:#fff;cursor:pointer}
 .inline-final-editor button[data-inline-cancel]{color:#b84e48}

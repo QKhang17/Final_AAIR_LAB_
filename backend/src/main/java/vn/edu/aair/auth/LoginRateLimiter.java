@@ -1,65 +1,62 @@
 package vn.edu.aair.auth;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.LinkedHashMap;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /** Bounds login attempts per address and account, including concurrent attempts. */
 @Component
 public class LoginRateLimiter {
     private static final int MAX_ATTEMPTS_PER_ACCOUNT = 10;
     private static final int MAX_ATTEMPTS_PER_IP = 60;
-    private static final int MAX_ENTRIES = 10_000;
-    private static final Duration WINDOW = Duration.ofMinutes(15);
+    private final JdbcTemplate db;
 
-    private final Map<String, Window> failures = new LinkedHashMap<>(128, 0.75f, true);
+    public LoginRateLimiter(JdbcTemplate db) {
+        this.db = db;
+    }
 
-    public synchronized boolean tryAcquire(String clientIp, String username) {
-        String account = key(clientIp, username);
-        String address = key(clientIp, "");
-        if (atLimit(account, MAX_ATTEMPTS_PER_ACCOUNT) || atLimit(address, MAX_ATTEMPTS_PER_IP)) return false;
-        recordAttempt(account);
-        recordAttempt(address);
+    @Transactional
+    public boolean tryAcquire(String clientIp, String username) {
+        String account = key("account", "", username);
+        String address = key("address", clientIp, "");
+        db.update("DELETE FROM auth_login_attempt_windows WHERE window_started_at <= CURRENT_TIMESTAMP - INTERVAL '15 minutes'");
+        List<String> keys = List.of(account, address).stream().sorted().toList();
+        for (String windowKey : keys) {
+            db.update("INSERT INTO auth_login_attempt_windows(window_key) VALUES (?) ON CONFLICT (window_key) DO NOTHING", windowKey);
+        }
+        var rows = db.queryForList("""
+                SELECT window_key,attempt_count FROM auth_login_attempt_windows
+                WHERE window_key IN (?,?) ORDER BY window_key FOR UPDATE
+                """, keys.get(0), keys.get(1));
+        var attempts = new java.util.HashMap<String,Integer>();
+        rows.forEach(row -> attempts.put(String.valueOf(row.get("window_key")), ((Number) row.get("attempt_count")).intValue()));
+        if (attempts.getOrDefault(account, 0) >= MAX_ATTEMPTS_PER_ACCOUNT
+                || attempts.getOrDefault(address, 0) >= MAX_ATTEMPTS_PER_IP) return false;
+        db.update("UPDATE auth_login_attempt_windows SET attempt_count=attempt_count+1 WHERE window_key IN (?,?)", account, address);
         return true;
     }
 
-    private boolean atLimit(String key, int limit) {
-        Window window = failures.get(key);
-        if (window == null) return false;
-        if (expired(window)) {
-            failures.remove(key);
-            return false;
-        }
-        return window.count() >= limit;
+    @Transactional
+    public void reset(String username) {
+        db.update("DELETE FROM auth_login_attempt_windows WHERE window_key=?", key("account", "", username));
     }
 
-    private void recordAttempt(String key) {
-        Instant now = Instant.now();
-        Window current = failures.get(key);
-        Window next = current == null || expired(current)
-                ? new Window(now, 1)
-                : new Window(current.startedAt(), current.count() + 1);
-        failures.put(key, next);
-        while (failures.size() > MAX_ENTRIES) failures.remove(failures.keySet().iterator().next());
-    }
-
-    public synchronized void reset(String clientIp, String username) {
-        failures.remove(key(clientIp, username));
-    }
-
-    private boolean expired(Window window) {
-        return window.startedAt().plus(WINDOW).isBefore(Instant.now());
-    }
-
-    private String key(String clientIp, String username) {
+    private String key(String scope, String clientIp, String username) {
         String ip = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp.trim();
         String user = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
-        return ip + "\u0000" + user;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest((scope + "\u0000" + ip + "\u0000" + user).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable", error);
+        }
     }
-
-    private record Window(Instant startedAt, int count) {}
 }

@@ -608,6 +608,35 @@ body.task-workspace-resizing iframe#pdfViewer {
 .manual-task-page .annotation-definition-chips span { padding:3px 7px; border:1px solid #c6e4eb; border-radius:999px; color:#075985; background:#effbfe; font-size:11px; line-height:1.2; }
 .manual-task-page .annotation-field-card--legacy.is-expanded .annotation-definition-input { max-height:420px!important; }
 
+.aair-workspace .annotation-editor-dialog { width:min(960px,calc(100vw - 40px)); max-width:none; max-height:calc(100dvh - 40px); padding:0; overflow:hidden; border:1px solid #cbd7e0; border-radius:16px; color:#172b3a; background:#fff; box-shadow:0 24px 80px rgba(13,36,52,.28); }
+.aair-workspace .annotation-editor-dialog::backdrop { background:rgba(13,31,44,.58); backdrop-filter:blur(2px); }
+.annotation-editor-dialog__surface { display:grid; grid-template-rows:auto 1fr auto; min-height:min(76vh,760px); max-height:calc(100dvh - 40px); }
+.annotation-editor-dialog__header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px; border-bottom:1px solid #e2e8ed; }
+.annotation-editor-dialog__header h2 { margin:0; color:#172b3a; font-size:20px; font-weight:700; }
+.annotation-editor-dialog__close { display:grid; width:40px; height:40px; place-items:center; border:0; border-radius:9px; color:#52636f; background:transparent; cursor:pointer; }
+.annotation-editor-dialog__close:hover { background:#eef4f6; }
+.annotation-editor-dialog__body { display:flex; min-height:0; flex-direction:column; gap:20px; padding:24px; overflow:auto; }
+.annotation-editor-dialog__field { display:flex; flex-direction:column; gap:8px; color:#344854; font-size:14px; font-weight:700; }
+.annotation-editor-dialog__field input,.annotation-editor-dialog__field textarea { width:100%; border:1px solid #c7d5de; border-radius:9px; padding:12px 14px; color:#172b3a; background:#fbfdfe; font:500 16px/1.5 Inter,Arial,sans-serif; outline:none; }
+.annotation-editor-dialog__field input:focus,.annotation-editor-dialog__field textarea:focus { border-color:#078bb8; background:#fff; box-shadow:0 0 0 3px rgba(7,139,184,.14); }
+.annotation-editor-dialog__field input[readonly] { color:#52636f; background:#f1f5f7; cursor:not-allowed; }
+.annotation-editor-dialog__field--definition { flex:1; }
+.annotation-editor-dialog__field textarea { min-height:clamp(260px,48vh,560px); resize:vertical; }
+.annotation-editor-dialog__error { margin:0; color:#b42318; font-size:13px; }
+.annotation-editor-dialog__footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid #e2e8ed; background:#f9fbfc; }
+.annotation-editor-dialog__button { min-width:104px; padding:10px 16px; border:1px solid #c7d5de; border-radius:8px; color:#344854; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+.annotation-editor-dialog__button--save { border-color:#087e78; color:#fff; background:#087e78; }
+.annotation-editor-dialog__button:disabled { opacity:.6; cursor:wait; }
+.aair-workspace .annotation-definition-input[readonly]:not(:disabled) { cursor:pointer; }
+.aair-workspace .annotation-field-card--legacy .annotation-field-name { cursor:pointer; }
+@media (max-width:640px) {
+    .aair-workspace .annotation-editor-dialog { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); }
+    .annotation-editor-dialog__surface { min-height:calc(100dvh - 20px); max-height:calc(100dvh - 20px); }
+    .annotation-editor-dialog__header,.annotation-editor-dialog__body { padding:16px; }
+    .annotation-editor-dialog__footer { padding:12px 16px; }
+    .annotation-editor-dialog__field textarea { min-height:40vh; }
+}
+
 /* Final manual workspace overrides: placed after the legacy compatibility
    rules above so the current layout cannot be overwritten. */
 .manual-task-page .workspace-pdf-pane { display:flex!important; flex-direction:column; min-height:0!important; padding-top:8px!important; background:#eef4f7!important; }
@@ -636,3 +665,6 @@ body.task-workspace-resizing iframe#pdfViewer {
 .manual-task-page .document-status-legend { color:#344054!important; font-size:12px!important; }
 .manual-task-page .document-status-legend__item i { width:10px!important; height:10px!important; box-shadow:0 0 0 1px currentColor; }
 
+.annotation-source-mark { order: 4; margin-left: 8px; padding: 3px 7px; border: 1px solid #8db9b2; border-radius: 6px; color: #11645a; background: #f1faf7; font-size: 11px; font-weight: 600; cursor: pointer; }
+.annotation-source-mark:hover { background: #dff2eb; }
+.annotation-source-mark[hidden] { display: none !important; }

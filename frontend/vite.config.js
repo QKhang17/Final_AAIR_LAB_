@@ -9,6 +9,13 @@ const root = resolve(frontend, 'mpa')
 const home = '/main/HTML/Home/home.html'
 const viteLogger = createLogger()
 const defaultWarn = viteLogger.warn
+const ocrAssets = new Map([
+  ['tesseract.min.js', resolve(frontend, 'node_modules/tesseract.js/dist/tesseract.min.js')],
+  ['worker.min.js', resolve(frontend, 'node_modules/tesseract.js/dist/worker.min.js')],
+  ...['eng', 'vie'].map(lang => [`lang/${lang}.traineddata.gz`, resolve(frontend, `node_modules/@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`)]),
+  ...['tesseract-core', 'tesseract-core-lstm', 'tesseract-core-simd', 'tesseract-core-simd-lstm', 'tesseract-core-relaxedsimd', 'tesseract-core-relaxedsimd-lstm'].flatMap(name =>
+    ['wasm.js', 'wasm'].map(extension => [`core/${name}.${extension}`, resolve(frontend, `node_modules/tesseract.js-core/${name}.${extension}`)])),
+])
 
 // The app intentionally ships legacy classic scripts unchanged under
 // dist/main/JavaScript. Vite cannot bundle those scripts, but closeBundle()
@@ -40,7 +47,7 @@ function securityPolicy(apiBase) {
   const apiOrigin = new URL(apiBase, 'http://localhost:5173').origin
   const inlineConfig = `window.AAIR_API_BASE_URL=${JSON.stringify(apiBase).replace(/</g, '\\u003c')};`
   const hashes = [...sourceInlineHashes(), cspHash(inlineConfig)]
-  const scriptSources = ["'self'", "'unsafe-hashes'", ...hashes, 'https://cdn.tailwindcss.com']
+  const scriptSources = ["'self'", "'wasm-unsafe-eval'", "'unsafe-hashes'", ...hashes, 'https://cdn.tailwindcss.com']
   const connectSources = ["'self'", ...(apiBase.startsWith('http://') || apiBase.startsWith('https://') ? [apiOrigin] : [])]
   return [
     "default-src 'self'",
@@ -65,6 +72,8 @@ export default defineConfig(({ mode }) => {
   const contentSecurityPolicy = securityPolicy(apiBase)
   const securityHeaders = {
     'Content-Security-Policy': contentSecurityPolicy,
+    'Content-Security-Policy-Report-Only': contentSecurityPolicy,
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -93,6 +102,12 @@ export default defineConfig(({ mode }) => {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)
+          const asset = ocrAssets.get(decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/resource\/ocr\//, ''))
+          if ((req.url || '').startsWith('/resource/ocr/') && asset) {
+            res.setHeader('Content-Type', asset.endsWith('.js') ? 'text/javascript' : asset.endsWith('.wasm') ? 'application/wasm' : 'application/gzip')
+            res.end(readFileSync(asset))
+            return
+          }
           if (req.url === '/' || req.url === '/index.html') {
             res.writeHead(302, { Location: home }); res.end(); return
           }
@@ -109,9 +124,14 @@ export default defineConfig(({ mode }) => {
             filter: (source) => directory !== 'resource/icon' || !source.toLowerCase().endsWith('.pdf'),
           })
         }
+        for (const [name, source] of ocrAssets) {
+          const destination = resolve(output, 'resource/ocr', name)
+          mkdirSync(dirname(destination), { recursive: true })
+          cpSync(source, destination)
+        }
         mkdirSync(output, { recursive: true })
         writeFileSync(resolve(output, 'index.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${home}"><a href="${home}">AAIR</a>`)
-        writeFileSync(resolve(output, '_headers'), `/*\n  Content-Security-Policy: ${contentSecurityPolicy}\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`)
+        writeFileSync(resolve(output, '_headers'), `/*\n  Content-Security-Policy: ${contentSecurityPolicy}\n  Content-Security-Policy-Report-Only: ${contentSecurityPolicy}\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n`)
       },
     }],
   }

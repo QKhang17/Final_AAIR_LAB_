@@ -243,7 +243,7 @@
   font-weight: 400 !important;
   line-height: 1.45;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 /* --------------------------------------------------------------------------

@@ -1,36 +1,44 @@
 package vn.edu.aair.auth;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
 
 /**
  * Revokes JWT IDs until their natural expiry. Use a shared store for multi-node deployments.
  */
 @Component
 public class JwtRevocationService {
-    private final Map<String, Instant> revoked = new HashMap<>();
+    private final JdbcTemplate db;
 
-    public synchronized void revoke(String tokenId, Instant expiresAt) {
+    public JwtRevocationService(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    @Transactional
+    public void revoke(String tokenId, Instant expiresAt) {
         if (tokenId == null || tokenId.isBlank() || expiresAt == null || !expiresAt.isAfter(Instant.now())) return;
-        purgeExpired();
-        revoked.put(tokenId, expiresAt);
+        db.update("DELETE FROM jwt_revocations WHERE expires_at<=CURRENT_TIMESTAMP");
+        db.update("""
+                INSERT INTO jwt_revocations(token_fingerprint,expires_at) VALUES (?,?)
+                ON CONFLICT (token_fingerprint) DO UPDATE SET expires_at=EXCLUDED.expires_at
+                """, tokenId, expiresAt);
     }
 
-    public synchronized boolean isRevoked(String tokenId) {
+    @Transactional(readOnly = true)
+    public boolean isRevoked(String tokenId) {
         if (tokenId == null || tokenId.isBlank()) return false;
-        purgeExpired();
-        return revoked.containsKey(tokenId);
+        return Boolean.TRUE.equals(db.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM jwt_revocations WHERE token_fingerprint=? AND expires_at>CURRENT_TIMESTAMP)",
+                Boolean.class, tokenId));
     }
 
-    private void purgeExpired() {
-        Instant now = Instant.now();
-        Iterator<Map.Entry<String, Instant>> iterator = revoked.entrySet().iterator();
-        while (iterator.hasNext()) {
-            if (!iterator.next().getValue().isAfter(now)) iterator.remove();
-        }
+    @Scheduled(fixedDelayString = "${app.auth.revocation-cleanup-delay-ms:3600000}")
+    @Transactional
+    public void purgeExpired() {
+        db.update("DELETE FROM jwt_revocations WHERE expires_at<=CURRENT_TIMESTAMP");
     }
 }

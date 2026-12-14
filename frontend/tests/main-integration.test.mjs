@@ -61,10 +61,16 @@ const fixtures = {
   '/audit-logs': [{id: 61, username: 'api_user', action: 'CREATE', resource_type: 'USER', resource_id: 4}],
   '/statistics': {statuses: [{status:'PENDING',total:1}], labels: [{label_name:'Revenue',total:1,average_confidence:0.8}], assignees:[{username:'manual_labeler01',total:1,approved:0}]},
 }
-async function setup(role, page, overrides = {}, search = '') {
+async function setup(role, page, overrides = {}, search = '', locale = null) {
   const path = `/main/HTML/${roleDirs[role]}/${page}`
   const dom = new JSDOM(readFileSync(resolve(root, path.slice(1)), 'utf8'), { url: `http://localhost:5173${path}${search}`, runScripts: 'outside-only' })
   const w = dom.window, calls = [], pdfLoads = [], pdfApps = new WeakMap(), state = structuredClone(fixtures)
+  if (locale) {
+    w.localStorage.setItem('aair:language',locale)
+    w.eval(readFileSync(resolve(root,'main/JavaScript/languageVi.js'),'utf8'))
+    w.eval(readFileSync(resolve(root,'main/JavaScript/language.js'),'utf8'))
+    w.document.dispatchEvent(new w.Event('DOMContentLoaded'))
+  }
   for (const [k, v] of Object.entries(overrides)) {
     if (typeof v !== 'function') state[k] = structuredClone(v)
   }
@@ -81,7 +87,7 @@ async function setup(role, page, overrides = {}, search = '') {
     load:async(host,blob,options)=>{
       pdfLoads.push({host:host.id,blob,options})
       const document=pdfDocument(),viewer={currentPageNumber:options.page,currentScaleValue:options.scale,pagesRotation:0}
-      pdfApps.set(host,{pdfDocument:document,pdfViewer:viewer,goToPage:page=>viewer.currentPageNumber=page,fitWidth:()=>viewer.currentScaleValue='page-width',fitPage:()=>viewer.currentScaleValue='page-fit',rotate:()=>viewer.pagesRotation=(viewer.pagesRotation+90)%360,openFind(){}})
+      pdfApps.set(host,{pdfDocument:document,pdfViewer:viewer,goToPage:page=>viewer.currentPageNumber=page,highlightSource:async source=>{viewer.currentPageNumber=source.page;viewer.lastSource=source;return true},selectSourceArea:async(page,onSelect)=>{viewer.currentPageNumber=page;onSelect({x:.2,y:.3,w:.15,h:.04,unit:'normalized',origin:'top-left'});return true},fitWidth:()=>viewer.currentScaleValue='page-width',fitPage:()=>viewer.currentScaleValue='page-fit',rotate:()=>viewer.pagesRotation=(viewer.pagesRotation+90)%360,openFind(){}})
       return document
     },
   }
@@ -121,7 +127,7 @@ async function setup(role, page, overrides = {}, search = '') {
   const errors = () => [...w.document.querySelectorAll('#apiNotice')].filter(e=>e.style.color==='rgb(185, 28, 28)').map(e=>e.textContent)
   assert.deepEqual(errors(),[],`${path}: initialization failed`)
   const button = name => [...w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,' ').trim()===name)
-  return { dom, w, calls, pdfLoads, settle, errors, button }
+  return { dom, w, calls, pdfLoads, pdfApps, settle, errors, button }
 }
 for (const [role,directory] of Object.entries(roleDirs)) {
   for (const page of readdirSync(resolve(root,'main/HTML',directory)).filter(p=>p.endsWith('.html') && p !== 'navbar.html')) {
@@ -165,6 +171,21 @@ test('manual label edits save before submit and preserve confidence',async()=>{
     assert.ok(!definition.isConnected || definition.disabled)
   } finally {c.dom.window.close()}
 })
+test('manual label source page highlights saved coordinates and persists a newly marked PDF area',async()=>{
+  const sourceBbox={x:.1,y:.2,w:.2,h:.05,unit:'normalized',origin:'top-left'}
+  const locatedTask={...task,labels:[{...task.labels[0],source_bbox:sourceBbox}]}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[locatedTask],'/tasks/31':locatedTask})
+  try {
+    const host=c.w.document.querySelector('#pdfViewer'), viewer=c.pdfApps.get(host)
+    c.w.document.querySelector('.annotation-page-chip').click()
+    assert.equal(viewer.pdfViewer.currentPageNumber,5)
+    assert.deepEqual(JSON.parse(JSON.stringify(viewer.pdfViewer.lastSource.bbox)),sourceBbox)
+    c.w.document.querySelector('.annotation-source-mark').click()
+    c.button('Submit Task').click();await c.settle()
+    const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT')
+    assert.deepEqual(JSON.parse(JSON.stringify(saved.json.labels[0].sourceBbox)),{x:.2,y:.3,w:.15,h:.04,unit:'normalized',origin:'top-left'})
+  } finally {c.dom.window.close()}
+})
 test('submitted tasks expose a read-only submit state', async()=>{
   const terminalTask={...task,status:'SUBMITTED'}
   const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[terminalTask],'/tasks/31':terminalTask})
@@ -174,6 +195,7 @@ test('submitted tasks expose a read-only submit state', async()=>{
     assert.equal(submit.disabled,true)
     assert.equal(submit.getAttribute('aria-disabled'),'true')
     assert.match(submit.title,/read-only/i)
+    assert.equal(c.w.document.querySelector('.annotation-source-mark')?.hidden,true)
   } finally {c.dom.window.close()}
 })
 test('term editor sends API field names and keeps content as text',async()=>{
@@ -191,6 +213,56 @@ test('term editor sends API field names and keeps content as text',async()=>{
     assert.equal(call.path,'/terms');assert.equal(call.json.term,'Test term');assert.equal(call.json.status,'INACTIVE')
   } finally {c.dom.window.close()}
 })
+test('manager documents translate loaded rows and keep search working in Vietnamese',async()=>{
+  const c=await setup('MANAGER','DocumentManagement.html',{},'','vi')
+  try {
+    assert.equal(c.w.document.title,'Quản lý tài liệu')
+    assert.equal(c.w.document.querySelector('.document-search').placeholder,'Tìm tài liệu…')
+    assert.equal(c.w.document.querySelector('.document-page-heading h2').textContent,'Tài liệu')
+    assert.equal(c.w.document.querySelector('[data-document-count]').textContent,'Đã tải lên 1 tệp')
+    assert.deepEqual([...c.w.document.querySelectorAll('.document-table thead th')].map(th=>th.firstChild.textContent.trim()).slice(1,4),['Tên tệp','Ngày tải lên','Thao tác'])
+    assert.equal(c.w.document.querySelector('.document-table tbody td:nth-child(3)').textContent,'Không có ngày tải lên')
+    assert.deepEqual([...c.w.document.querySelectorAll('.document-table tbody button')].map(button=>button.getAttribute('aria-label')),['Xem','Sửa','Xóa'])
+    const search=c.w.document.querySelector('.document-search')
+    search.value='không có tài liệu này';search.dispatchEvent(new c.w.Event('input',{bubbles:true}));await c.settle()
+    assert.match(c.w.document.querySelector('.document-table tbody').textContent,/Không có dữ liệu/)
+  } finally {c.w.AAIRLanguage?.destroy();c.dom.window.close()}
+})
+
+test('manager session list remains usable when assignment options fail to load',async()=>{
+  const c=await setup('MANAGER','Session.html',{'/assignees':()=>{throw new Error('Availability failed')}})
+  try {
+    assert.equal(c.w.document.querySelector('.workspace-api-error'),null)
+    assert.ok(c.w.document.querySelector('.session-setup-warning'))
+    assert.equal(c.w.document.querySelector('#sessionTable tbody')?.textContent.includes('API Session'),true)
+    assert.equal(c.w.document.querySelector('.session-create-button')?.disabled,true)
+    assert.equal(c.w.document.querySelector('#apiNotice'),null)
+  } finally {c.dom.window.close()}
+})
+
+test('manager session load failure shows one retry state without a duplicate toast',async()=>{
+  const c=await setup('MANAGER','Session.html',{'/sessions':()=>{throw new Error('Session request failed')}})
+  try {
+    assert.equal(c.w.document.querySelectorAll('.workspace-api-error [role="alert"]').length,1)
+    assert.equal(c.w.document.querySelector('.workspace-api-error button')?.textContent,'Retry')
+    assert.equal(c.w.document.querySelector('#apiNotice'),null)
+  } finally {c.dom.window.close()}
+})
+
+test('manager session load error distinguishes permission, server, and connection failures',async()=>{
+  for(const [error, expected] of [
+    [Object.assign(new Error('Forbidden'),{status:403}), 'You do not have permission to view sessions. Contact an administrator.'],
+    [Object.assign(new Error('Internal details'),{status:500}), 'The server could not load sessions. Please try again later.'],
+    [new Error('Cannot connect to API server. Please check backend and network connection.'), 'Cannot connect to API server. Please check backend and network connection.'],
+  ]){
+    const c=await setup('MANAGER','Session.html',{'/sessions':()=>{throw error}})
+    try {
+      assert.equal(c.w.document.querySelector('.workspace-api-error [role="alert"]')?.textContent,expected)
+      assert.equal(c.w.document.querySelector('#apiNotice'),null)
+    } finally {c.dom.window.close()}
+  }
+})
+
 test('manager session form creates manual session via single atomic POST /sessions',async()=>{
   const c=await setup('MANAGER','Session.html')
   try {
@@ -201,9 +273,9 @@ test('manager session form creates manual session via single atomic POST /sessio
     // Verify role filtering
     const m1Values=[...m1Select.options].map(o=>o.value).filter(Boolean)
     const revValues=[...revSelect.options].map(o=>o.value).filter(Boolean)
-    assert.deepEqual(m1Values,['4','6'],'Manual Labeler must only include MANUAL_LABELER')
+    assert.deepEqual(m1Values,['4','6','3'],'Manual Labeler can include available AI Labelers for a later session')
     assert.deepEqual(revValues,['5'],'Reviewer must only include REVIEWER')
-    assert.ok(!m1Values.includes('3'),'AI_LABELER must not appear in manual labelers')
+    assert.ok(m1Values.includes('3'),'Available AI_LABELER can switch to a manual session')
     assert.ok(!revValues.includes('3'),'AI_LABELER must not appear in reviewers')
 
     c.w.document.querySelector('input[placeholder^="e.g."]').value='New Session'
@@ -1067,7 +1139,7 @@ test('manager uploads multiple PDF files in one selection and refreshes the data
   } finally {c.dom.window.close()}
 })
 test('AI labeler session list uses task API and filters by session',async()=>{
-  const c=await setup('AI_LABELER','ViewAll.html')
+  const c=await setup('AI_LABELER','ViewAll.html',{'/tasks':[task,{...task,id:32,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}]})
   try {
     assert.ok(c.calls.some(x=>x.path==='/tasks'&&!x.method))
     const sessionFilter=c.w.document.querySelector('header select')
@@ -1412,22 +1484,22 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     // CASE 1: username=manual_labeler, is_active=true, status=AVAILABLE => manual_labeler — AVAILABLE
     const opt1 = [...m1Select.options].find(o => o.value === '1')
     assert.ok(opt1, 'Option for manual_labeler must exist')
-    assert.equal(opt1.textContent, 'manual_labeler — AVAILABLE')
+    assert.equal(opt1.textContent, 'manual_labeler (Manual Labeler) — AVAILABLE')
 
     // CASE 2: username=manual_labeler04, is_active=true, status=BUSY => manual_labeler04 — BUSY
     const opt4 = [...m1Select.options].find(o => o.value === '4')
     assert.ok(opt4, 'Option for manual_labeler04 must exist')
-    assert.equal(opt4.textContent, 'manual_labeler04 — BUSY')
+    assert.equal(opt4.textContent, 'manual_labeler04 (Manual Labeler) — BUSY')
 
     // CASE 3: username=manual_labeler05, is_active=false, status=AVAILABLE => manual_labeler05 — INACTIVE
     const opt5 = [...m1Select.options].find(o => o.value === '5')
     assert.ok(opt5, 'Option for manual_labeler05 must exist')
-    assert.equal(opt5.textContent, 'manual_labeler05 — INACTIVE')
+    assert.equal(opt5.textContent, 'manual_labeler05 (Manual Labeler) — INACTIVE')
 
     // CASE 4: username=manual_labeler06, is_active=false, status=BUSY => manual_labeler06 — INACTIVE
     const opt6 = [...m1Select.options].find(o => o.value === '6')
     assert.ok(opt6, 'Option for manual_labeler06 must exist')
-    assert.equal(opt6.textContent, 'manual_labeler06 — INACTIVE')
+    assert.equal(opt6.textContent, 'manual_labeler06 (Manual Labeler) — INACTIVE')
 
     // CASE 5: option.value still equals String(user.id)
     assert.equal(opt1.value, '1')
@@ -1438,20 +1510,20 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     // Fallback: null/undefined status with is_active=true => UNKNOWN
     const optUnknown = [...m1Select.options].find(o => o.value === '11')
     assert.ok(optUnknown)
-    assert.equal(optUnknown.textContent, 'manual_labeler_unknown — UNKNOWN')
+    assert.equal(optUnknown.textContent, 'manual_labeler_unknown (Manual Labeler) — UNKNOWN')
 
     // Manual Labeler 2 has same formatted labels
-    assert.equal([...m2Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler — AVAILABLE')
-    assert.equal([...m2Select.options].find(o => o.value === '5')?.textContent, 'manual_labeler05 — INACTIVE')
+    assert.equal([...m2Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler (Manual Labeler) — AVAILABLE')
+    assert.equal([...m2Select.options].find(o => o.value === '5')?.textContent, 'manual_labeler05 (Manual Labeler) — INACTIVE')
 
     // Reviewer dropdown (manual mode)
-    assert.equal([...revSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 — AVAILABLE')
-    assert.equal([...revSelect.options].find(o => o.value === '8')?.textContent, 'reviewer02 — INACTIVE')
+    assert.equal([...revSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 (Reviewer) — AVAILABLE')
+    assert.equal([...revSelect.options].find(o => o.value === '8')?.textContent, 'reviewer02 (Reviewer) — INACTIVE')
 
     // AI Mode dropdowns: the session has an AI Labeler and Result Analyst only.
-    assert.equal([...aiLabelerSelect.options].find(o => o.value === '9')?.textContent, 'ai_labeler01 — BUSY')
-    assert.equal([...aiLabelerSelect.options].find(o => o.value === '10')?.textContent, 'ai_labeler02 — INACTIVE')
-    assert.equal([...aiAnalystSelect.options].find(o => o.value === '12')?.textContent, 'analyst01 — AVAILABLE')
+    assert.equal([...aiLabelerSelect.options].find(o => o.value === '9')?.textContent, 'ai_labeler01 (AI Labeler) — BUSY')
+    assert.equal([...aiLabelerSelect.options].find(o => o.value === '10')?.textContent, 'ai_labeler02 (AI Labeler) — INACTIVE')
+    assert.equal([...aiAnalystSelect.options].find(o => o.value === '12')?.textContent, 'analyst01 (Result Analyst) — AVAILABLE')
     assert.equal(c.w.document.querySelector('#aiReviewer'), null)
 
     // Form submission still submits numeric id
@@ -1468,7 +1540,7 @@ test('create session dropdowns display user status correctly (CASES 1-5)', async
     // Verify option disabled text preserves format with (Selected)
     const m2Opt1 = [...m2Select.options].find(o => o.value === '1')
     assert.ok(m2Opt1.disabled)
-    assert.equal(m2Opt1.textContent, 'manual_labeler — AVAILABLE (Selected)')
+    assert.equal(m2Opt1.textContent, 'manual_labeler (Manual Labeler) — AVAILABLE (Selected)')
 
     c.button('Create Session').click(); await c.settle()
     assert.deepEqual(c.errors(), [])
@@ -1489,7 +1561,7 @@ test('renderAssignmentDropdowns updates dropdowns dynamically with new user stat
   const c = await setup('MANAGER', 'Session.html', { '/assignees': initialAssignees })
   try {
     const m1Select = c.w.document.querySelector('#manualLabeler1')
-    assert.equal([...m1Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler — AVAILABLE')
+    assert.equal([...m1Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler (Manual Labeler) — AVAILABLE')
 
     // Simulate user becoming BUSY after assignment
     const updatedAssignees = [
@@ -1498,9 +1570,9 @@ test('renderAssignmentDropdowns updates dropdowns dynamically with new user stat
     ]
     c.w.renderAssignmentDropdowns(updatedAssignees)
 
-    assert.equal([...m1Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler — BUSY')
+    assert.equal([...m1Select.options].find(o => o.value === '1')?.textContent, 'manual_labeler (Manual Labeler) — BUSY')
     const revSelect = c.w.document.querySelector('#manualReviewer')
-    assert.equal([...revSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 — BUSY')
+    assert.equal([...revSelect.options].find(o => o.value === '7')?.textContent, 'reviewer01 (Reviewer) — BUSY')
   } finally {
     c.dom.window.close()
   }

@@ -633,26 +633,39 @@ class WorkspaceServiceSessionTest {
     }
 
     @Test
-    @DisplayName("TEST 10: MANUAL, manualLabelerIds = [aiUser1, manualUser2], reviewerId = reviewer1 => REJECT (wrong role AI_LABELER)")
-    void test10_manualWithWrongRoleReject() {
+    @DisplayName("TEST 10: available AI labeler can join a later manual session and switch role")
+    void test10_previousAiLabelerCanBecomeManual() {
         Session req = new Session("Manual S10", "Desc", "MANUAL", LocalDateTime.now().plusDays(2),
                 List.of(1L), List.of(30L, 32L), null, 40L, "NONE");
+        when(db.queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("id", 310L, "status", "DRAFT")));
 
-        AuthException ex = assertThrows(AuthException.class, () -> service.createSession(req));
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        assertTrue(ex.getMessage().contains("must have role USER or MANUAL_LABELER."));
-        verify(db, never()).queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class));
+        service.createSession(req);
+        verify(db).update(contains("SET role='MANUAL_LABELER'"), eq(30L));
     }
 
     @Test
-    @DisplayName("TEST 11: AI, aiLabelerId = manualUser1, analystId = analyst1 => REJECT (wrong role MANUAL_LABELER)")
-    void test11_aiWithWrongRoleReject() {
+    @DisplayName("TEST 11: available manual labeler can join a later AI session and switch role")
+    void test11_previousManualLabelerCanBecomeAi() {
         Session req = new Session("AI S11", "Desc", "AI", LocalDateTime.now().plusDays(2),
                 List.of(1L), null, 31L, null, 50L, "AI_ASSISTED");
+        when(db.queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("id", 311L, "status", "DRAFT")));
 
-        AuthException ex = assertThrows(AuthException.class, () -> service.createSession(req));
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        assertTrue(ex.getMessage().contains("must have role USER or AI_LABELER."));
+        service.createSession(req);
+        verify(db).update(contains("SET role='AI_LABELER'"), eq(31L));
+    }
+
+    @Test
+    void previousManualLabelerCannotSwitchWhileSessionIsOpen() {
+        Session req = new Session("AI later", "Desc", "AI", LocalDateTime.now().plusDays(2),
+                List.of(1L), null, 31L, null, 50L, "AI_ASSISTED");
+        when(db.queryForObject(contains("FROM session_members m"), eq(Long.class), eq(31L)))
+                .thenReturn(1L);
+
+        var exception = assertThrows(AuthException.class, () -> service.createSession(req));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         verify(db, never()).queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class));
     }
 
@@ -797,15 +810,15 @@ class WorkspaceServiceSessionTest {
     }
 
     @Test
-    @DisplayName("TEST 24: User available nhưng sai role => REJECT (role check precedes availability)")
-    void test24_availableUserWrongRoleReject() {
-        // user 30L is available (AI_LABELER) but passed in manualLabelerIds
+    @DisplayName("TEST 24: previous AI labeler still BUSY cannot switch to manual")
+    void test24_busyPreviousAiLabelerReject() {
+        unavailableUserIds.add(30L);
         Session req = new Session("Manual S24", "Desc", "MANUAL", LocalDateTime.now().plusDays(2),
                 List.of(1L), List.of(30L, 32L), null, 40L, "NONE");
 
         AuthException ex = assertThrows(AuthException.class, () -> service.createSession(req));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        assertTrue(ex.getMessage().contains("must have role USER or MANUAL_LABELER."));
+        assertTrue(ex.getMessage().contains("labeler01 is not available"));
         verify(db, never()).queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class));
     }
 

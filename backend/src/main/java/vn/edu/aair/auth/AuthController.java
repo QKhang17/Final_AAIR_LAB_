@@ -54,7 +54,7 @@ public class AuthController {
                     "Too many login attempts. Please try again later.");
         }
         var session = authService.login(request);
-        loginRateLimiter.reset(address, request.username());
+        loginRateLimiter.reset(request.username());
         ResponseCookie cookie = ResponseCookie.from(ACCESS_COOKIE, session.accessToken())
                 .httpOnly(true)
                 .secure(cookieSecure)

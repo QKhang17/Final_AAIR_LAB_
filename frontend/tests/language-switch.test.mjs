@@ -8,6 +8,7 @@ const root = resolve(import.meta.dirname, '../mpa')
 const read = path => readFileSync(resolve(root, path), 'utf8')
 const catalog = read('main/JavaScript/languageVi.js')
 const language = read('main/JavaScript/language.js')
+const preload = read('main/JavaScript/languagePreload.js')
 const shell = read('main/JavaScript/workspaceShell.js')
 const settle = () => new Promise(resolve => setTimeout(resolve, 10))
 
@@ -93,4 +94,25 @@ test('English remains the default without a stored preference', () => {
     assert.equal(window.document.documentElement.lang, 'en')
     assert.equal(window.document.querySelector('#loginTitle').textContent, 'Welcome back')
   } finally { window.AAIRLanguage?.destroy(); dom.window.close() }
+})
+
+test('Manager documents waits for Vietnamese translation before becoming visible', () => {
+  const { dom, window } = page('main/HTML/Manager/DocumentManagement.html', 'vi')
+  try {
+    window.eval(preload)
+    assert.equal(window.document.documentElement.lang, 'vi')
+    assert.ok(window.document.documentElement.classList.contains('aair-language-pending'))
+    window.eval(language)
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'))
+    assert.ok(!window.document.documentElement.classList.contains('aair-language-pending'))
+    assert.equal(window.document.title, 'Quản lý tài liệu')
+  } finally { window.AAIRLanguage?.destroy(); dom.window.close() }
+})
+
+test('Manager documents is never held when English is selected', () => {
+  const { dom, window } = page('main/HTML/Manager/DocumentManagement.html', 'en')
+  try {
+    window.eval(preload)
+    assert.ok(!window.document.documentElement.classList.contains('aair-language-pending'))
+  } finally { dom.window.close() }
 })

@@ -130,23 +130,23 @@ test('Basic User counts assigned work without adding editing actions',async()=>{
   try {assert.deepEqual(['userTotalTasks','userPendingTasks','userSubmittedTasks','userApprovedTasks'].map(id=>c.text(`#${id}`)),['6','3','1','2']);assert.equal(c.w.document.querySelectorAll('main button').length,0)}finally{c.w.close()}
 })
 
-test('Manual Labeler counts sessions once, separates submissions, and calculates approved progress',async()=>{
-  const c=await setup('MANUAL_LABELER')
+test('Manual Labeler counts only the latest manual session',async()=>{
+  const c=await setup('MANUAL_LABELER',{'/tasks':tasks.map(row=>({...row,task_type:'MANUAL'}))})
   try {
-    assert.deepEqual(['assignedSessionsValue','pendingTasksValue','submittedTasksValue','completedTasksValue','overallProgressValue'].map(id=>c.text(`#${id}`)),['3','3','1','2','33%'])
-    assert.equal(c.w.document.querySelector('#overallProgressBar').style.width,'33%')
+    assert.deepEqual(['assignedSessionsValue','pendingTasksValue','submittedTasksValue','completedTasksValue','overallProgressValue'].map(id=>c.text(`#${id}`)),['1','1','0','1','50%'])
+    assert.equal(c.w.document.querySelector('#overallProgressBar').style.width,'50%')
   } finally {c.w.close()}
 })
 
 test('Manual Labeler with approved work does not claim there are no assigned tasks',async()=>{
-  const c=await setup('MANUAL_LABELER',{'/tasks':[tasks[3],tasks[5]]})
+  const c=await setup('MANUAL_LABELER',{'/tasks':[tasks[3],tasks[5]].map(row=>({...row,task_type:'MANUAL'}))})
   try {assert.equal(c.text('#overallProgressValue'),'100%');assert.equal(c.text('#manualDashboardState'),'All assigned tasks have been approved.')}finally{c.w.close()}
 })
 
-test('AI Labeler Daily Tasks means today, Pending Review means submitted, and overdue matches the API',async()=>{
+test('AI Labeler metrics use the latest AI session',async()=>{
   const c=await setup('AI_LABELER')
   try {
-    assert.deepEqual(cardValues(c,'.ai-kpi-card','.ai-kpi-card__value'),['3','1','2','2'])
+    assert.deepEqual(cardValues(c,'.ai-kpi-card','.ai-kpi-card__value'),['1','0','1','0'])
     assert.deepEqual(cardValues(c,'.ai-kpi-card','.ai-kpi-card__label'),['Daily Tasks','Pending Review','Approved','Urgent Tasks'])
     const progress=[...c.w.document.querySelectorAll('.ai-session-card__progress-head')]
     assert.ok(progress.length)

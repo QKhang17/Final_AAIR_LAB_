@@ -86,7 +86,7 @@
   const brand = node('a', 'aair-ws-brand');
   brand.href = `/main/HTML/${role.directory}/Dashboard.html`;
   brand.setAttribute('aria-label', 'KDAI workspace');
-  const logo = node('img'); logo.src = '/resource/icon/brand/logo-kdai-inverse.svg'; logo.alt = ''; logo.width = 34; logo.height = 34;
+  const logo = node('img'); logo.src = '/resource/icon/brand/logo-kdai-mark.svg'; logo.alt = ''; logo.width = 40; logo.height = 44;
   const brandCopy = node('span', 'aair-ws-brand-copy'); brandCopy.append(node('strong', '', 'KDAI'), node('small', '', 'RESEARCH OPERATIONS'));
   brand.append(logo, brandCopy);
   const nav = node('nav', 'aair-ws-navigation'); nav.id = 'aair-ws-navigation'; nav.setAttribute('aria-label', 'Workspace navigation');

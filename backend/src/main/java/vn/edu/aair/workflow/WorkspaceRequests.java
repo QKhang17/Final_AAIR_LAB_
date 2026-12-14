@@ -93,6 +93,7 @@ public final class WorkspaceRequests {
                                    @NotNull @Positive Long assignedTo, @NotNull @Future LocalDateTime dueAt) {}
     public record ReviewFieldDecision(@NotBlank @Pattern(regexp="^(LEFT|RIGHT|CUSTOM)$") String selectedSource,
                                       @NotBlank @Size(max=20000) String finalValue,
+                                      @Positive @Max(10000) Integer finalSourcePage,
                                       @Size(max=10000) String feedback) {}
     public record Term(@NotBlank @Size(max=200) String term, @NotBlank @Size(max=20000) String definition,
                        @Size(max=100) String category, @NotBlank String status,

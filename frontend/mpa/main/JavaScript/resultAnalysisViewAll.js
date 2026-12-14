@@ -71,6 +71,7 @@
     retry.className = 'aa-button';
     retry.textContent = 'Retry';
     retry.addEventListener('click', () => location.reload());
-    cell.append(error.message || 'Unable to load data.', ' ', retry);
+    console.error(error);
+    cell.append(window.AAIRLanguage?.t('Unable to load data. Please try again.') || 'Unable to load data. Please try again.', ' ', retry);
   });
 })();
