@@ -67,9 +67,9 @@ test('Analyst and Reviewer open guidelines in a modal without navigation', () =>
   }
 })
 
-test('review UI sends selected source and final value in its API payload', () => {
+test('review UI sends selected source, final value and source page in its API payload', () => {
   const source = read('main/JavaScript/manualReview.js')
-  assert.match(source, /selectedSource:choice,finalValue,feedback:null/)
+  assert.match(source, /selectedSource:choice,finalValue,finalSourcePage,feedback:null/)
   assert.match(source, /\/review-cases\/\$\{state\.current\.id\}\/fields\//)
 })
 

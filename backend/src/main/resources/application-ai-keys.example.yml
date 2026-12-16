@@ -4,7 +4,7 @@
 app:
   ai:
     gemini:
-      model: "gemini-2.5-flash"
+      model: "gemini-3.5-flash-lite"
       api-key: "YOUR_GEMINI_API_KEY"
     groq:
       model: "llama-3.3-70b-versatile"

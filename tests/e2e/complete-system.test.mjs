@@ -115,7 +115,13 @@ const accounts = {
 
 async function request(account, path, { method = 'GET', json, form } = {}) {
   const headers = { Accept: 'application/json' };
-  if (account?.token) headers.Authorization = `Bearer ${account.token}`;
+  const cookies = account.cookies ??= new Map();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    if (!cookies.has('XSRF-TOKEN')) await request(account, '/auth/csrf');
+    expect(cookies.has('XSRF-TOKEN'), 'Backend did not supply the CSRF cookie.');
+    headers['X-XSRF-TOKEN'] = decodeURIComponent(cookies.get('XSRF-TOKEN'));
+  }
+  if (cookies.size) headers.Cookie = [...cookies].map(([name, value]) => name + '=' + value).join('; ');
   let body;
   if (form) body = form;
   else if (json !== undefined) {
@@ -123,7 +129,12 @@ async function request(account, path, { method = 'GET', json, form } = {}) {
     body = JSON.stringify(json);
   }
 
-  const response = await fetch(`${apiBase}${path}`, { method, headers, body });
+  const response = await fetch(`${apiBase}${path}`, { method, headers, body, signal: AbortSignal.timeout(30_000) });
+  for (const header of response.headers.getSetCookie()) {
+    const pair = header.split(';', 1)[0];
+    const split = pair.indexOf('=');
+    if (split > 0) cookies.set(pair.slice(0, split), pair.slice(split + 1));
+  }
   const text = await response.text();
   let payload = null;
   try { payload = text ? JSON.parse(text) : null; } catch { /* endpoint returned no JSON */ }
@@ -135,14 +146,12 @@ async function request(account, path, { method = 'GET', json, form } = {}) {
 }
 
 async function login(account) {
-  const result = await request(null, '/auth/login', {
+  await request(account, '/auth/login', {
     method: 'POST',
     json: { username: account.username, password: account.password },
   });
-  expect(result?.accessToken, `Login did not return an access token for role ${account.role}.`);
-  account.token = result.accessToken;
-  account.user = result.user;
   const current = await request(account, '/auth/me');
+  account.user = current;
   expect(current?.username === account.username, `Authenticated identity mismatch for ${account.role}.`);
   expect(String(current?.role || '').toUpperCase() === account.role, `Role mismatch for ${account.username}.`);
 }
@@ -151,7 +160,7 @@ async function uploadQaPdf(manager, runId) {
   const title = `${E2E_PREFIX}financial_${runId}`;
   const form = new FormData();
   form.set('metadata', new Blob([JSON.stringify({ title, documentType: 'PDF' })], { type: 'application/json' }), 'metadata.json');
-  form.set('file', new Blob([buildPdf('QA financial report. Revenue: 125000 VND million. Reporting period: 2025.')], { type: 'application/pdf' }), `${title}.pdf`);
+  form.set('file', new Blob([buildPdf('QA financial report. Company name: QA Sample Company. Industry: Testing. Reporting period: Q1. Reporting year: 2025. Revenue: 125000 VND.')], { type: 'application/pdf' }), `${title}.pdf`);
   return request(manager, '/documents', { method: 'POST', form });
 }
 
@@ -167,16 +176,23 @@ async function findAssignedTask(account, sessionId) {
   return Number(task.task_id ?? task.id);
 }
 
-async function completeLabelingTask(account, taskId, { mutateFirstLabel = false } = {}) {
-  await request(account, `/tasks/${taskId}/start`, { method: 'POST' });
-  const aiRun = await request(account, `/tasks/${taskId}/run-ai`, { method: 'POST', json: { provider: 'Gemini' } });
-  const labels = normalizeLabels(aiRun);
-  if (mutateFirstLabel) labels[0].labelValue = `${labels[0].labelValue} [QA-MANUAL-2]`;
+async function runExtraction(account, taskId) {
+  let job = await request(account, `/tasks/${taskId}/run-ai`, { method: 'POST', json: { provider: 'Gemini' } });
+  const deadline = Date.now() + 10 * 60_000;
+  while (['PENDING', 'RUNNING'].includes(job.status) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    job = await request(account, `/tasks/${taskId}/ai-jobs/${job.jobId}`);
+  }
+  expect(job.status === 'COMPLETED' && job.runId, job.error || 'AI extraction did not complete.');
+  const results = await request(account, `/tasks/${taskId}/ai-results`);
+  return normalizeLabels({ labels: results.filter(row => row.run_id === job.runId) });
+}
+
+async function completeLabelingTask(account, taskId, labels) {
   await request(account, `/tasks/${taskId}/labels`, { method: 'PUT', json: { labels } });
   const persisted = await request(account, `/tasks/${taskId}`);
   expect(Array.isArray(persisted?.labels) && persisted.labels.length >= labels.length, `Labels for task ${taskId} were not persisted.`);
   await request(account, `/tasks/${taskId}/submit`, { method: 'POST' });
-  return labels;
 }
 
 async function completeReview(reviewer, reviewCaseId) {
@@ -187,16 +203,18 @@ async function completeReview(reviewer, reviewCaseId) {
     const fieldKey = field.fieldKey ?? field.field_key;
     expect(fieldKey, 'Review case returned a field without field_key.');
     const different = String(field.comparisonType ?? field.comparison_type ?? '').toUpperCase() !== 'EXACT';
-    const selectedSource = different ? 'RIGHT' : 'LEFT';
-    const selectedValue = selectedSource === 'RIGHT'
-      ? field.rightValue ?? field.right_value
-      : field.leftValue ?? field.left_value;
-    await request(reviewer, `/review-cases/${reviewCaseId}/fields/${encodeURIComponent(fieldKey)}`, {
+    if (!different) continue;
+    const selectedValue = field.right?.label_value;
+    const sourcePage = field.right?.source_page;
+    expect(selectedValue != null && Number.isInteger(sourcePage) && sourcePage > 0,
+      `Review field ${fieldKey} did not expose the selected source value and page.`);
+    const saved = await request(reviewer, `/review-cases/${reviewCaseId}/fields/${encodeURIComponent(fieldKey)}`, {
       method: 'PUT',
       json: {
-        selectedSource,
-        finalValue: String(selectedValue ?? `${E2E_PREFIX}resolved_${fieldKey}`),
-        feedback: different ? 'QA: Manual Labeler 2 value selected.' : null,
+        selectedSource: 'RIGHT',
+        finalValue: String(selectedValue),
+        finalSourcePage: sourcePage,
+        feedback: 'QA: Manual Labeler 2 value selected.',
       },
     });
   }
@@ -232,7 +250,7 @@ try {
     aiLabelerId: null,
     reviewerId: accounts.reviewer.user.id,
     analystId: null,
-    assistanceMode: 'AI_ASSISTED',
+    assistanceMode: 'NONE',
   });
   const aiSession = await createSession(accounts.manager, {
     name: `${E2E_PREFIX}ai_${runId}`,
@@ -260,31 +278,50 @@ try {
   expect(!ids(aiRoster).includes(Number(accounts.reviewer.user.id)), 'Reviewer must not be a member of an AI session.');
 
   console.log(`Assignment contract passed (manual session ${manualSessionId}, AI session ${aiSessionId}).`);
-  if (!runAi) {
-    console.log('AI calls skipped because E2E_RUN_AI is not true. Set it to true after adding a QA-only Gemini key.');
-  } else {
-    await request(accounts.manager, `/sessions/${manualSessionId}/status`, { method: 'PATCH', json: { status: 'ACTIVE' } });
-    await request(accounts.manager, `/sessions/${aiSessionId}/status`, { method: 'PATCH', json: { status: 'ACTIVE' } });
 
-    const manual1Task = await findAssignedTask(accounts.manual1, manualSessionId);
-    const manual2Task = await findAssignedTask(accounts.manual2, manualSessionId);
-    const aiTask = await findAssignedTask(accounts.aiLabeler, aiSessionId);
-    const manual1Labels = await completeLabelingTask(accounts.manual1, manual1Task);
-    const manual2Labels = await completeLabelingTask(accounts.manual2, manual2Task, { mutateFirstLabel: true });
-    expect(manual1Labels[0].labelValue !== manual2Labels[0].labelValue, 'Manual Labeler 2 must persist exactly one identifiable changed value.');
+  const documentsPage = await request(accounts.manager, `/documents/page?search=${encodeURIComponent(document.title)}`);
+  expect(documentsPage.items.some(item => item.id === documentId), 'Uploaded PDF missing from the paginated search.');
+  const sessionsPage = await request(accounts.manager, `/sessions/page?search=${encodeURIComponent(runId)}`);
+  expect(sessionsPage.items.length === 2, 'Both sessions should appear in the paginated search.');
+  await request(accounts.manager, `/sessions/${manualSessionId}/status`, { method: 'PATCH', json: { status: 'ACTIVE' } });
+  await request(accounts.manager, `/sessions/${aiSessionId}/status`, { method: 'PATCH', json: { status: 'ACTIVE' } });
 
-    const reviewCase = await request(accounts.manager, '/review-cases', {
-      method: 'POST',
-      json: { leftTaskId: manual1Task, rightTaskId: manual2Task, assignedTo: accounts.reviewer.user.id, dueAt },
-    });
-    await completeReview(accounts.reviewer, Number(reviewCase?.id));
+  const labels = Object.entries({
+    company_name: 'QA Sample Company', industry: 'Testing', report_period: 'Q1', report_year: '2025', revenue: '125000',
+  }).map(([labelName, labelValue]) => ({ labelName, labelValue, sourcePage: 1, confidence: 1 }));
+  const otherLabels = labels.map(label => label.labelName === 'revenue' ? { ...label, labelValue: '126000' } : label);
+  const manual1Task = await findAssignedTask(accounts.manual1, manualSessionId);
+  const manual2Task = await findAssignedTask(accounts.manual2, manualSessionId);
+  for (const [account, taskId, taskLabels] of [
+    [accounts.manual1, manual1Task, labels], [accounts.manual2, manual2Task, otherLabels],
+  ]) {
+    await request(account, `/tasks/${taskId}/start`, { method: 'POST' });
+    await completeLabelingTask(account, taskId, taskLabels);
+  }
+  const reviewCase = await request(accounts.manager, '/review-cases', {
+    method: 'POST',
+    json: { leftTaskId: manual1Task, rightTaskId: manual2Task, assignedTo: accounts.reviewer.user.id, dueAt },
+  });
+  await completeReview(accounts.reviewer, Number(reviewCase?.id));
 
-    await completeLabelingTask(accounts.aiLabeler, aiTask);
+  const aiTask = await findAssignedTask(accounts.aiLabeler, aiSessionId);
+  const manualResults = await request(accounts.analyst, `/tasks/${aiTask}/manual-results`);
+  expect(manualResults.state === 'AVAILABLE' && manualResults.labels.some(label =>
+    label.label_value === '126000' && label.source_page === 1), 'Analyst did not receive the reviewed value and source page.');
+  const statistics = await request(accounts.analyst, `/statistics?sessionId=${encodeURIComponent(aiSessionId)}`);
+  assertNoNonFiniteNumbers(statistics, 'statistics');
+  console.log('PDF, paginated lists, manual review and analyst result checks passed.');
+
+  if (runAi) {
+    await request(accounts.aiLabeler, `/tasks/${aiTask}/start`, { method: 'POST' });
+    const aiLabels = await runExtraction(accounts.aiLabeler, aiTask);
+    await completeLabelingTask(accounts.aiLabeler, aiTask, aiLabels);
     const aiResults = await request(accounts.analyst, `/tasks/${aiTask}/ai-results`);
-    expect(Array.isArray(aiResults) && aiResults.length > 0, 'AI Labeler results were not available to the Result Analyst.');
-    const statistics = await request(accounts.analyst, `/statistics?sessionId=${encodeURIComponent(aiSessionId)}`);
-    assertNoNonFiniteNumbers(statistics, 'statistics');
-    console.log(`Full AI/review/analyst workflow passed (review case ${reviewCase?.id}, AI task ${aiTask}).`);
+    expect(aiResults.length > 0 && aiLabels.every(label => label.sourcePage > 0),
+      'Analyst did not receive the saved AI results and source pages.');
+    console.log('External AI extraction passed.');
+  } else {
+    console.log('External AI extraction skipped because E2E_RUN_AI is not true.');
   }
 } catch (error) {
   failed = true;

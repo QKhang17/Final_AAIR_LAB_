@@ -1855,7 +1855,7 @@
             const meta=document.createElement('div');meta.className='annotation-field-card__meta';
             const pageInput=document.createElement('input');pageInput.type='number';pageInput.min='1';pageInput.max=String(pdfPageCount||9999);pageInput.step='1';pageInput.required=true;pageInput.value=row.sourcePage==null?'':String(row.sourcePage);pageInput.setAttribute('aria-label','Source Page');pageInput.setAttribute('aria-readonly','true');pageInput.readOnly=true;pageInput.title='Click to jump to this PDF page';pageInput.className='annotation-page-input';pageInput.disabled=false;pageInput.hidden=true;
             const pageButton=document.createElement('button');pageButton.type='button';pageButton.className='annotation-page-chip';pageButton.title='Go to the source page in the PDF';
-            const markSourceButton=document.createElement('button');markSourceButton.type='button';markSourceButton.className='annotation-source-mark';markSourceButton.textContent='Mark source area';markSourceButton.title='Draw a box around the source value in the PDF';markSourceButton.hidden=readonly;
+            const markSourceButton=document.createElement('button');markSourceButton.type='button';markSourceButton.className='annotation-source-mark';markSourceButton.textContent='Mark source area';markSourceButton.title='Automatically locate and mark the source value in the PDF (drag to adjust)';markSourceButton.hidden=readonly;
             const confidence=document.createElement('span');confidence.className='annotation-confidence';const confidencePct=row.confidence==null?null:Math.round(row.confidence*100);confidence.textContent=`AI ${confidencePct==null?'—':`${confidencePct}%`}`;confidence.dataset.level=confidencePct==null?'unknown':confidencePct>=90?'high':confidencePct>=70?'medium':'low';
             const currentValue=parts.editableValue.trim();const suspicious=(key==='report_period'&&currentValue&&/^fy$/i.test(currentValue))||(key==='report_year'&&currentValue&&!/^\d{4}$/.test(currentValue))||(key==='revenue'&&currentValue&&!/[\d]/.test(currentValue));
             const warning=document.createElement('span');warning.className='annotation-warning';warning.hidden=!suspicious;warning.title='Check this value against the source document.';warning.innerHTML='<span class="material-symbols-outlined">warning</span>';
@@ -1863,7 +1863,8 @@
             const sourceLabel=document.createElement('div');sourceLabel.className='annotation-source-label';sourceLabel.hidden=!parts.sourceLabel;sourceLabel.innerHTML='<strong>Source label</strong><span></span>';sourceLabel.querySelector('span').textContent=parts.sourceLabel||'';
             const hasSavedValue=Boolean(row.labelName||row.labelValue||row.sourcePage);
             const saveState=document.createElement('span');saveState.className='annotation-save-state';
-            const cardState={termInput,valueInput,pageInput,sourceLabel:parts.sourceLabel,sourceBbox:row.sourceBbox||row.source_bbox||null,confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:false};
+            const unwrapBbox=value=>{let box=value;if(typeof box==='string'){try{box=JSON.parse(box);}catch{return null;}}if(box&&typeof box==='object'&&typeof box.value==='string'&&box.x==null&&box.left==null){try{box=JSON.parse(box.value);}catch{return null;}}return box&&typeof box==='object'&&!Array.isArray(box)?box:null;};
+            const cardState={termInput,valueInput,pageInput,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:false};
             const paintState=()=>{const state=readonly?'Read-only':cardState.confirmed?'Approved':cardState.dirty?'Edited':cardState.saved?'Pending review':'Empty';stateBadge.textContent=state;stateBadge.dataset.state=readonly?'readonly':cardState.confirmed?'confirmed':cardState.dirty?'edited':'pending';saveState.textContent=readonly?'Read-only':cardState.dirty?'Unsaved':cardState.saved?'Saved':'Empty';pageButton.textContent=pageInput.value?`Page ${pageInput.value}`:'No source page';pageButton.disabled=!pageInput.value;};
             const changed=()=>{if(readonly)return;cardState.dirty=true;cardState.confirmed=false;saveState.dataset.state='dirty';paintState();queueAutoSave(cardState);};
             const renderValueMeta=()=>{chips.replaceChildren(...valueInput.value.split(';').map(item=>item.trim()).filter(Boolean).slice(0,12).map(item=>{const chip=document.createElement('span');chip.textContent=item;return chip;}));};
@@ -1873,7 +1874,7 @@
             valueInput.addEventListener('click',openFieldEditor);labelBlock.title=readonly?'Read-only result':'Click to edit this result';labelBlock.addEventListener('click',openFieldEditor);
             expandButton.onclick=()=>{card.classList.toggle('is-expanded');const expanded=card.classList.contains('is-expanded');expandButton.querySelector('span:last-child').textContent=expanded?'Collapse':'Expand';expandButton.querySelector('.material-symbols-outlined').textContent=expanded?'close_fullscreen':'open_in_full';autoGrow();};
             const jumpToSource=()=>{const raw=Number(pageInput.value);if(!Number.isFinite(raw))return;const max=pdfPageCount||Number(pageInput.max)||9999;const page=Math.min(max,Math.max(1,Math.trunc(raw)));pageInput.value=String(page);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(viewer?.highlightSource)viewer.highlightSource({page,bbox:cardState.sourceBbox,value:valueInput.value,sourceLabel:cardState.sourceLabel}).catch(console.error);else viewer?.goToPage(page);};
-            markSourceButton.onclick=()=>{const page=Number(pageInput.value);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(readonly||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase())||!viewer?.selectSourceArea||!Number.isInteger(page)||page<1)return;viewer.selectSourceArea(page,box=>{cardState.sourceBbox=box;changed();}).catch(console.error);};
+            markSourceButton.onclick=()=>{const rawPage=Number(pageInput.value);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(readonly||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase())||!viewer?.selectSourceArea)return;const targetPage=Number.isInteger(rawPage)&&rawPage>=1?rawPage:(viewer.pdfViewer?.currentPageNumber||1);viewer.selectSourceArea(targetPage,(box,selectedPage)=>{cardState.sourceBbox=box;if(Number.isInteger(selectedPage)&&selectedPage>=1)pageInput.value=String(selectedPage);changed();},{value:valueInput.value,sourceLabel:cardState.sourceLabel,autoDetect:true}).catch(console.error);};
             const original={term:termInput.value,value:valueInput.value,page:pageInput.value};
             editButton.onclick=()=>{if(card.classList.contains('is-editing')){termInput.value=original.term;valueInput.value=original.value;pageInput.value=original.page;valueInput.readOnly=true;pageInput.readOnly=true;cardState.dirty=false;card.classList.remove('is-editing');labelBlock.hidden=false;termInput.hidden=true;pageInput.hidden=true;paintState();return;}card.classList.add('is-editing');labelBlock.hidden=true;termInput.hidden=false;termInput.disabled=readonly;valueInput.readOnly=false;pageInput.readOnly=true;pageInput.hidden=false;termInput.focus();};
             confirmButton.onclick=()=>{cardState.confirmed=true;changed();paintState();};
@@ -2326,6 +2327,9 @@
         if(selectedRole) await selectRole(selectedRole);
     }
     async function dashboardPage() {
+        const reviewDashboard = document.body.classList.contains('review-dashboard-page');
+        if (reviewDashboard) bind($('#reviewDashboardRefresh'), () => location.reload());
+
         if (user.role === 'TERMINOLOGY' && window.AAIRTerminologyDashboardPage) {
             return window.AAIRTerminologyDashboardPage({request,user});
         }
@@ -2354,30 +2358,22 @@
             }
             if(selected!=='all')rows=rows.filter(row=>String(row.session_id)===selected);
         }
-        if(document.body.classList.contains('review-dashboard-page')){
-            const cases=await request('/review-cases');
-            const statuses=rows.map(row=>String(row.status||'PENDING').toUpperCase());
-            const count=(...values)=>statuses.filter(value=>values.includes(value)).length;
-            const caseCount=(...values)=>cases.filter(row=>values.includes(String(row.status||'').toUpperCase())).length;
-            const values=[caseCount('PENDING','IN_PROGRESS'),caseCount('COMPLETED'),count('REJECTED'),'—','—'];
-            const labels=['Pending Reviews','Completed Reviews','Returned Tasks','Review Accuracy','Avg. Review Time'];
-            const icons=['pending_actions','task_alt','assignment_return','insights','timer'];
-            $$('.review-dashboard-kpi').forEach((card,index)=>{
-                card.replaceChildren();
-                const icon=document.createElement('span');icon.className='material-symbols-outlined';icon.textContent=icons[index]||'insights';
-                const label=document.createElement('p');label.className='font-label-md text-on-surface-variant mb-1';label.textContent=labels[index]||'Metric';
-                const value=document.createElement('h3');value.className='font-headline-lg text-headline-lg font-bold text-on-surface';value.textContent=String(values[index]??'—');
-                const note=document.createElement('small');note.className='text-[12px] text-on-surface-variant';note.textContent=index>=3?'No API data available':index===2?'Source tasks returned for revision':'Assigned review cases · all time';
-                card.append(icon,label,value,note);
-            });
-            const progress=$$('main h3').find(node=>text(node)==='Review Progress');
-            if(progress){const card=progress.closest('.bg-white');if(card){card.replaceChildren(progress);const message=document.createElement('p');message.className='p-6 text-sm text-on-surface-variant';message.textContent=rows.length?'Progress details are available in the review queue.':'No review progress data available.';card.append(message);}}
-            for(const title of ['Top Reviewers','Recent Activity']){
-                const heading=$$('main h3').find(node=>text(node)===title);const card=heading?.closest('.bg-white');
-                if(card){card.replaceChildren(heading);const message=document.createElement('p');message.className='p-6 text-sm text-on-surface-variant';message.textContent=title==='Recent Activity'&&rows.length?'Recent activity is available in the review queue.':'No data available.';card.append(message);}
+        if (reviewDashboard) {
+            const cases = await request('/review-cases');
+            const caseCount = (...statuses) => cases.filter(row =>
+                statuses.includes(String(row.status || '').toUpperCase())).length;
+
+            const reviewMetrics = {
+                pending: caseCount('PENDING', 'IN_PROGRESS'),
+                completed: caseCount('COMPLETED'),
+                returned: rows.filter(row => String(row.status || '').toUpperCase() === 'REJECTED').length,
+            };
+            for (const [metric, value] of Object.entries(reviewMetrics)) {
+                $(`[data-review-metric="${metric}"]`).textContent = String(value);
             }
-            buttons(/Last 30 Days/).forEach(button=>{button.textContent='All Time';unavailable(button,'Review metrics cover all time.');});
-            bindText(/^refresh Refresh$|^Refresh$/,()=>location.reload());
+            $('#reviewDashboardProgress').textContent = rows.length
+                ? 'Progress details are available in the review queue.'
+                : 'No review progress data available.';
             return;
         }
         if(document.body.classList.contains('manual-labeling-dashboard')){

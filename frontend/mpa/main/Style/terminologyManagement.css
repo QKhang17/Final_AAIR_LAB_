@@ -19,7 +19,7 @@
 .term-table th button span { display: inline-block; color: #637287 !important; font-size: 12px !important; line-height: 1; vertical-align: -1px; }
 .term-table td { height: 52px; padding: 10px 12px !important; }
 .term-name { color: #172031 !important; font-size: 14px !important; font-weight: 500 !important; }
-.term-table tr[data-id]:hover .term-name { color: #087da7 !important; text-decoration: underline; }
+.term-table tr[data-id]:hover .term-name { color: #1951fc !important; text-decoration: underline; }
 .term-status { min-height: 24px !important; padding: 3px 8px !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 .term-status--inactive { color: #596c78 !important; background: #e9eef1 !important; }
 .term-status--active { color: #067647 !important; background: #dff3e9 !important; }
@@ -39,8 +39,8 @@
 .term-field textarea { padding: 10px 12px !important; font-size: 13px !important; }
 .term-field input::placeholder, .term-field textarea::placeholder { color: #657789 !important; font-size: 13px !important; }
 .term-field input:focus, .term-field select:focus, .term-field textarea:focus, .term-tag-editor:focus-within {
-    outline: 1px solid #087da7 !important;
-    border-color: #087da7 !important;
+    outline: 1px solid #1951fc !important;
+    border-color: #1951fc !important;
     box-shadow: 0 0 0 3px rgba(8, 125, 167, .16) !important;
 }
 .terminology-filters select { appearance: auto !important; padding-right: 32px !important; }

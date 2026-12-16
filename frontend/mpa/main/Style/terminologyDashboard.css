@@ -55,8 +55,8 @@
     height: 34px;
     padding: 0 !important;
     border-radius: 8px !important;
-    color: #087da7;
-    background: #e8f4f8;
+    color: #1951fc;
+    background: #e6f2fe;
 }
 .terminology-kpi-card > div:last-child { display: block !important; min-width: 0; }
 .terminology-kpi-card p { margin: 0 !important; }
@@ -101,7 +101,7 @@
     font-size: 14px;
     font-weight: 500;
 }
-.terminology-dashboard .term-dashboard-name:hover { color: #087da7; text-decoration: underline; }
+.terminology-dashboard .term-dashboard-name:hover { color: #1951fc; text-decoration: underline; }
 .terminology-dashboard .term-dashboard-status {
     display: inline-flex;
     align-items: center;

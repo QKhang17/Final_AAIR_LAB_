@@ -66,7 +66,7 @@ public class AiExtractionService {
             AiRateLimiter rateLimiter,
             @Qualifier("aiJobExecutor") Executor jobExecutor,
             @Value("${GEMINI_API_KEY:${app.ai.gemini.api-key:}}") String geminiKey,
-            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String geminiModel,
+            @Value("${GEMINI_MODEL:${app.ai.gemini.model:gemini-3.5-flash-lite}}") String geminiModel,
             @Value("${GROQ_API_KEY:${app.ai.groq.api-key:}}") String groqKey,
             @Value("${app.ai.groq.model:llama-3.3-70b-versatile}") String groqModel,
             @Value("${OPENAI_API_KEY:${app.ai.openai.api-key:}}") String openAiKey,
@@ -270,10 +270,15 @@ public class AiExtractionService {
                                error_message='Retrying AI extraction.' WHERE id=? AND status='RUNNING'
                         """,jobId);
             } else {
+                String failureMessage = "AI extraction failed. Please try again.";
+                if (error instanceof vn.edu.aair.exception.AuthException auth && auth.getMessage() != null && !auth.getMessage().isBlank()) {
+                    failureMessage = auth.getMessage().replaceAll("\\s+", " ").trim();
+                    if (failureMessage.length() > 450) failureMessage = failureMessage.substring(0, 450);
+                }
                 db.update("""
                         UPDATE ai_extraction_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,
-                               error_message='AI extraction failed. Please try again.' WHERE id=? AND status='RUNNING'
-                        """,jobId);
+                               error_message=? WHERE id=? AND status='RUNNING'
+                        """,failureMessage,jobId);
             }
         } finally {
             SecurityContextHolder.clearContext();
@@ -423,7 +428,23 @@ public class AiExtractionService {
         var request = request("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", body)
                 .header("x-goog-api-key", provider.apiKey()).build();
         JsonNode response = send("Gemini", request);
-        return response.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText();
+        return extractGeminiText(response);
+    }
+
+    static String extractGeminiText(JsonNode response) {
+        JsonNode parts = response.path("candidates").path(0).path("content").path("parts");
+        String fallback = "";
+        if (parts.isArray()) {
+            String answer = "";
+            for (JsonNode part : parts) {
+                String partText = part.path("text").asText("");
+                if (partText.isBlank()) continue;
+                if (fallback.isEmpty()) fallback = partText;
+                if (!part.path("thought").asBoolean(false)) answer = partText;
+            }
+            if (!answer.isEmpty()) return answer;
+        }
+        return fallback;
     }
 
     private String callOpenAiCompatible(String endpoint, Provider provider, String prompt) throws IOException, InterruptedException {
@@ -497,7 +518,17 @@ public class AiExtractionService {
                 Thread.sleep(2_000L * attempt);
                 continue;
             }
-            LOG.warn("AI provider {} returned HTTP {}", provider, response.statusCode());
+            String providerMessage = parsed.path("error").path("message").asText("").replaceAll("\\s+", " ").trim();
+            LOG.warn("AI provider {} returned HTTP {}{}", provider, response.statusCode(),
+                    providerMessage.isEmpty() ? "" : ": " + providerMessage);
+            if (response.statusCode() == 401 || response.statusCode() == 403)
+                throw WorkspaceService.error(HttpStatus.CONFLICT, provider + " authentication failed. Check the configured API key.");
+            if (response.statusCode() == 404)
+                throw WorkspaceService.error(HttpStatus.CONFLICT, provider + " model is unavailable. Check the configured model name.");
+            if (response.statusCode() == 429)
+                throw WorkspaceService.error(HttpStatus.TOO_MANY_REQUESTS, provider + " rate limit reached. Please try again later.");
+            if (response.statusCode() >= 400 && response.statusCode() < 500)
+                throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY, provider + " rejected the extraction payload.");
             throw WorkspaceService.error(HttpStatus.BAD_GATEWAY, "The AI provider could not process the request.");
         }
         throw WorkspaceService.error(HttpStatus.BAD_GATEWAY, provider + " is temporarily unavailable");

@@ -3,7 +3,7 @@
     --ra-header-h: 58px;
     --ra-border: #c8d4df;
     --ra-muted: #637287;
-    --ra-blue: #087da7;
+    --ra-blue: #1951fc;
 }
 
 .result-analysis-page .ra-topbar {
@@ -23,7 +23,7 @@
     font-size: 12px;
     font-weight: 500;
 }
-.result-analysis-page .ra-topbar nav a.active { background: #087da7; }
+.result-analysis-page .ra-topbar nav a.active { background: #1951fc; }
 .result-analysis-page .ra-account small {
     font-size: 11px;
     font-weight: 600;

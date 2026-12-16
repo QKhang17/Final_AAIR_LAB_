@@ -1,0 +1,397 @@
+@import url('./tokens.css');
+
+/* Luminous Blue Gradient & Glossy Medallion Homepage Theme (matches reference screenshot). */
+.home-page {
+  --home-azure: var(--blue-500);
+  --home-electric: var(--blue-600);
+  --home-cobalt: var(--blue-800);
+  --home-navy: var(--blue-950);
+  --home-obsidian: var(--blue-obsidian);
+  --home-ice: var(--blue-100);
+  --home-surface: var(--surface-canvas);
+  --home-surface-light: var(--surface-soft);
+  --home-ink: var(--blue-950);
+  --home-muted: var(--ink-muted);
+  --aair-paper: var(--surface-canvas);
+  --aair-ink: var(--blue-950);
+  --aair-ink-soft: var(--ink-secondary);
+  --aair-muted: var(--ink-muted);
+  --aair-forest: var(--blue-800);
+  --aair-forest-deep: var(--blue-950);
+  --aair-sun: var(--blue-500);
+  --aair-clay: var(--blue-800);
+  --aair-rule: rgba(3, 25, 91, 0.16);
+  --aair-rule-soft: rgba(3, 25, 91, 0.1);
+  --aair-control-radius: 10px;
+  --aair-control-shadow: var(--shadow-capsule);
+}
+
+/* Crisp ice-white translucent navigation header */
+.home-page .home-header,
+.home-page .home-header.is-scrolled {
+  border-bottom: 1px solid rgba(55, 129, 252, 0.16) !important;
+  background: linear-gradient(90deg, rgba(248, 252, 255, 0.96) 0%, rgba(235, 245, 255, 0.94) 100%) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+.home-page .home-header .home-nav__dropdown,
+.home-page .home-header .aair-language-menu {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f7ff 100%) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+.home-page .home-header .home-nav__item.is-open > .home-nav__trigger {
+  color: var(--blue-600) !important;
+}
+
+.home-page .home-nav :is(.home-nav__link, .home-nav__trigger) {
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-nav :is(.home-nav__link, .home-nav__trigger)::before {
+  background: var(--blue-600);
+}
+
+.home-page .home-nav .home-nav__link.is-active,
+.home-page .home-header :is(.aair-language-trigger, .aair-language-option) {
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-nav__dropdown-item:is(:hover, :focus-visible),
+.home-page .home-header .aair-language-trigger:is(:hover, :focus-visible),
+.home-page .home-header .aair-language-option:is(:hover, [aria-checked="true"]) {
+  background: linear-gradient(180deg, rgba(203, 233, 253, 0.65) 0%, rgba(55, 129, 252, 0.14) 100%) !important;
+}
+
+.home-page .home-header .home-menu {
+  border-color: var(--border-subtle) !important;
+  background: var(--surface-soft) !important;
+  color: var(--blue-950);
+}
+
+@media (max-width: 1199px) {
+  .home-page .home-header .home-nav {
+    border-color: var(--border-subtle);
+    background: var(--surface-soft);
+  }
+
+  .home-page .home-header .home-nav__item {
+    border-color: var(--aair-rule-soft);
+  }
+}
+
+/* Crisp rounded-rectangle primary buttons with minimal shadow */
+.home-page .home-button,
+.home-page .home-header .home-workspace-button {
+  border: 1px solid rgba(203, 233, 253, 0.32) !important;
+  border-radius: var(--radius-control) !important;
+  background: var(--grad-primary-deep) !important;
+  color: #ffffff !important;
+  box-shadow: var(--shadow-capsule) !important;
+}
+
+.home-page .home-header .home-workspace-button {
+  background: var(--grad-primary) !important;
+  box-shadow: var(--shadow-capsule-sm) !important;
+}
+
+.home-page .home-button:is(:hover, :focus-visible),
+.home-page .home-header .home-workspace-button:is(:hover, :focus-visible) {
+  border-color: rgba(203, 233, 253, 0.6) !important;
+  background: var(--grad-primary-hover) !important;
+  color: #ffffff !important;
+  box-shadow: var(--shadow-capsule-hover) !important;
+}
+
+/* Luminous Left-to-Right Ice-to-Electric-Blue Hero matching the reference screenshot */
+.home-page .home-hero {
+  position: relative !important;
+  background: var(--grad-hero-sweep) !important;
+  border-bottom: 1px solid rgba(3, 25, 91, 0.1);
+  min-height: 0 !important;
+  padding-top: clamp(78px, 6.2vw, 94px) !important;
+  padding-bottom: 0 !important;
+}
+
+/* Large crisp orbital circle backdrop on the right */
+.home-page .home-hero::before {
+  top: -12vw !important;
+  right: -6vw !important;
+  width: min(56vw, 760px) !important;
+  height: min(56vw, 760px) !important;
+  border: 1px solid rgba(3, 25, 91, 0.16) !important;
+  background:
+    radial-gradient(circle at 64% 34%, transparent 0 24%, rgba(203, 233, 253, 0.34) 24.1% 24.4%, transparent 24.5%),
+    radial-gradient(circle at 50% 50%, rgba(203, 233, 253, 0.14) 0 46%, rgba(55, 129, 252, 0.18) 46.2% 68%, transparent 68.5%) !important;
+}
+
+/* Translucent luminous blue glass sphere layered behind the 3D coin */
+.home-page .home-hero::after {
+  right: 3% !important;
+  bottom: -2% !important;
+  width: min(42vw, 560px) !important;
+  height: min(42vw, 560px) !important;
+  border: 1px solid rgba(203, 233, 253, 0.38) !important;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(203, 233, 253, 0.44) 0%, rgba(106, 178, 253, 0.28) 52%, rgba(55, 129, 252, 0.22) 100%) !important;
+  box-shadow: inset 0 2px 18px rgba(203, 233, 253, 0.48), 0 20px 56px rgba(11, 44, 177, 0.16) !important;
+}
+
+.home-page .home-hero .home-eyebrow {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--blue-800) !important;
+}
+
+.home-page .home-signal {
+  background: var(--blue-800) !important;
+  box-shadow: 0 0 0 4px rgba(25, 81, 252, 0.18) !important;
+}
+
+.home-page .home-hero h1,
+.home-page .home-hero h1 > .home-hero__headline-line:first-child {
+  color: var(--blue-950) !important;
+  -webkit-text-fill-color: var(--blue-950) !important;
+  background: none !important;
+}
+
+.home-page .home-hero h1 > .home-hero__headline-line--accent {
+  background: linear-gradient(90deg, #0b2cb1 0%, #1951fc 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: var(--blue-800) !important;
+}
+
+.home-page .home-hero .home-lead {
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-hero .home-text-link--cta {
+  border: 1px solid rgba(3, 25, 91, 0.48) !important;
+  border-radius: var(--radius-control) !important;
+  background: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: none !important;
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-hero .home-text-link--cta:is(:hover, :focus-visible) {
+  border-color: var(--blue-800) !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: var(--blue-950) !important;
+}
+
+/* Clean hairline-divided 3-column paths directly over the gradient */
+.home-page .home-hero .home-paths {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(3, 25, 91, 0.16) !important;
+  margin-top: 22px !important;
+  padding-top: 0 !important;
+  gap: 0 !important;
+  background: linear-gradient(90deg, rgba(226, 242, 255, 0) 0%, rgba(203, 233, 253, 0.16) 58%, rgba(203, 233, 253, 0.32) 100%);
+}
+
+.home-page .home-hero .home-paths article,
+.home-page .home-hero .home-paths article:first-child,
+.home-page .home-hero .home-paths article:last-child {
+  padding: 20px var(--aair-space) 22px 0 !important;
+  border: 0 !important;
+  border-right: 1px solid rgba(3, 25, 91, 0.16) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.home-page .home-hero .home-paths article + article {
+  padding-left: var(--aair-space) !important;
+}
+
+.home-page .home-hero .home-paths article:last-child {
+  border-right: 0 !important;
+}
+
+.home-page .home-hero .home-paths .home-eyebrow {
+  color: var(--blue-800) !important;
+}
+
+.home-page .home-hero .home-paths h2 {
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-hero .home-paths p {
+  color: #102863 !important;
+}
+
+.home-page .home-hero .home-paths .home-text-link {
+  color: var(--blue-950) !important;
+}
+
+/* Glossy 3D White-Ice KDAI Lab Circular Medallion & Orbit Nodes */
+.home-page .home-logo-3d__orbit {
+  border-color: rgba(203, 233, 253, 0.45) !important;
+}
+
+.home-page .home-logo-3d__orbit--inner {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.home-page .home-logo-3d__node {
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.92), 0 8px 20px rgba(3, 25, 91, 0.28) !important;
+}
+
+.home-page .home-logo-3d__node--sun,
+.home-page .home-logo-3d__node--clay {
+  background: linear-gradient(180deg, #1951fc 0%, #0b2cb1 100%) !important;
+}
+
+.home-page .home-logo-3d__card {
+  aspect-ratio: 1 / 1;
+}
+
+.home-page .home-logo-3d__card::before {
+  background: linear-gradient(180deg, #7bc0fd 0%, #0b2cb1 100%) !important;
+  box-shadow: 0 28px 54px rgba(3, 25, 91, 0.34), 0 0 42px rgba(203, 233, 253, 0.45) !important;
+}
+
+.home-page .home-logo-3d__face {
+  aspect-ratio: 1 / 1;
+  border: 2px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 2px 10px rgba(255, 255, 255, 0.96),
+    inset 0 -10px 24px rgba(55, 129, 252, 0.22),
+    0 24px 52px rgba(3, 25, 91, 0.28) !important;
+}
+
+.home-page .home-logo-3d__face::after {
+  border-color: rgba(55, 129, 252, 0.24) !important;
+}
+
+.home-page .home-logo-3d__face--front {
+  background: radial-gradient(circle at 32% 24%, #ffffff 0%, #eef7ff 58%, #cbe9fd 100%) !important;
+}
+
+.home-page .home-logo-3d__face--back {
+  background: radial-gradient(circle at 34% 26%, #ffffff 0%, #e7f4ff 58%, #bde2fd 100%) !important;
+}
+
+.home-page .home-logo-3d__wordmark {
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-logo-3d__wordmark em,
+.home-page .home-logo-3d__caption {
+  color: var(--ink-secondary) !important;
+}
+
+/* Smooth ice-blue downstream sections */
+.home-page .home-team-teaser {
+  background: linear-gradient(108deg, #e0f1ff 0%, #cbe9fd 65%, #9fd2fe 100%) !important;
+}
+
+.home-page .home-footer {
+  background: linear-gradient(180deg, #eef6ff 0%, #dceefe 100%) !important;
+}
+
+.home-page .home-features {
+  background: var(--surface-soft) !important;
+}
+
+.home-page .home-feature-grid .home-feature {
+  background: linear-gradient(180deg, #ffffff 0%, #f2f8ff 100%) !important;
+}
+
+.home-page .home-feature-grid .home-feature:hover,
+.home-page .home-footer__social-link:is(:hover, :focus-visible) {
+  background: linear-gradient(180deg, #ffffff 0%, #e2f1fe 100%) !important;
+}
+
+/* Deep glossy navy-to-cobalt Workflow & CTA showcase */
+.home-page .home-workflow {
+  background:
+    radial-gradient(760px circle at 22% 20%, rgba(25, 81, 252, 0.34), transparent 60%),
+    radial-gradient(640px circle at 85% 85%, rgba(55, 129, 252, 0.22), transparent 58%),
+    var(--grad-deep) !important;
+}
+
+.home-page .home-workflow :is(h2, h3) {
+  color: #ffffff !important;
+}
+
+.home-page .home-workflow :is(.home-eyebrow, .home-step-number, .home-step-role, small) {
+  color: var(--blue-100) !important;
+}
+
+.home-page .home-workflow__intro > p:not(.home-eyebrow),
+.home-page .home-steps p {
+  color: rgba(203, 233, 253, 0.84) !important;
+}
+
+.home-page .home-workflow__intro > .home-text-link {
+  color: var(--blue-100) !important;
+}
+
+.home-page .home-workflow__intro > .home-text-link:is(:hover, :focus-visible) {
+  background: var(--grad-primary) !important;
+  color: #ffffff !important;
+  outline-color: var(--blue-100) !important;
+}
+
+.home-page .home-pipeline > li {
+  color: #ffffff;
+}
+
+.home-page .home-pipeline > li:last-child {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, #cbe9fd 0%, #7bc0fd 58%, #3781fc 100%);
+  color: var(--blue-950);
+}
+
+.home-page .home-pipeline > li:not(:last-child)::after {
+  color: var(--blue-100);
+}
+
+.home-page .home-about__identity {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(224, 240, 254, 0.9)),
+    repeating-linear-gradient(90deg, transparent 0 49px, rgba(55, 129, 252, 0.08) 50px 51px),
+    repeating-linear-gradient(0deg, transparent 0 49px, rgba(55, 129, 252, 0.08) 50px 51px) !important;
+}
+
+.home-page .home-cta {
+  background:
+    radial-gradient(560px circle at 84% 50%, rgba(55, 129, 252, 0.34), transparent 62%),
+    var(--grad-deep) !important;
+}
+
+.home-page .home-cta::before {
+  background:
+    radial-gradient(circle at 84% 50%, rgba(203, 233, 253, 0.65) 0 4%, transparent 4.2%),
+    radial-gradient(circle at 84% 50%, transparent 0 18%, rgba(55, 129, 252, 0.28) 18.2% 18.7%, transparent 18.9% 35%, rgba(203, 233, 253, 0.14) 35.2% 35.6%, transparent 35.8%) !important;
+}
+
+.home-page .home-cta :is(.home-eyebrow, p:last-child, .home-cta__secondary) {
+  color: var(--blue-100) !important;
+}
+
+.home-page .home-cta h2 {
+  color: #ffffff !important;
+}
+
+.home-page .home-cta .home-cta__secondary {
+  border-color: rgba(203, 233, 253, 0.6) !important;
+}
+
+.home-page .home-cta .home-button {
+  border-color: rgba(255, 255, 255, 0.88) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #cbe9fd 100%) !important;
+  color: var(--blue-950) !important;
+}
+
+.home-page .home-cta .home-button:is(:hover, :focus-visible) {
+  border-color: var(--blue-100) !important;
+  background: var(--grad-primary-hover) !important;
+  color: #ffffff !important;
+}

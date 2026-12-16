@@ -216,3 +216,21 @@ test('account guidelines reuse the existing modal and restore the visible accoun
     assert.deepEqual(calls, [])
   } finally { w.close() }
 })
+
+test('workspace theme toggle switches between Light Ice and Dark Obsidian and persists preference without API calls', () => {
+  const { w, calls } = setup('ADMIN', 'Dashboard.html')
+  try {
+    const toggle = w.document.querySelector('.aair-ws-theme-toggle')
+    assert.ok(toggle)
+    assert.equal(w.document.body.classList.contains('aair-ws-dark'), false)
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false')
+    toggle.click()
+    assert.equal(w.document.body.classList.contains('aair-ws-dark'), true)
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true')
+    assert.equal(w.localStorage.getItem('aair:workspace:theme'), 'dark')
+    toggle.click()
+    assert.equal(w.document.body.classList.contains('aair-ws-dark'), false)
+    assert.equal(w.localStorage.getItem('aair:workspace:theme'), 'light')
+    assert.deepEqual(calls, [])
+  } finally { w.close() }
+})

@@ -1,3 +1,4 @@
+@import url('./tokens.css');
 /* ==========================================================================
    AAIR LAB x JELLY KEY DESIGN SYSTEM: ANIMATIONS & TACTILE BUTTONS
    Inspired by Artisan Resin Keycap Craftsmanship & Precision Engineering
@@ -5,42 +6,47 @@
    ========================================================================== */
 
 :root {
-  /* --- AAIR Brand Core Palette --- */
-  --aair-navy: var(--aair-color-navy, #0A3D91);           /* Knowledge Graph - Foundation */
-  --aair-blue: var(--aair-color-blue, #0066CC);           /* Artificial Intelligence - Cobalt */
-  --aair-cyan: var(--aair-color-cyan, #00A3B5);           /* Intelligent Solutions - Teal/Cyan */
-  --aair-green: var(--aair-color-green, #22B573);          /* Quality & Trust - Emerald */
+  /* --- AAIR Brand Core Palette (from tokens.css) --- */
+  --aair-navy: var(--aair-color-navy, var(--blue-950));
+  --aair-cobalt: var(--blue-800);
+  --aair-blue: var(--aair-color-blue, var(--blue-600));
+  --aair-azure: var(--blue-500);
+  --aair-cyan: var(--aair-color-cyan, var(--blue-500));
+  --aair-ice: var(--blue-100);
+  --aair-green: var(--aair-color-green, #22B573);
   
   /* --- AAIR Neutral Palette --- */
-  --aair-charcoal: var(--aair-color-charcoal, #1F2937);       /* Dark Obsidian */
-  --aair-slate: var(--aair-color-slate, #4B5563);          /* Secondary Text */
-  --aair-gray: var(--aair-color-muted, #9CA3AF);           /* Muted / Caption */
-  --aair-border: var(--aair-color-border, #E5E7EB);         /* Subtle Border */
-  --aair-bg: var(--aair-color-surface, #F5F7FA);             /* Surface / Canvas */
+  --aair-charcoal: var(--aair-color-charcoal, var(--ink-primary));
+  --aair-slate: var(--aair-color-slate, var(--ink-secondary));
+  --aair-gray: var(--aair-color-muted, var(--ink-muted));
+  --aair-border: var(--aair-color-border, var(--border-subtle));
+  --aair-bg: var(--aair-color-surface, var(--surface-canvas));
   --aair-white: var(--aair-color-white, #FFFFFF);
 
-  /* --- Jelly Key Artisan Gradients (Resin Depth) --- */
-  --jelly-gradient-primary: linear-gradient(135deg, #0A3D91 0%, #0066CC 55%, #00A3B5 100%);
-  --jelly-gradient-hover: linear-gradient(135deg, #0d4ab0 0%, #0077ee 55%, #00bcd4 100%);
-  --jelly-gradient-cyan: linear-gradient(135deg, #0066CC 0%, #00A3B5 100%);
-  --jelly-gradient-emerald: linear-gradient(135deg, #00A3B5 0%, #22B573 100%);
-  --jelly-gradient-dark: linear-gradient(145deg, #1F2937 0%, #111827 100%);
-  --jelly-gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 247, 250, 0.78) 100%);
+  /* --- Glossy 3D Blue Capsule Gradients --- */
+  --jelly-gradient-primary: var(--grad-primary);
+  --jelly-gradient-hover: var(--grad-primary-hover);
+  --jelly-gradient-deep: var(--grad-deep);
+  --jelly-gradient-cyan: linear-gradient(180deg, #7bc0fd 0%, #3781fc 52%, #1951fc 100%);
+  --jelly-gradient-ice: var(--grad-ice);
+  --jelly-gradient-emerald: var(--grad-primary);
+  --jelly-gradient-dark: var(--grad-deep);
+  --jelly-gradient-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 246, 255, 0.88) 100%);
 
   /* --- Tactile Mechanical Physics & Springs --- */
   --jelly-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --jelly-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --jelly-transition: all 0.22s var(--jelly-spring);
+  --jelly-transition: transform 0.22s var(--jelly-spring), background 0.22s ease, border-color 0.22s ease, color 0.18s ease, opacity 0.18s ease;
 
-  /* --- Tactile Elevation & Luminous Glows --- */
-  --jelly-depth-sm: 0 2px 0 rgba(10, 61, 145, 0.2), 0 3px 6px rgba(10, 61, 145, 0.08);
-  --jelly-depth-md: 0 3px 0 rgba(10, 61, 145, 0.28), 0 6px 16px -2px rgba(10, 61, 145, 0.18);
-  --jelly-depth-hover: 0 4px 0 rgba(10, 61, 145, 0.32), 0 12px 24px -4px rgba(0, 163, 181, 0.38);
-  --jelly-depth-active: 0 1px 0 rgba(10, 61, 145, 0.4), 0 2px 4px rgba(10, 61, 145, 0.15);
+  /* --- Specular Bevel Elevation & Luminous Glows --- */
+  --jelly-depth-sm: var(--shadow-capsule-sm);
+  --jelly-depth-md: var(--shadow-capsule);
+  --jelly-depth-hover: var(--shadow-capsule-hover);
+  --jelly-depth-active: var(--shadow-capsule-active);
   
-  --jelly-glow-cyan: 0 0 22px rgba(0, 163, 181, 0.45);
-  --jelly-glow-blue: 0 0 24px rgba(0, 102, 204, 0.45);
-  --jelly-glow-green: 0 0 20px rgba(34, 181, 115, 0.4);
+  --jelly-glow-cyan: 0 2px 8px rgba(55, 129, 252, 0.2);
+  --jelly-glow-blue: 0 2px 8px rgba(25, 81, 252, 0.2);
+  --jelly-glow-green: 0 2px 8px rgba(34, 181, 115, 0.2);
 }
 
 /* ==========================================================================
@@ -56,13 +62,13 @@
 /* Rhythmic breathing glow for status dots, active elements, live AI status */
 @keyframes jelly-glow-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(0, 163, 181, 0.55), 0 0 8px rgba(0, 163, 181, 0.4);
+    box-shadow: 0 0 0 0 rgba(55, 129, 252, 0.58), 0 0 10px rgba(203, 233, 253, 0.45);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(0, 163, 181, 0), 0 0 14px rgba(0, 163, 181, 0.2);
+    box-shadow: 0 0 0 8px rgba(55, 129, 252, 0), 0 0 16px rgba(55, 129, 252, 0.24);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 163, 181, 0), 0 0 8px rgba(0, 163, 181, 0.4);
+    box-shadow: 0 0 0 0 rgba(55, 129, 252, 0), 0 0 10px rgba(203, 233, 253, 0.45);
   }
 }
 
@@ -321,9 +327,9 @@ button.manual-navbar__logout:hover,
 .aair-navbar__logout:hover,
 #raLogout:hover,
 #logoutButton:hover {
-  background: rgba(255, 255, 255, 0.28) !important;
-  border-color: rgba(255, 255, 255, 0.9) !important;
-  box-shadow: 0 4px 16px rgba(0, 163, 181, 0.4), inset 0 1px 0 #ffffff !important;
+  background: linear-gradient(180deg, rgba(203, 233, 253, 0.24) 0%, rgba(25, 81, 252, 0.22) 100%) !important;
+  border-color: rgba(203, 233, 253, 0.85) !important;
+  box-shadow: 0 4px 18px rgba(55, 129, 252, 0.45), inset 0 1px 0 #cbe9fd !important;
   transform: translateY(-1.5px) scale(1.02) !important;
   color: #ffffff !important;
 }
@@ -349,7 +355,7 @@ button[id*="refresh"] {
   min-height: 38px !important;
   padding: 0 16px !important;
   border-radius: 8px !important;
-  border: 1px solid rgba(0, 163, 181, 0.4) !important;
+  border: 1px solid rgba(55, 129, 252, 0.45) !important;
   background: var(--jelly-gradient-primary) !important;
   color: #ffffff !important;
   font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
@@ -396,8 +402,11 @@ select[aria-label*="Time"] {
   height: 38px !important;
   min-height: 38px !important;
   min-width: 145px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
   padding-left: 14px !important;
   padding-right: 38px !important; /* Plenty of room so text NEVER overlaps the arrow */
+  line-height: 36px !important;
   border-radius: 8px !important;
   border: 1px solid #cbd5e1 !important;
   background-color: #ffffff !important;
@@ -410,7 +419,7 @@ select[aria-label*="Time"] {
   transition: all 0.2s var(--jelly-spring) !important;
   
   /* Modern clean chevron arrow positioned strictly at right: 12px */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%230066CC' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%231951fc' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
   background-position: right 12px center !important;
   background-repeat: no-repeat !important;
   background-size: 15px 15px !important;
@@ -425,8 +434,8 @@ select[aria-label*="Time"] {
 #statsMode:hover,
 .filter-select:hover,
 .admin-filter-select:hover {
-  border-color: var(--aair-cyan) !important;
-  box-shadow: 0 0 0 1px var(--aair-cyan), 0 3px 8px rgba(0, 163, 181, 0.15) !important;
+  border-color: #3781fc !important;
+  box-shadow: 0 0 0 1px #3781fc, 0 4px 12px rgba(25, 81, 252, 0.2) !important;
 }
 
 .manager-time-select:focus,
@@ -437,8 +446,8 @@ select[aria-label*="Time"] {
 .filter-select:focus,
 .admin-filter-select:focus {
   outline: none !important;
-  border-color: var(--aair-blue) !important;
-  box-shadow: 0 0 0 3px rgba(0, 163, 181, 0.25) !important;
+  border-color: #1951fc !important;
+  box-shadow: 0 0 0 3px rgba(55, 129, 252, 0.28) !important;
 }
 
 /* 4. ADMIN ROLE BUTTONS */
@@ -481,27 +490,27 @@ button[data-sort] {
 }
 
 .manager-icon-button:hover {
-  border-color: var(--aair-cyan) !important;
+  border-color: #3781fc !important;
   color: var(--aair-navy) !important;
-  background: #f0f9fc !important;
-  box-shadow: 0 4px 10px rgba(0, 163, 181, 0.2) !important;
+  background: #e8f3fe !important;
+  box-shadow: 0 4px 12px rgba(25, 81, 252, 0.22) !important;
   transform: translateY(-1.5px) scale(1.05) !important;
 }
 
 /* 6. AI & MANUAL LABELER BUTTONS */
 .task-toolbar-button--run {
-  background: linear-gradient(135deg, #ffffff 0%, #f0f9fc 100%) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #e4f3ff 100%) !important;
   color: var(--aair-navy) !important;
-  border: 1.5px solid var(--aair-cyan) !important;
-  box-shadow: 0 2px 0 rgba(0, 163, 181, 0.2), 0 3px 8px rgba(0, 163, 181, 0.12) !important;
+  border: 1.5px solid #3781fc !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(25, 81, 252, 0.18) !important;
   font-weight: 700 !important;
 }
 
 .task-toolbar-button--run:hover:not(:disabled) {
-  background: linear-gradient(135deg, #e6f7fa 0%, #d0f0f7 100%) !important;
-  color: var(--aair-blue) !important;
-  border-color: var(--aair-blue) !important;
-  box-shadow: 0 4px 14px rgba(0, 163, 181, 0.35) !important;
+  background: linear-gradient(180deg, #cbe9fd 0%, #99d0fe 100%) !important;
+  color: var(--aair-navy) !important;
+  border-color: #1951fc !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(55, 129, 252, 0.36) !important;
   transform: translateY(-1.5px);
 }
 
@@ -523,10 +532,10 @@ button[data-sort] {
 }
 
 .task-toolbar-button--save.is-dirty:not(:disabled) {
-  border-color: var(--aair-cyan) !important;
+  border-color: #3781fc !important;
   color: var(--aair-navy) !important;
-  background: #edf8fb !important;
-  box-shadow: 0 2px 0 rgba(0, 163, 181, 0.25), 0 4px 10px rgba(0, 163, 181, 0.15) !important;
+  background: #e4f2fe !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(25, 81, 252, 0.2) !important;
   animation: jelly-glow-pulse 2.2s infinite;
 }
 
@@ -534,7 +543,7 @@ button[data-sort] {
 .manual-submit-button {
   background: var(--jelly-gradient-primary) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(0, 163, 181, 0.4) !important;
+  border: 1px solid rgba(55, 129, 252, 0.45) !important;
   box-shadow: var(--jelly-depth-sm) !important;
   font-weight: 700 !important;
 }
@@ -548,15 +557,16 @@ button[data-sort] {
 
 /* 7. REVIEWER ROLE (PAIR REVIEW WORKSPACE) */
 .approve-button {
-  background: linear-gradient(135deg, #0A3D91 0%, #0066CC 50%, #22B573 100%) !important;
+  background: linear-gradient(180deg, #3781fc 0%, #1951fc 52%, #0b2cb1 100%) !important;
   color: #fff !important;
-  box-shadow: 0 3px 0 rgba(10, 61, 145, 0.3), 0 6px 16px rgba(34, 181, 115, 0.25) !important;
-  border: 1px solid rgba(34, 181, 115, 0.4) !important;
+  box-shadow: var(--jelly-depth-md) !important;
+  border: 1px solid rgba(203, 233, 253, 0.5) !important;
   font-weight: 700 !important;
 }
 
 .approve-button:hover:not(:disabled) {
-  box-shadow: 0 4px 0 rgba(10, 61, 145, 0.35), 0 10px 24px rgba(34, 181, 115, 0.45) !important;
+  background: var(--jelly-gradient-hover) !important;
+  box-shadow: var(--jelly-depth-hover) !important;
   transform: translateY(-2px);
 }
 
@@ -569,7 +579,7 @@ button[data-sort] {
 }
 
 .value-cell:hover {
-  background: rgba(0, 163, 181, 0.08);
+  background: rgba(55, 129, 252, 0.08);
 }
 
 .value-cell input[type="radio"] {
@@ -606,7 +616,7 @@ button[data-sort] {
 /* 9. TERMINOLOGY ROLE BUTTONS */
 .term-button {
   background: var(--jelly-gradient-primary) !important;
-  border-color: rgba(0, 163, 181, 0.35) !important;
+  border-color: rgba(55, 129, 252, 0.35) !important;
   box-shadow: var(--jelly-depth-sm) !important;
 }
 
@@ -653,10 +663,10 @@ button[data-sort] {
 .aa-pagination button:hover:not(:disabled),
 .session-pagination button:hover:not(:disabled),
 .pagination-button:hover:not(:disabled) {
-  border-color: var(--aair-cyan) !important;
+  border-color: #3781fc !important;
   color: var(--aair-navy) !important;
-  background: #f0f9fc !important;
-  box-shadow: 0 3px 0 rgba(0, 163, 181, 0.25), 0 4px 10px rgba(0, 163, 181, 0.15) !important;
+  background: #e8f3fe !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(25, 81, 252, 0.2) !important;
   transform: translateY(-1.5px) !important;
 }
 
@@ -671,10 +681,10 @@ button[data-sort] {
 .users-pagination button[aria-current="page"],
 .aa-pagination button.is-active,
 .session-pagination button[aria-current="page"] {
-  border-color: var(--aair-blue) !important;
+  border-color: rgba(203, 233, 253, 0.55) !important;
   background: var(--jelly-gradient-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 0 rgba(10, 61, 145, 0.35), 0 4px 12px rgba(0, 163, 181, 0.25) !important;
+  box-shadow: var(--jelly-depth-sm) !important;
 }
 
 /* 11. TACTILE KEYCAP CHIPS & MINI BUTTONS */
@@ -686,19 +696,19 @@ button[data-sort] {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  border: 1px solid rgba(0, 163, 181, 0.3);
-  background: #f0f9fc;
+  border: 1px solid rgba(55, 129, 252, 0.35);
+  background: linear-gradient(180deg, #cbe9fd 0%, #a4d5fe 100%);
   color: var(--aair-navy);
-  box-shadow: 0 1px 0 rgba(0, 163, 181, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(25, 81, 252, 0.18);
   cursor: pointer;
   transition: var(--jelly-transition);
 }
 
 .annotation-page-chip:hover:not(:disabled) {
-  background: var(--aair-cyan);
+  background: var(--jelly-gradient-primary);
   color: #ffffff;
-  border-color: var(--aair-cyan);
-  box-shadow: 0 3px 10px rgba(0, 163, 181, 0.35);
+  border-color: rgba(203, 233, 253, 0.5);
+  box-shadow: var(--jelly-depth-sm);
   transform: translateY(-1px) scale(1.03);
 }
 
@@ -726,15 +736,15 @@ button[data-sort] {
 
 .file-button:hover {
   transform: translateX(3px);
-  background: #f3f9fb !important;
+  background: #eef6ff !important;
 }
 
 .file-button.is-active {
-  border-left-color: var(--aair-cyan) !important;
-  background: linear-gradient(90deg, #edf8fb 0%, #ffffff 100%) !important;
+  border-left-color: #1951fc !important;
+  background: linear-gradient(90deg, rgba(203, 233, 253, 0.55) 0%, #ffffff 100%) !important;
   color: var(--aair-navy) !important;
   font-weight: 700 !important;
-  box-shadow: inset 3px 0 0 var(--aair-cyan), 0 2px 8px rgba(0, 163, 181, 0.1);
+  box-shadow: inset 3px 0 0 #1951fc, 0 3px 10px rgba(25, 81, 252, 0.12);
 }
 
 /* 14. INPUT FIELDS FOCUS (POLISHED RESIN HIGHLIGHT) */
@@ -742,8 +752,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none !important;
-  border-color: var(--aair-cyan) !important;
-  box-shadow: 0 0 0 3px rgba(0, 163, 181, 0.18), 0 1px 3px rgba(0, 163, 181, 0.1) !important;
+  border-color: #3781fc !important;
+  box-shadow: 0 0 0 3px rgba(55, 129, 252, 0.22), 0 2px 6px rgba(25, 81, 252, 0.12) !important;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -763,7 +773,7 @@ textarea:focus {
 .home-feature:hover,
 .manager-kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(10, 61, 145, 0.08), 0 4px 10px -2px rgba(0, 163, 181, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 28px -6px rgba(25, 81, 252, 0.18), 0 4px 12px -2px rgba(3, 25, 91, 0.1);
 }
 
 /* ==========================================================================
@@ -794,7 +804,7 @@ header.w-full.h-12 input[type="text"],
 header.w-full.h-12 input[type="text"]:focus,
 .function-toolbar input[type="text"]:focus {
   border-color: var(--aair-secondary) !important;
-  box-shadow: 0 0 0 3px rgba(0, 163, 181, 0.25), inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  box-shadow: 0 0 0 3px rgba(55, 129, 252, 0.25), inset 0 1px 2px rgba(3, 25, 91, 0.04) !important;
   outline: none !important;
 }
 
@@ -826,7 +836,7 @@ header.w-full.h-12 select:hover,
 header.w-full.h-12 select:focus,
 .function-toolbar select:focus {
   border-color: var(--aair-secondary) !important;
-  box-shadow: 0 0 0 3px rgba(0, 163, 181, 0.2) !important;
+  box-shadow: 0 0 0 3px rgba(55, 129, 252, 0.22) !important;
   outline: none !important;
 }
 
@@ -838,7 +848,7 @@ header.w-full.h-12 button[onclick*="reload"],
   min-height: 34px !important;
   padding: 0 14px !important;
   border-radius: 8px !important;
-  border: 1px solid rgba(0, 163, 181, 0.4) !important;
+  border: 1px solid rgba(55, 129, 252, 0.45) !important;
   background: var(--jelly-gradient-primary) !important;
   color: #ffffff !important;
   font-size: 12px !important;
@@ -886,7 +896,7 @@ header.w-full.h-12 button[onclick*="reload"]:hover .material-symbols-outlined,
 #permissionToolbarSave:not(:disabled),
 #permissionToolbarSave.permission-toolbar-save {
   background: var(--jelly-gradient-primary) !important;
-  border: 1px solid rgba(0, 163, 181, 0.4) !important;
+  border: 1px solid rgba(55, 129, 252, 0.45) !important;
   color: #ffffff !important;
   box-shadow: var(--jelly-depth-sm) !important;
   cursor: pointer !important;
@@ -926,7 +936,7 @@ header.w-full.h-12 button[onclick*="reload"]:hover .material-symbols-outlined,
   transform: translateY(-1px) !important;
   border-color: var(--aair-secondary) !important;
   color: var(--aair-secondary) !important;
-  box-shadow: 0 2px 8px rgba(0, 163, 181, 0.2) !important;
+  box-shadow: 0 2px 8px rgba(25, 81, 252, 0.24) !important;
 }
 
 #permissionSave,
@@ -964,9 +974,9 @@ header.manual-navbar,
 header.review-topbar {
   height: 58px !important;
   min-height: 58px !important;
-  background: linear-gradient(90deg, #0A3D91 0%, #0066CC 60%, #008AB8 100%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 2px 10px rgba(10, 61, 145, 0.12) !important;
+  background: linear-gradient(180deg, #0b2cb1 0%, #03195b 100%) !important;
+  border-bottom: 1px solid rgba(203, 233, 253, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(203, 233, 253, 0.35), 0 6px 20px rgba(3, 25, 91, 0.35) !important;
   color: #ffffff !important;
 }
 
@@ -1135,7 +1145,7 @@ header.w-full.h-12,
   height: 48px !important;
   flex: 0 0 48px !important;
   border: 4px solid #E5E7EB !important;
-  border-top-color: #0B5ED7 !important;
+  border-top-color: #1951fc !important;
   border-radius: 50% !important;
   animation: spin 0.8s linear infinite !important;
 }
@@ -1164,11 +1174,16 @@ select,
 #taskSessionFilter,
 #sessionFilter,
 select.bg-surface {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
   padding-left: 12px !important;
-  padding-right: 34px !important;
+  padding-right: 36px !important;
   min-width: 130px !important;
   height: 36px !important;
-  line-height: 1.4 !important;
+  line-height: 34px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
@@ -1188,8 +1203,8 @@ select:hover,
 .filter-select:hover,
 .admin-filter-select:hover,
 #managerTimeFilter:hover {
-  border-color: #008AB8 !important;
-  box-shadow: 0 2px 6px rgba(0, 138, 184, 0.14) !important;
+  border-color: #3781fc !important;
+  box-shadow: 0 3px 10px rgba(25, 81, 252, 0.16) !important;
 }
 
 select:focus,
@@ -1197,8 +1212,8 @@ select:focus,
 .filter-select:focus,
 .admin-filter-select:focus,
 #managerTimeFilter:focus {
-  border-color: #0066CC !important;
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.16) !important;
+  border-color: #1951fc !important;
+  box-shadow: 0 0 0 3px rgba(55, 129, 252, 0.22) !important;
   outline: none !important;
 }
 
@@ -1230,17 +1245,17 @@ select:focus,
 #permissionToolbarSave:not(:disabled),
 #permissionSave:not(:disabled) {
   background: var(--jelly-gradient-primary) !important;
-  box-shadow: 0 2px 8px rgba(0, 102, 204, 0.35) !important;
+  box-shadow: var(--jelly-depth-sm) !important;
   color: #ffffff !important;
 }
 #permissionToolbarSave:not(:disabled):hover,
 #permissionSave:not(:disabled):hover {
   transform: translateY(-1.5px) scale(1.02) !important;
-  box-shadow: 0 4px 14px rgba(0, 102, 204, 0.45) !important;
+  box-shadow: var(--jelly-depth-hover) !important;
 }
 
 .permission-check {
-  accent-color: #0066CC !important;
+  accent-color: #1951fc !important;
   width: 16px !important;
   height: 16px !important;
   border-radius: 4px !important;
@@ -1249,25 +1264,25 @@ select:focus,
 
 #permissionSticky {
   backdrop-filter: blur(12px) !important;
-  background: rgba(255, 255, 255, 0.94) !important;
-  box-shadow: 0 10px 30px rgba(10, 61, 145, 0.16) !important;
+  background: rgba(242, 248, 255, 0.94) !important;
+  box-shadow: 0 12px 32px rgba(3, 25, 91, 0.18) !important;
 }
 
 #adminLogTable tbody tr {
   transition: background-color 0.15s ease !important;
 }
 #adminLogTable tbody tr:hover {
-  background-color: #f8fafc !important;
+  background-color: #eef5ff !important;
 }
 #adminLogTable a,
 #adminLogTable button[data-view-log] {
-  color: #0066CC !important;
+  color: #1951fc !important;
   font-weight: 600 !important;
   transition: all 0.15s ease !important;
 }
 #adminLogTable a:hover,
 #adminLogTable button[data-view-log]:hover {
-  color: #0A3D91 !important;
+  color: #03195b !important;
   text-decoration: underline !important;
 }
 
@@ -1285,19 +1300,19 @@ select:focus,
   min-height: 48px !important;
   margin-top: 10px !important;
   padding: 12px 24px !important;
-  border-radius: 10px !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  background: linear-gradient(105deg, #1d4ed8 0%, #0066CC 55%, #0e9f9a 100%) !important;
+  border-radius: var(--radius-control) !important;
+  border: 1px solid rgba(203, 233, 253, 0.55) !important;
+  background: var(--grad-primary-deep) !important;
   color: #ffffff !important;
   font-family: var(--ws-font, var(--aair-sans, 'Inter', system-ui, sans-serif)) !important;
   font-size: 15px !important;
   font-weight: 700 !important;
   letter-spacing: -0.01em !important;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  box-shadow: var(--shadow-capsule) !important;
   cursor: pointer !important;
   position: relative !important;
   overflow: hidden !important;
-  transition: all 0.22s var(--jelly-spring) !important;
+  transition: transform 0.22s var(--jelly-spring), background 0.22s ease, opacity 0.2s ease !important;
   box-sizing: border-box !important;
 }
 
@@ -1311,9 +1326,9 @@ select:focus,
 
 .login-submit:hover:not(:disabled),
 .custom-gradient-btn:hover:not(:disabled) {
-  background: linear-gradient(105deg, #1d4ed8 0%, #0066CC 50%, #00A3B5 100%) !important;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32), 0 0 18px rgba(0, 163, 181, 0.35) !important;
-  transform: translateY(-1.5px) !important;
+  background: linear-gradient(180deg, #6ab2fd 0%, #3781fc 48%, #1951fc 100%) !important;
+  box-shadow: var(--shadow-capsule-hover) !important;
+  transform: translateY(-1px) !important;
   color: #ffffff !important;
 }
 
@@ -1324,8 +1339,8 @@ select:focus,
 
 .login-submit:active:not(:disabled),
 .custom-gradient-btn:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985) !important;
-  box-shadow: 0 3px 8px rgba(29, 78, 216, 0.3), inset 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+  transform: translateY(1px) !important;
+  box-shadow: var(--shadow-capsule-active) !important;
 }
 
 .login-submit:disabled,

@@ -1,4 +1,4 @@
-.aa-task-list-page{--row-h:52px;--gap-section:24px;padding:0 24px 40px;background:#f3f7fa}
+.aa-task-list-page{--row-h:52px;--gap-section:24px;padding:0 24px 40px;background:#f0f6fe}
 .aa-task-list-toolbar{margin-inline:-24px!important;padding-inline:24px!important;gap:14px;min-height:58px!important;height:58px!important}
 .aa-task-list-content{padding-top:24px}
 .aa-page-heading{margin-bottom:var(--gap-section)}
@@ -28,7 +28,7 @@
 .aa-task-list-page .aa-due--late{color:#b42318;font-weight:400}
 .aa-overdue-badge{display:inline-flex;margin-left:7px;padding:4px 8px;border-radius:999px;color:#b42318;background:#fef0ef;font-size:12px;font-weight:600;line-height:1}
 .aa-task-list-page .aa-button{min-height:32px;padding:0 12px;border:1px solid #b8c7d2;border-radius:6px;color:#405461;background:#fff;font-size:13px;font-weight:600}
-.aa-task-list-page .aa-button:hover{color:#087da7;background:#f4fafc;filter:none}
+.aa-task-list-page .aa-button:hover{color:#1951fc;background:#eef6ff;filter:none}
 .aa-task-list-page .aa-button.aa-button--urgent{border-color:#b42318;color:#fff;background:#b42318}
 .aa-task-list-page .aa-pagination{margin-top:0;padding:14px;background:#eef4f8}
 .aa-task-list-page .aa-pagination:only-child{display:none}

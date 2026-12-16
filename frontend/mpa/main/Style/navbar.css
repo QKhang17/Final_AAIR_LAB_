@@ -5,7 +5,7 @@
   --aair-nav-font-size: 13px;
   --aair-nav-role-font-size: 12px;
   --aair-nav-avatar-size: 30px;
-  --aair-nav-primary: linear-gradient(90deg, #0A3D91 0%, #0066CC 60%, #008AB8 100%);
+  --aair-nav-primary: var(--grad-deep, linear-gradient(180deg, #0b2cb1 0%, #03195b 100%));
   --aair-nav-active: rgba(255, 255, 255, 0.18);
   --aair-nav-border: rgba(255, 255, 255, 0.18);
 }
@@ -35,7 +35,7 @@
 .aair-navbar .aair-navbar__logout:hover, .aair-navbar .aair-navbar__logout:focus-visible,
 .aair-navbar__logout:hover, .aair-navbar__logout:focus-visible { background:rgba(255,255,255,.2) !important; outline:2px solid rgba(255,255,255,.7) !important; outline-offset:1px !important; }
 .aair-navbar__menu { display:none; width:38px; height:38px; margin-left:8px; border:1px solid rgba(255,255,255,.55); border-radius:6px; color:#fff; background:transparent; cursor:pointer; }
-.aair-dashboard-button { border:1px solid #087da7; color:#fff; background:#087da7; font-weight:700; cursor:pointer; }
+.aair-dashboard-button { border:1px solid #1951fc; color:#fff; background:#1951fc; font-weight:700; cursor:pointer; }
 .aair-dashboard-button:hover:not(:disabled) { background:#066b91; }
 .aair-dashboard-button:disabled { border-color:#b7c7d2; color:#687a89; background:#dce6eb; cursor:not-allowed; opacity:1; }
 

@@ -8,36 +8,36 @@
    1. Tokens, typography, and text rendering
    -------------------------------------------------------------------------- */
 :root {
-  --bg: #FAF8F3;
-  --bg-alt: #F1EDE4;
-  --surface: #FFFFFF;
-  --border: #E4DFD3;
-  --navy: #0A1F44;
-  --navy-hover: #13346B;
-  --teal: #0E6B77;
-  --sand: #C9973F;
-  --ink: #0F172A;
-  --ink-2: #334155;
-  --ink-3: #64748B;
-  --hero-gradient: linear-gradient(115deg, #071A3C 0%, #0E3163 52%, #0D6473 100%);
+  --bg: #eef5ff;
+  --bg-alt: #e1effe;
+  --surface: #ffffff;
+  --border: rgba(55, 129, 252, 0.24);
+  --navy: #03195b;
+  --navy-hover: #0b2cb1;
+  --teal: #1951fc;
+  --sand: #3781fc;
+  --ink: #03195b;
+  --ink-2: #2d4278;
+  --ink-3: #576fa3;
+  --hero-gradient: linear-gradient(180deg, #020614 0%, #03195b 58%, #0b2cb1 100%);
   --font-display: "Newsreader", "Source Serif 4", Georgia, serif;
   --font-ui: "DM Sans", "Inter", "Segoe UI", Arial, sans-serif;
 
   /* Legacy aliases used by the existing home SVG and shared rules. */
   --aair-navy: var(--navy);
-  --aair-blue: var(--navy);
-  --aair-blue-bright: var(--teal);
+  --aair-blue: var(--teal);
+  --aair-blue-bright: #3781fc;
   --aair-teal: var(--teal);
   --aair-muted: var(--ink-2);
   --aair-line: var(--border);
   --aair-sky: var(--bg-alt);
-  --aair-mint: #E8F2EF;
+  --aair-mint: #cbe9fd;
   --aair-lavender: var(--bg-alt);
-  --aair-orbit: rgba(14, 107, 119, 0.42);
-  --aair-orbit-dot: var(--teal);
+  --aair-orbit: rgba(55, 129, 252, 0.42);
+  --aair-orbit-dot: #3781fc;
   --home-ink: var(--ink);
   --home-muted: var(--ink-2);
-  --home-blue: var(--navy);
+  --home-blue: var(--teal);
   --home-teal: var(--teal);
   --home-line: var(--border);
   --home-paper: var(--bg);

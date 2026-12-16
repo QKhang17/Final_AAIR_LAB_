@@ -113,10 +113,13 @@ class WorkspaceServiceReviewSaveTest {
             return review!=null && review.get("id").equals(args[0])?List.of(new HashMap<>(review)):List.of();
         if(sql.startsWith("SELECT n.id,n.label_name")) return annotations(((Number)args[0]).longValue());
         if(sql.startsWith("INSERT INTO review_field_decisions")) {
-            assertEquals(71L,args[0]); mutations.add(sql);
+            assertEquals(71L,args[0]);
+            assertEquals((long) args.length, sql.chars().filter(ch -> ch == '?').count());
+            mutations.add(sql);
             var row = new HashMap<String,Object>();
             row.put("id",100L+decisions.size()); row.put("review_case_id",args[0]); row.put("field_key",args[1]);
-            row.put("field_name",args[2]); row.put("final_value",args[10]); row.put("selected_source",args[11]); row.put("reviewed_by",args[13]);
+            row.put("field_name",args[2]); row.put("final_value",args[10]); row.put("final_source_page",args[11]);
+            row.put("selected_source",args[12]); row.put("reviewed_by",args[14]);
             decisions.put((String)args[1],row);
             return List.of(new HashMap<>(row));
         }
@@ -143,7 +146,7 @@ class WorkspaceServiceReviewSaveTest {
     }
 
     private Map<String,Object> save(long caseId,String key,String source,String value) {
-        return service.saveReviewField(caseId,key,new ReviewFieldDecision(source,value,null));
+        return service.saveReviewField(caseId,key,new ReviewFieldDecision(source,value,null,null));
     }
 
     private void rejects(HttpStatus status,Runnable action) {
@@ -183,7 +186,9 @@ class WorkspaceServiceReviewSaveTest {
 
     @Test void positiveCaseSaveKeepsTheExistingContract() {
         review = review(1,2,40,"PENDING");
-        assertEquals("CUSTOM",save(71,"report_year","CUSTOM","2021 year").get("selected_source"));
+        var saved = service.saveReviewField(71, "report_year", new ReviewFieldDecision("CUSTOM", "2021 year", 3, null));
+        assertEquals("CUSTOM", saved.get("selected_source"));
+        assertEquals(3, saved.get("final_source_page"));
         assertEquals(0,caseInserts);
     }
 

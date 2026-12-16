@@ -57,3 +57,19 @@ test('OCR finds a formatted financial value on the scanned page', () => {
   assert.equal(box.y, 400 / 1600)
   assert.equal(findOcrBbox(tsv, '999999999999 VND', { width: 1200, height: 1600 }), null)
 })
+
+test('OCR matches unit-scaled numbers and slightly noisy Vietnamese labels', () => {
+  const header = 'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext'
+  const row = (word, x, text, line = 1) => `5\t1\t1\t1\t${line}\t${word}\t${x}\t${200 * line}\t80\t24\t92\t${text}`
+  const tsv = [
+    header,
+    row(1, 100, 'Ngành', 1), row(2, 185, 'nghề', 1), row(3, 270, 'kinh', 1), row(4, 355, 'd0anh', 1), row(5, 440, 'và', 1), row(6, 525, 'hoạt', 1), row(7, 610, 'động', 1), row(8, 695, 'chính', 1),
+    row(1, 100, 'Doanh', 2), row(2, 185, 'thu', 2), row(3, 480, '32.682.854', 2),
+  ].join('\n')
+  const labelBox = findOcrBbox(tsv, 'NGÀNH NGHỀ KINH DOANH VÀ HOẠT ĐỘNG CHÍNH', { width: 1200, height: 1600 })
+  assert.ok(labelBox)
+  assert.equal(labelBox.x, 100 / 1200)
+  const scaledNumberBox = findOcrBbox(tsv, '32682854000000 VND', { width: 1200, height: 1600 })
+  assert.ok(scaledNumberBox)
+  assert.equal(scaledNumberBox.x, 480 / 1200)
+})

@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 /**
  * Revokes JWT IDs until their natural expiry. Use a shared store for multi-node deployments.
@@ -25,7 +27,7 @@ public class JwtRevocationService {
         db.update("""
                 INSERT INTO jwt_revocations(token_fingerprint,expires_at) VALUES (?,?)
                 ON CONFLICT (token_fingerprint) DO UPDATE SET expires_at=EXCLUDED.expires_at
-                """, tokenId, expiresAt);
+                """, tokenId, OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC));
     }
 
     @Transactional(readOnly = true)

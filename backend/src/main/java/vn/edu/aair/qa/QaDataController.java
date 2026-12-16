@@ -24,7 +24,7 @@ import java.util.Map;
 @Profile("qa")
 @RequestMapping("/api/qa")
 public class QaDataController {
-    private static final String E2E_PREFIX = "qa_e2e_%";
+    private static final String E2E_PREFIX = "qa_e2e_";
 
     private final JdbcTemplate db;
     private final WorkspaceService workspace;
@@ -46,11 +46,11 @@ public class QaDataController {
         int tasks = db.update("""
                 DELETE FROM annotation_tasks
                 WHERE session_id IN (
-                    SELECT id FROM annotation_sessions WHERE name LIKE ?
+                    SELECT id FROM annotation_sessions WHERE starts_with(name, ?)
                 )
                 """, E2E_PREFIX);
-        int sessions = db.update("DELETE FROM annotation_sessions WHERE name LIKE ?", E2E_PREFIX);
-        int documents = db.update("DELETE FROM documents WHERE title LIKE ?", E2E_PREFIX);
+        int sessions = db.update("DELETE FROM annotation_sessions WHERE starts_with(name, ?)", E2E_PREFIX);
+        int documents = db.update("DELETE FROM documents WHERE starts_with(title, ?)", E2E_PREFIX);
         int auditLogs = db.update("""
                 DELETE FROM audit_logs
                 WHERE actor_id IN (SELECT id FROM users WHERE username LIKE 'qa\\_%' ESCAPE '\\')

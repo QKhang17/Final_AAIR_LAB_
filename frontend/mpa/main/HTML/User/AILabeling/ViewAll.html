@@ -26,7 +26,7 @@
     <link href="../../../Style/basic.css" rel="stylesheet" />
 
     <style>
-        .ai-task-list-page{--task-row-height:52px;--task-muted:#526473;background:#f4f7f9;color:#101828;font-family:Inter,Arial,sans-serif;}
+        .ai-task-list-page{--task-row-height:52px;--task-muted:#526473;background:#f0f6fe;color:#101828;font-family:Inter,Arial,sans-serif;}
         .ai-task-list-page :where(button,input,select,label,th,td){font-family:inherit;}
         .ai-task-list-page .ai-task-toolbar{margin-top:58px!important;height:48px;}
         .ai-task-list-page .ai-task-toolbar input{height:40px!important;font-size:13px;}
@@ -45,14 +45,14 @@
         .ai-task-list-page #taskTable th:nth-child(4),.ai-task-list-page #taskTable td:nth-child(4){width:22%;color:var(--task-muted);font-size:13px!important;font-weight:400!important;}
         .ai-task-list-page #taskTable th:nth-child(5),.ai-task-list-page #taskTable td:nth-child(5){width:18%;}
         .ai-task-list-page #taskTable tbody tr{border-top:1px solid #e5eaee;transition:background .15s ease;}
-        .ai-task-list-page #taskTable tbody tr:hover{background:#f7fbfd;}
+        .ai-task-list-page #taskTable tbody tr:hover{background:#eef6ff;}
         .ai-task-list-page .cell-primary{display:inline-block;color:#101828!important;font-size:14px!important;font-weight:500!important;text-decoration:none;}
-        .ai-task-list-page .cell-primary:hover{text-decoration:underline;color:#075985!important;}
+        .ai-task-list-page .cell-primary:hover{text-decoration:underline;color:#0b2cb1!important;}
         .ai-task-list-page .task-status,.ai-task-list-page .task-type{display:inline-flex;align-items:center;min-height:24px;padding:3px 9px;border-radius:999px;font-size:12px!important;font-weight:600!important;}
         .ai-task-list-page .task-status--pending{color:#475467;background:#f2f4f7;}.ai-task-list-page .task-status--progress{color:#175cd3;background:#dbeafe;}.ai-task-list-page .task-status--submitted{color:#6941c6;background:#f4ebff;}.ai-task-list-page .task-status--approved{color:#067647;background:#dff3e9;}.ai-task-list-page .task-status--rejected{color:#b42318;background:#fee4e2;}
         .ai-task-list-page .task-type{color:#475467;background:#eef2f6;font-weight:500!important;}
-        .ai-task-list-page .task-action{display:inline-flex;align-items:center;justify-content:center;width:84px;height:32px;margin:0!important;border:1px solid #b8c7d1;border-radius:7px;background:#fff;color:#075985;font-size:13px!important;font-weight:600!important;text-decoration:none;}
-        .ai-task-list-page .task-action:hover{background:#eef8fb;border-color:#078bb8;}
+        .ai-task-list-page .task-action{display:inline-flex;align-items:center;justify-content:center;width:84px;height:32px;margin:0!important;border:1px solid #b8c7d1;border-radius:7px;background:#fff;color:#0b2cb1;font-size:13px!important;font-weight:600!important;text-decoration:none;}
+        .ai-task-list-page .task-action:hover{background:#eef8fb;border-color:#1951fc;}
         .ai-task-list-page .task-pagination[hidden]{display:none!important;}
         /* Keep AI Labeler My Tasks identical to the Manual Labeler session view. */
         .ai-task-list-page .ai-task-content{padding:24px!important;}
@@ -71,7 +71,7 @@
         .ai-task-list-page .task-session-header__meta--overdue{color:#b42318;font-weight:700;}
         .ai-task-list-page .task-session-header__meta--complete{color:#067647;font-weight:700;}
         .ai-task-list-page .task-session-progress{height:6px;margin-top:8px;overflow:hidden;border-radius:999px;background:#dbe7eb;}
-        .ai-task-list-page .task-session-progress span{display:block;height:100%;border-radius:inherit;background:#087fa8;}
+        .ai-task-list-page .task-session-progress span{display:block;height:100%;border-radius:inherit;background:#1951fc;}
         .ai-task-list-page .task-session-file td:first-child{padding-left:28px!important;}
         .ai-task-list-page .task-session-file .cell-primary{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .ai-task-list-page .task-session-file .task-action-cell{padding-right:20px!important;text-align:right;}
@@ -79,9 +79,9 @@
         .ai-task-list-page .task-status--pending{color:#9a6700;background:#fff4cc;}
         .ai-task-list-page .task-status--awaiting-review{color:#6941c6;background:#f4ebff;}
         .ai-task-list-page .task-status--returned{color:#b42318;background:#fee4e2;}
-        .ai-task-list-page .task-action--start{border-color:#087fa8;color:#fff!important;background:#087fa8;}
-        .ai-task-list-page .task-action--start:hover{border-color:#075985;color:#fff!important;background:#075985;}
-        .ai-task-list-page .task-action--continue{border-color:#8ccbdc;color:#075985!important;background:#e6f7fb;}
+        .ai-task-list-page .task-action--start{border-color:#1951fc;color:#fff!important;background:#1951fc;}
+        .ai-task-list-page .task-action--start:hover{border-color:#0b2cb1;color:#fff!important;background:#0b2cb1;}
+        .ai-task-list-page .task-action--continue{border-color:#7bc0fd;color:#0b2cb1!important;background:#e6f2fe;}
         .ai-task-list-page .task-action--review,.ai-task-list-page .task-action--view{border-color:#cbd5e1;color:#344054!important;background:#fff;}
         .ai-task-list-page .task-action--review:hover,.ai-task-list-page .task-action--view:hover{border-color:#175cd3;color:#175cd3!important;background:#f8fbff;}
         @media(max-width:800px){.ai-task-page-title{align-items:flex-start;flex-direction:column}.ai-task-list-page #taskTable{min-width:760px}.ai-task-list-page .ai-task-content{padding:16px!important;}}

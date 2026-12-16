@@ -34,7 +34,7 @@
         .session-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin-bottom:32px; }
         .session-stat-card { min-height:184px; box-sizing:border-box; padding:20px 24px; border:1px solid #d5ddea; border-radius:14px; background:#fff; box-shadow:0 2px 8px rgba(16,24,40,.06); }
         .session-stat-card:hover { box-shadow:0 4px 12px rgba(16,24,40,.09); }
-        .session-stat-icon { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#e5f7fa; color:#00849a; }
+        .session-stat-icon { width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#e6f2fe; color:#1951fc; }
         .session-stat-icon .material-symbols-outlined { font-size:21px; font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24; }
         .session-stat-label { margin-top:18px; color:#475467; font-size:14px; line-height:20px; font-weight:500; }
         .session-stat-value { margin-top:2px; color:#101828; font-size:32px; line-height:38px; font-weight:700; }
@@ -45,43 +45,45 @@
         .session-stat-value { order:2; margin:0; white-space:nowrap; }
         .session-stat-label { order:3; margin:0; white-space:nowrap; }
         .session-stat-sub { flex:0 0 100%; order:4; margin:4px 0 0; }
-        .session-table { table-layout:fixed; }
-        .session-table th, .session-table td { padding-left:16px !important; padding-right:16px !important; text-align:left !important; vertical-align:middle; }
-        .session-table th { height:48px; color:#667085; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+        .session-table { table-layout:auto; width:100%; }
+        .session-table th, .session-table td { text-align:left !important; vertical-align:middle; }
+        .session-table th { height:48px; color:#667085; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+        .session-table th:nth-child(4) { white-space:normal; min-width:115px; }
         .session-table tbody tr { height:var(--session-row-h); }
         .session-table tbody td { height:var(--session-row-h); color:#667085; font-size:13px; }
-        .session-table th:nth-child(1), .session-table td:nth-child(1) { width:6%; color:#667085; font-variant-numeric:tabular-nums; }
-        .session-table th:nth-child(2), .session-table td:nth-child(2) { width:22%; }
-        .session-table th:nth-child(3), .session-table td:nth-child(3) { width:10%; }
-        .session-table th:nth-child(4), .session-table td:nth-child(4) { width:20%; }
-        .session-table th:nth-child(5), .session-table td:nth-child(5) { width:14%; }
-        .session-table th:nth-child(6), .session-table td:nth-child(6) { width:10%; }
-        .session-table th:nth-child(7), .session-table td:nth-child(7) { width:8%; }
-        .session-table th:nth-child(8), .session-table td:nth-child(8) { width:10%; }
+        .session-table th:nth-child(1), .session-table td:nth-child(1) { width:1%; white-space:nowrap; color:#667085; font-variant-numeric:tabular-nums; }
+        .session-table th:nth-child(2), .session-table td:nth-child(2) { min-width:130px; max-width:260px; }
+        .session-table th:nth-child(3), .session-table td:nth-child(3) { width:1%; white-space:nowrap; }
+        .session-table th:nth-child(4), .session-table td:nth-child(4) { min-width:115px; }
+        .session-table th:nth-child(5), .session-table td:nth-child(5) { min-width:125px; }
+        .session-table th:nth-child(6), .session-table td:nth-child(6) { width:1%; white-space:nowrap; }
+        .session-table th:nth-child(7), .session-table td:nth-child(7) { min-width:125px; }
+        .session-table th:nth-child(8), .session-table td:nth-child(8) { width:1%; white-space:nowrap; }
         .session-table tbody tr:hover { background:#f7fbfc; }
-        .session-name { color:#101828; font-size:14px; font-weight:500; }
+        .session-name { display:block; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#101828; font-size:14px; font-weight:500; }
         .session-secondary, .session-date { color:#667085; font-size:13px; }
         .session-date[title] { cursor:help; }
         .session-overdue { color:#c4320a; font-weight:600; }
-        .session-type-badge, .session-status-badge { display:inline-flex; align-items:center; min-height:24px; padding:3px 9px; border-radius:999px; font-size:12px; line-height:16px; font-weight:600; }
+        .session-type-badge, .session-status-badge { display:inline-flex; align-items:center; min-height:24px; padding:3px 9px; border-radius:999px; font-size:12px; line-height:16px; font-weight:600; white-space:nowrap; }
         .session-type-badge { background:#eef2f6; color:#475467; }
         .session-status-badge--active { background:#dcfae6; color:#067647; }
         .session-status-badge--draft { background:#f2f4f7; color:#475467; }
         .session-status-badge--closed { background:#e9d7fe; color:#6941c6; }
         .session-users { display:flex; align-items:center; gap:6px; min-width:0; }
-        .session-avatar { width:26px; height:26px; flex:0 0 26px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#e0f2fe; color:#0369a1; border:2px solid #fff; font-size:11px; font-weight:600; }
+        .session-avatar { width:26px; height:26px; flex:0 0 26px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#e0f2fe; color:#0b2cb1; border:2px solid #fff; font-size:11px; font-weight:600; }
         .session-user-more { color:#475467; font-size:12px; font-weight:600; }
         .session-empty { color:#98a2b3; }
-        .session-actions { display:flex; align-items:center; gap:8px; min-width:130px; }
-        .session-action { min-width:46px; padding:5px 3px; color:#175cd3; font-size:13px; font-weight:500; text-align:left; }
-        .session-action:hover { text-decoration:underline; }
-        .session-action.session-close { color:#667085; }
-        .session-action.session-close:hover { color:#b42318; }
+        .session-table .session-actions { display:inline-flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; }
+        .aair-workspace .session-table .session-action { display:inline-flex; align-items:center; justify-content:center; min-width:0; margin:0; padding:5px 8px; border-radius:6px; color:#175cd3; font-size:13px; font-weight:500; line-height:1.25; white-space:nowrap; transition:background-color 150ms ease, color 150ms ease; }
+        .aair-workspace .session-table .session-action .material-symbols-outlined { font-size:18px; line-height:1; }
+        .aair-workspace .session-table .session-action:hover { background:#eff6ff; text-decoration:underline; }
+        .aair-workspace .session-table .session-action.session-close { color:#667085; }
+        .aair-workspace .session-table .session-action.session-close:hover { background:#fef2f2; color:#b42318; }
         .session-pagination { min-height:52px; }
         .session-pagination[hidden] { display:none; }
         @media (max-width:1100px) { .session-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media (max-width:600px) { .session-stat-grid { grid-template-columns:1fr; gap:16px; margin-bottom:24px; } .session-stat-card { min-height:170px; } }
-        @media (max-width:900px) { .session-table { min-width:980px; } .session-page-heading { padding:0 2px; } }
+        @media (max-width:900px) { .session-table { min-width:860px; } .session-page-heading { padding:0 2px; } }
     </style>
 
     <link href="../../Style/jellykeyDesignSystem.css" rel="stylesheet">
@@ -282,13 +284,13 @@
             </div>
 
             <!-- Main Table Section -->
-            <div class="bg-white rounded-2xl border border-outline-variant/50 shadow-sm">
+            <div class="bg-white rounded-2xl border border-outline-variant/50 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto ">
                     <table id="sessionTable" class="session-table w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-text-active">
                                 <th
-                                    class="px-6 py-md font-label-md text-outline border-b border-outline-variant/30 w-12 text-center">
+                                    class="px-6 py-md font-label-md text-outline border-b border-outline-variant/30">
                                     No.</th>
                                 <th class="px-6 py-md font-label-md text-outline border-b border-outline-variant/30">AI
                                     Session</th>

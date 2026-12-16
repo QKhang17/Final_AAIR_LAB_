@@ -11,7 +11,7 @@
 .aa-decision-dialog textarea { resize: vertical; }
 .aa-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .aa-dialog-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #aebdcb; border-radius: 7px; background: #fff; color: #172031; font: inherit; cursor: pointer; }
-.aa-dialog-actions .aa-dialog-primary { color: #fff; background: #087da7; border-color: #087da7; }
+.aa-dialog-actions .aa-dialog-primary { color: #fff; background: #1951fc; border-color: #1951fc; }
 .annotation-save-state { font-size: 12px; }
 .annotation-save-state[data-state="error"] { color: #b91c1c; font-weight: 700; }
 .annotation-save-state[data-state="saved"] { color: #137b57; }

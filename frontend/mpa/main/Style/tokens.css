@@ -1,0 +1,65 @@
+/* ==========================================================================
+   AAIR / KDAI LAB — CENTRALIZED DESIGN TOKENS
+   Palette: #03195b → #0b2cb1 → #1951fc → #3781fc → #cbe9fd
+   Style: Smooth luminous blue gradients with 3D specular rim highlights
+   ========================================================================== */
+
+:root {
+  /* Core Blue Gradient Spectrum */
+  --blue-950: #03195b;
+  --blue-800: #0b2cb1;
+  --blue-600: #1951fc;
+  --blue-500: #3781fc;
+  --blue-300: #7bc0fd;
+  --blue-100: #cbe9fd;
+  --blue-50: #eef6ff;
+  --blue-obsidian: #020614;
+
+  /* Semantic Surfaces & Ink (Light Ice) */
+  --ink-primary: #03195b;
+  --ink-secondary: #1e356d;
+  --ink-muted: #425a8a;
+  --surface-canvas: #eef6ff;
+  --surface-soft: #f5faff;
+  --surface-card: #ffffff;
+  --border-subtle: rgba(55, 129, 252, 0.22);
+  --border-strong: rgba(11, 44, 177, 0.34);
+
+  /* Glossy 3D Gradients */
+  --grad-primary: linear-gradient(180deg, #3781fc 0%, #1951fc 52%, #0b2cb1 100%);
+  --grad-primary-deep: linear-gradient(180deg, #1951fc 0%, #0b2cb1 100%);
+  --grad-primary-hover: linear-gradient(180deg, #6ab2fd 0%, #3781fc 48%, #1951fc 100%);
+  --grad-deep: linear-gradient(180deg, #0b2cb1 0%, #03195b 58%, #020c30 100%);
+  --grad-ice: linear-gradient(180deg, #ffffff 0%, #eef6ff 60%, #cbe9fd 100%);
+  --grad-chip: linear-gradient(180deg, #cbe9fd 0%, #9cd1fe 100%);
+  --grad-progress: linear-gradient(90deg, #0b2cb1 0%, #1951fc 48%, #3781fc 82%, #cbe9fd 100%);
+  --grad-hero-sweep:
+    radial-gradient(620px circle at 78% 48%, rgba(25, 81, 252, 0.34) 0%, rgba(55, 129, 252, 0.14) 48%, transparent 72%),
+    radial-gradient(420px circle at 92% 18%, rgba(11, 44, 177, 0.28) 0%, transparent 64%),
+    linear-gradient(108deg, #e2f2ff 0%, #cbe9fd 28%, #7ec2fe 58%, #3781fc 80%, #1951fc 100%);
+
+  /* Subtle Specular Rim & Restrained Elevation Shadows */
+  --shadow-capsule-sm:
+    inset 0 1px 0 rgba(203, 233, 253, 0.34),
+    0 1px 2px rgba(3, 25, 91, 0.12);
+  --shadow-capsule:
+    inset 0 1px 0 rgba(203, 233, 253, 0.38),
+    0 2px 6px -1px rgba(3, 25, 91, 0.16);
+  --shadow-capsule-hover:
+    inset 0 1px 0 rgba(203, 233, 253, 0.48),
+    0 4px 12px -2px rgba(11, 44, 177, 0.22);
+  --shadow-capsule-active:
+    inset 0 1px 2px rgba(3, 25, 91, 0.28);
+  --shadow-panel:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 8px rgba(3, 25, 91, 0.05),
+    0 8px 20px -8px rgba(11, 44, 177, 0.1);
+  --shadow-panel-raised:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 16px -4px rgba(11, 44, 177, 0.14);
+
+  /* Motion & Focus */
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --focus-ring: 0 0 0 3px rgba(55, 129, 252, 0.28);
+}

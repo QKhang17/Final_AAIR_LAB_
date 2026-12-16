@@ -1294,7 +1294,7 @@ public class WorkspaceService {
         String name=String.valueOf(l!=null?l.get("label_name"):rr.get("label_name"));
         var row=one("""
                 INSERT INTO review_field_decisions(review_case_id,field_key,field_name,comparison_type,left_value,right_value,left_source_page,right_source_page,left_source_bbox,right_source_bbox,final_value,final_source_page,selected_source,feedback,reviewed_by,reviewed_at)
-                VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                VALUES (?,?,?,?,?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,?,?,?,?,CURRENT_TIMESTAMP)
                 ON CONFLICT (review_case_id,field_key) DO UPDATE SET field_name=EXCLUDED.field_name,comparison_type=EXCLUDED.comparison_type,left_value=EXCLUDED.left_value,right_value=EXCLUDED.right_value,left_source_page=EXCLUDED.left_source_page,right_source_page=EXCLUDED.right_source_page,left_source_bbox=EXCLUDED.left_source_bbox,right_source_bbox=EXCLUDED.right_source_bbox,final_value=EXCLUDED.final_value,final_source_page=EXCLUDED.final_source_page,selected_source=EXCLUDED.selected_source,feedback=EXCLUDED.feedback,reviewed_by=EXCLUDED.reviewed_by,reviewed_at=CURRENT_TIMESTAMP
                 RETURNING *
                 """,reviewCaseId,key,name,type,l==null?null:l.get("label_value"),rr==null?null:rr.get("label_value"),l==null?null:l.get("source_page"),rr==null?null:rr.get("source_page"),l==null?null:l.get("source_bbox"),rr==null?null:rr.get("source_bbox"),r.finalValue().trim(),r.finalSourcePage(),selectedSource,r.feedback(),a.id());

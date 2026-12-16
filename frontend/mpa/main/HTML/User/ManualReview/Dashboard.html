@@ -8,12 +8,6 @@
     <title>Dashboard</title>
     <link rel="icon" type="image/png" href="/resource/icon/brand/logo-kdai-inverse.svg">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    
-
     <!-- Material Symbols -->
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?display=swap&family=Material+Symbols+Outlined%3Awght%2CFILL%40100..700%2C0..1">
@@ -53,209 +47,88 @@
         </div>
     </header>
 
-    <!-- TopNavBar -->
-    <header class="mt-[58px] w-full h-12
-           flex items-center px-6
-           bg-text-active border-b border-outline-variant
-           shadow-sm sticky top-[58px] z-30 mb-6">
-
-        <div class="flex items-center">
-            <h2 class="text-lg font-bold text-on-surface" data-greeting>Good Morning,</h2>
-        </div>
-        <!-- Buttons -->
-        <div class="ml-auto flex items-center gap-2">
-
-            <button type="button" class="px-4 py-2
-                       rounded-lg
-                       text-[12px]
-                       bg-button-active
-                       text-text-active
-                       hover:opacity-85
-                       transition-opacity
-                       flex items-center gap-2 shadow-sm">
-
-                <span class="material-symbols-outlined text-[12px]">
-                    calendar_today
-                </span>
-
-                Last 30 Days
+    <header class="review-dashboard-toolbar">
+        <h2 data-greeting>Good Morning,</h2>
+        <div class="review-dashboard-actions">
+            <button class="review-dashboard-range" type="button" title="Review metrics cover all time." disabled>All Time</button>
+            <button id="reviewDashboardRefresh" class="primary-button" type="button">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 4v5h-5M4 20v-5h5M5.5 9a7 7 0 0 1 11.8-3.3L20 9M4 15l2.7 3.3A7 7 0 0 0 18.5 15"/>
+                </svg>
+                <span>Refresh</span>
             </button>
-
-            <button type="button"
-                    class="px-4 py-2
-                       rounded-lg
-                       text-[12px]
-                       bg-button-active
-                       text-text-active
-                       hover:opacity-85
-                       transition-opacity
-                       flex items-center gap-2 shadow-sm"
-                    onclick="location.reload()">
-
-                <span class="material-symbols-outlined text-[12px]">
-                    refresh
-                </span>
-
-                Refresh
-            </button>
-
         </div>
-
     </header>
 
-    <main class="w-full min-h-[calc(100vh-98px)] bg-surface pt-6">
+    <main>
+        <section class="review-kpi-grid">
+            <article class="review-dashboard-kpi">
+                <div class="review-kpi-icon" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="4" width="14" height="16" rx="2"/>
+                        <path d="M9 4V2m6 2V2M8 9h8m-8 4h5m-5 4h3"/>
+                    </svg>
+                </div>
+                <p class="review-kpi-label">Pending Reviews</p>
+                <h3 class="review-kpi-value" data-review-metric="pending">—</h3>
+                <small>Assigned review cases · all time</small>
+            </article>
+            <article class="review-dashboard-kpi">
+                <div class="review-kpi-icon" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="m8 12 3 3 5-6"/>
+                    </svg>
+                </div>
+                <p class="review-kpi-label">Completed Reviews</p>
+                <h3 class="review-kpi-value" data-review-metric="completed">—</h3>
+                <small>Assigned review cases · all time</small>
+            </article>
+            <article class="review-dashboard-kpi">
+                <div class="review-kpi-icon" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="4" width="14" height="16" rx="2"/>
+                        <path d="m11 9-3 3 3 3m-3-3h8"/>
+                    </svg>
+                </div>
+                <p class="review-kpi-label">Returned Tasks</p>
+                <h3 class="review-kpi-value" data-review-metric="returned">—</h3>
+                <small>Source tasks returned for revision</small>
+            </article>
+            <article class="review-dashboard-kpi">
+                <div class="review-kpi-icon" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4v16h16M8 15l4-5 3 2 5-6"/>
+                    </svg>
+                </div>
+                <p class="review-kpi-label">Review Accuracy</p>
+                <h3 class="review-kpi-value">—</h3>
+                <small>No API data available</small>
+            </article>
+            <article class="review-dashboard-kpi">
+                <div class="review-kpi-icon" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="13" r="8"/>
+                        <path d="M9 2h6m-3 7v4l2 2"/>
+                    </svg>
+                </div>
+                <p class="review-kpi-label">Avg. Review Time</p>
+                <h3 class="review-kpi-value">—</h3>
+                <small>No API data available</small>
+            </article>
+        </section>
 
-        <div class="p-lg space-y-xl">
-
-            <!-- KPI Section -->
-            <section class="review-kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-                <!-- Pending Reviews -->
-                <div
-                    class="review-dashboard-kpi bg-white p-5 rounded-[16px] shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="p-2 bg-primary/10 text-primary rounded-lg">
-                            <span class="material-symbols-outlined">pending_actions</span>
-                        </div>
-                        <span
-                            class="text-[10px] font-bold text-on-surface-variant/50 uppercase tracking-widest">Live</span>
-                    </div>
-                    <p class="font-label-md text-on-surface-variant mb-1">Pending Reviews</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">—</h3>
-                        <span class="text-[12px] font-semibold text-error flex items-center">
-                            <span class="material-symbols-outlined text-sm">trending_up</span> —
-                        </span>
-                    </div>
-                </div>
-                <!-- Approved Today -->
-                <div
-                    class="review-dashboard-kpi bg-white p-5 rounded-[16px] shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="p-2 bg-tertiary/10 text-tertiary rounded-lg">
-                            <span class="material-symbols-outlined">task_alt</span>
-                        </div>
-                    </div>
-                    <p class="font-label-md text-on-surface-variant mb-1">Approved Today</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">—</h3>
-                        <span class="text-[12px] font-semibold text-tertiary flex items-center">
-                            <span class="material-symbols-outlined text-sm">check_circle</span> Target
-                        </span>
-                    </div>
-                </div>
-                <!-- Revision Requests -->
-                <div
-                    class="review-dashboard-kpi bg-white p-5 rounded-[16px] shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="p-2 bg-error/10 text-error rounded-lg">
-                            <span class="material-symbols-outlined">assignment_return</span>
-                        </div>
-                    </div>
-                    <p class="font-label-md text-on-surface-variant mb-1">Revision Requests</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">—</h3>
-                        <span class="text-[12px] font-semibold text-on-surface-variant/60">Active now</span>
-                    </div>
-                </div>
-                <!-- Review Accuracy -->
-                <div
-                    class="review-dashboard-kpi bg-white p-5 rounded-[16px] shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="p-2 bg-secondary-container/20 text-secondary rounded-lg">
-                            <span class="material-symbols-outlined">insights</span>
-                        </div>
-                    </div>
-                    <p class="font-label-md text-on-surface-variant mb-1">Review Accuracy</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">—</h3>
-                        <div class="w-12 h-1 bg-outline-variant/30 rounded-full overflow-hidden mt-1 self-center">
-                            <div class="h-full bg-primary" style="width: 98%"></div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Avg. Review Time -->
-                <div
-                    class="review-dashboard-kpi bg-white p-5 rounded-[16px] shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="p-2 bg-surface-variant text-on-surface-variant rounded-lg">
-                            <span class="material-symbols-outlined">timer</span>
-                        </div>
-                    </div>
-                    <p class="font-label-md text-on-surface-variant mb-1">Avg. Review Time</p>
-                    <div class="flex items-baseline gap-2">
-                        <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">—</h3>
-                        <span class="text-[12px] font-semibold text-tertiary flex items-center">
-                            <span class="material-symbols-outlined text-sm">trending_down</span> 0.8m
-                        </span>
-                    </div>
-                </div>
+        <div class="review-dashboard-reports">
+            <section class="review-dashboard-report" aria-labelledby="reviewProgressTitle">
+                <h3 id="reviewProgressTitle">Review Progress</h3>
+                <p id="reviewDashboardProgress" role="status">—</p>
             </section>
-            <!-- Main Content (Bento Style Columns) -->
-            <div class="grid grid-cols-12 gap-gutter items-stretch">
-                <!-- Left Column (70%) -->
-                <div class="col-span-12 lg:col-span-8 flex flex-col">
-                    <!-- Review Progress Area Chart -->
-                    <div class="h-full flex flex-col bg-white rounded-[16px] border border-outline-variant/30 shadow-sm overflow-hidden ">
-                        <div class="flex justify-between items-center p-6 border-b border-outline-variant/10">
-                            <h3 class="font-title-lg text-title-lg font-bold text-on-surface">Review Progress</h3>
-                            <div class="flex gap-4">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full bg-primary"></span>
-                                    <span class="font-label-md text-on-surface-variant">Approved</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3 h-3 rounded-full bg-outline-variant"></span>
-                                    <span class="font-label-md text-on-surface-variant">Pending</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="p-6 flex-1">
-                            <div class="review-progress-chart w-full h-full relative flex flex-col justify-end gap-1">
-                                <!-- Visual placeholder for a sophisticated area chart -->
-                                <div class="absolute inset-0 flex items-end px-2">
-                                    <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-                                        <path d="M0,80 Q25,70 40,85 T70,60 T100,50 L100,100 L0,100 Z"
-                                            fill="rgba(37, 99, 235, 0.1)"></path>
-                                        <path d="M0,80 Q25,70 40,85 T70,60 T100,50" fill="none" stroke="#2563eb"
-                                            stroke-width="2"></path>
-                                    </svg>
-                                </div>
-                                <div class="flex justify-between w-full mt-4 border-t border-outline-variant/10 pt-2">
-                                    <span class="font-label-md text-on-surface-variant/60">Mon</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Tue</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Wed</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Thu</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Fri</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Sat</span>
-                                    <span class="font-label-md text-on-surface-variant/60">Sun</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Review queue content is rendered only after the tasks API responds. -->
-                <!-- Right Column (30%) -->
-                <div class="col-span-12 lg:col-span-4 space-y-gutter">
-                    <!-- Quick Actions -->
-
-                    <!-- Reviewer Performance -->
-                    <div class="bg-white rounded-[16px] p-6 border border-outline-variant/30 shadow-sm">
-                        <div class="flex justify-between items-center mb-6">
-                            <h3 class="font-title-lg text-title-lg font-bold text-on-surface">Top Reviewers</h3>
-                            <span class="font-label-md text-primary cursor-pointer hover:underline">View All</span>
-                        </div>
-                        <div class="space-y-5" data-api-placeholder></div>
-                    <!-- Recent Activity Timeline -->
-                    <div class="bg-white rounded-[16px] p-6 border border-outline-variant/30 shadow-sm">
-                        <h3 class="font-title-lg text-title-lg font-bold text-on-surface mb-6">Recent Activity</h3>
-                        <div class="space-y-6" data-api-placeholder></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <section class="review-dashboard-report" aria-labelledby="topReviewersTitle">
+                <h3 id="topReviewersTitle">Top Reviewers</h3>
+                <p>No data available.</p>
+            </section>
         </div>
     </main>
-    <!-- Micro-interaction Script -->
-    <script >  </script>
 
     <script src="../../../JavaScript/api.js"></script>
     <script src="../../../JavaScript/workspaceShell.js"></script>

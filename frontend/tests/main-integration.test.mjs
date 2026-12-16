@@ -61,6 +61,17 @@ const fixtures = {
   '/audit-logs': [{id: 61, username: 'api_user', action: 'CREATE', resource_type: 'USER', resource_id: 4}],
   '/statistics': {statuses: [{status:'PENDING',total:1}], labels: [{label_name:'Revenue',total:1,average_confidence:0.8}], assignees:[{username:'manual_labeler01',total:1,approved:0}]},
 }
+function pageResponse(rows, params, searchFields) {
+  const search = (params.get('search') || '').trim().toLowerCase()
+  const status = params.get('status')
+  const filtered = rows.filter(row => (!status || row.status === status)
+    && (!search || searchFields.some(field => String(row[field] ?? '').toLowerCase().includes(search))))
+  const size = Number(params.get('size') || 10)
+  const totalPages = Math.ceil(filtered.length / size)
+  const page = Math.max(0, Math.min(Number(params.get('page') || 0), totalPages - 1))
+  return { items: filtered.slice(page * size, (page + 1) * size), page, size, totalItems: filtered.length, totalPages }
+}
+
 async function setup(role, page, overrides = {}, search = '', locale = null) {
   const path = `/main/HTML/${roleDirs[role]}/${page}`
   const dom = new JSDOM(readFileSync(resolve(root, path.slice(1)), 'utf8'), { url: `http://localhost:5173${path}${search}`, runScripts: 'outside-only' })
@@ -95,11 +106,32 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
     calls.push({path,...options})
     if(options.blob) return new w.Blob(['%PDF-'])
     if(!options.method && typeof overrides[path] === 'function') return overrides[path](path, options)
+    if (!options.method) {
+      const [endpoint, query] = path.split('?')
+      const fields = endpoint === '/documents/page' ? ['title', 'original_name']
+        : endpoint === '/sessions/page' ? ['name', 'description'] : null
+      if (fields) {
+        const params = new URLSearchParams(query)
+        const list = endpoint.slice(0, -'/page'.length)
+        const rows = (endpoint === '/documents/page' && params.get('sort') === 'title')
+          ? [...state[list]].sort((a, b) => a.title.localeCompare(b.title) * (params.get('direction') === 'DESC' ? -1 : 1))
+          : [...state[list]].sort((a, b) => b.id - a.id)
+        return pageResponse(rows, params, fields)
+      }
+    }
     if(path.startsWith('/session-completion')) return {allDone:true,missingItems:[],documents:[{id:31,name:'Report.pdf',status:'done',missingDetail:[]}]}
     if(options.method && typeof overrides[`${options.method}:${path}`] === 'function') return overrides[`${options.method}:${path}`](path, options)
     if(options.method) {
       if(/^\/users\/\d+$/.test(path)&&options.method==='PUT') return {id:Number(path.split('/')[2]),...options.json}
-      if(path.endsWith('/run-ai')) return {provider:options.json.provider,model:'test-model',labels:[{labelName:'revenue',labelValue:'1000000 VND',sourceLabel:'Doanh thu thuần',sourcePage:7,confidence:0.95}]}
+      if (path === '/documents' && options.method === 'POST') {
+        const file = options.body.get('file')
+        const document = { id: state['/documents'].length + 11, title: file.name, original_name: file.name, document_type: 'PDF', status: 'UPLOADED' }
+        state['/documents'].push(document)
+        return document
+      }
+      if (path.endsWith('/run-ai')) {
+        return { jobId: 'qa-job', status: 'PENDING', provider: options.json.provider }
+      }
       if(path.endsWith('/start')) state['/tasks/31'].status = 'IN_PROGRESS'
       if(path.endsWith('/labels')) state['/tasks/31'].labels = options.json.labels.map(l=>({label_name:l.labelName,label_value:l.labelValue,source_page:l.sourcePage,confidence:l.confidence}))
       if(path.endsWith('/submit')) state['/tasks/31'].status = 'SUBMITTED'
@@ -224,7 +256,12 @@ test('manager documents translate loaded rows and keep search working in Vietnam
     assert.equal(c.w.document.querySelector('.document-table tbody td:nth-child(3)').textContent,'Không có ngày tải lên')
     assert.deepEqual([...c.w.document.querySelectorAll('.document-table tbody button')].map(button=>button.getAttribute('aria-label')),['Xem','Sửa','Xóa'])
     const search=c.w.document.querySelector('.document-search')
-    search.value='không có tài liệu này';search.dispatchEvent(new c.w.Event('input',{bubbles:true}));await c.settle()
+    search.value = 'không có tài liệu này'
+    search.dispatchEvent(new c.w.Event('input', { bubbles: true }))
+    await new Promise(resolve => c.w.setTimeout(resolve, 250))
+    await c.settle()
+    const searchCall = c.calls.filter(call => call.path.startsWith('/documents/page?')).at(-1)
+    assert.equal(new URL(searchCall.path, 'http://localhost').searchParams.get('search'), search.value)
     assert.match(c.w.document.querySelector('.document-table tbody').textContent,/Không có dữ liệu/)
   } finally {c.w.AAIRLanguage?.destroy();c.dom.window.close()}
 })
@@ -241,7 +278,7 @@ test('manager session list remains usable when assignment options fail to load',
 })
 
 test('manager session load failure shows one retry state without a duplicate toast',async()=>{
-  const c=await setup('MANAGER','Session.html',{'/sessions':()=>{throw new Error('Session request failed')}})
+  const c=await setup('MANAGER','Session.html',{'/sessions/page?page=0&size=10':()=>{throw new Error('Session request failed')}})
   try {
     assert.equal(c.w.document.querySelectorAll('.workspace-api-error [role="alert"]').length,1)
     assert.equal(c.w.document.querySelector('.workspace-api-error button')?.textContent,'Retry')
@@ -255,7 +292,7 @@ test('manager session load error distinguishes permission, server, and connectio
     [Object.assign(new Error('Internal details'),{status:500}), 'The server could not load sessions. Please try again later.'],
     [new Error('Cannot connect to API server. Please check backend and network connection.'), 'Cannot connect to API server. Please check backend and network connection.'],
   ]){
-    const c=await setup('MANAGER','Session.html',{'/sessions':()=>{throw error}})
+    const c=await setup('MANAGER','Session.html',{'/sessions/page?page=0&size=10':()=>{throw error}})
     try {
       assert.equal(c.w.document.querySelector('.workspace-api-error [role="alert"]')?.textContent,expected)
       assert.equal(c.w.document.querySelector('#apiNotice'),null)
@@ -719,7 +756,7 @@ test('review inline Save preserves its payload, retains a failed draft and suppo
     const changes=c.calls.filter(call=>call.method)
     assert.equal(changes.length,2)
     assert.ok(changes.every(call=>call.method==='PUT'&&call.path==='/review-cases/71/fields/report_period'))
-    assert.deepEqual(JSON.parse(JSON.stringify(changes[0].json)),{selectedSource:'LEFT',finalValue:'QII / 2021',feedback:null})
+    assert.deepEqual(JSON.parse(JSON.stringify(changes[0].json)),{selectedSource:'LEFT',finalValue:'QII / 2021',finalSourcePage:null,feedback:null})
   } finally {c.dom.window.close()}
 })
 
@@ -771,7 +808,7 @@ test('Save Review flushes the open editor, verifies persisted results, and then 
     assert.equal(c.w.document.querySelector('[data-final-input]'),null)
     assert.ok(c.w.document.querySelector('.resolved-cell.is-resolved'))
     const put=c.calls.find(call=>call.method==='PUT')
-    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'CUSTOM',finalValue:'2021',feedback:null})
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'CUSTOM',finalValue:'2021',finalSourcePage:null,feedback:null})
     c.w.document.querySelector('#approveButton').click();await c.settle()
     const completedAt=c.calls.findIndex(call=>call.method==='POST'&&call.path==='/review-cases/71/complete')
     assert.ok(completedAt>c.calls.indexOf(put))
@@ -1063,7 +1100,7 @@ test('Save Review persists an all-matching comparison without requiring an artif
   try {
     c.w.document.querySelector('#saveReviewButton').click();await c.settle()
     const put=c.calls.find(call=>call.method==='PUT')
-    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'LEFT',finalValue:'AAIR',feedback:null})
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'LEFT',finalValue:'AAIR',finalSourcePage:null,feedback:null})
     assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
     assert.equal(c.calls.filter(call=>call.method==='PUT').length,1)
   } finally {c.dom.window.close()}
@@ -1112,7 +1149,7 @@ test('Save Review can use a newly assigned case and keeps source choices correct
     c.w.document.querySelector('.value-cell--a button').click();await c.settle()
     c.w.document.querySelector('#saveReviewButton').click();await c.settle()
     const put=c.calls.find(call=>call.method==='PUT')
-    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'RIGHT',finalValue:'QII',feedback:null})
+    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{selectedSource:'RIGHT',finalValue:'QII',finalSourcePage:null,feedback:null})
     assert.equal(new URL(c.w.location.href).searchParams.get('caseId'),'71')
     assert.equal(c.w.document.querySelector('#reviewSaveStatus').textContent,'Saved to server')
     assert.equal(c.w.document.querySelector('.value-cell--a button').textContent,'H1')
@@ -1135,7 +1172,10 @@ test('manager uploads multiple PDF files in one selection and refreshes the data
     ;[...c.w.document.querySelectorAll('button')].find(b=>b.textContent.trim().endsWith('Save')).click();await c.settle()
     const uploads=c.calls.filter(x=>x.path==='/documents'&&x.method==='POST')
     assert.equal(uploads.length,2)
-    assert.ok(c.calls.filter(x=>x.path==='/documents'&&!x.method).length>=2,'document list must refresh after upload')
+    const lastUpload = c.calls.lastIndexOf(uploads.at(-1))
+    assert.ok(c.calls.slice(lastUpload + 1).some(call => call.path.startsWith('/documents/page?') && !call.method))
+    assert.deepEqual([...c.w.document.querySelectorAll('tbody tr')].map(row => row.cells[1].textContent.trim()).sort(),
+      ['API Document', 'first.pdf', 'second.pdf'])
   } finally {c.dom.window.close()}
 })
 test('AI labeler session list uses task API and filters by session',async()=>{
@@ -1168,10 +1208,13 @@ test('clicking an assigned document loads its authenticated PDF at page 1 and 10
 })
 test('result analyst loads saved database labels and the matching PDF from task detail',async()=>{
   const taskSummary={...task,labels:undefined}
-  const analysisTask={...task,labels:task.labels.map(label=>({...label,source_page:10}))}
-  const c=await setup('RESULT_ANALYST','Task.html',{'/tasks':[taskSummary],'/tasks/31':analysisTask,'/tasks/31/ai-results':[]})
+  const manualResult = { state: 'AVAILABLE', labels: task.labels.map(label => ({ ...label, source_page: 10 })) }
+  const c = await setup('RESULT_ANALYST', 'Task.html', {
+    '/tasks': [taskSummary], '/tasks/31': taskSummary, '/tasks/31/manual-results': manualResult,
+  })
   try {
     assert.ok(c.calls.some(x=>x.path==='/tasks/31'))
+    assert.ok(c.calls.some(x=>x.path==='/tasks/31/manual-results'))
     assert.ok(c.calls.some(x=>x.path==='/documents/11/file'&&x.blob))
     assert.ok(c.w.document.body.textContent.includes('<b>100</b>'))
     assert.ok(c.w.document.body.textContent.includes('Manual Labeler'))
@@ -1225,18 +1268,35 @@ test('AI labeler must choose one supported provider before running',async()=>{
 })
 test('AI labeler can run the selected provider and render extracted source pages',async()=>{
   const aiTask={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
-  const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask})
+  const c = await setup('AI_LABELER', 'Task.html', {
+    '/tasks': [aiTask], '/tasks/31': aiTask,
+    '/tasks/31/ai-jobs/qa-job': { jobId: 'qa-job', status: 'COMPLETED', runId: 'qa-run', savedResults: 1 },
+    '/tasks/31/ai-results': [
+      { run_id: 'previous-run', indicator_name: 'revenue', indicator_value: 'old value', source_page: 3 },
+      { run_id: 'qa-run', indicator_name: 'revenue', indicator_value: '1000000 VND', source_label: 'Doanh thu thuần', source_page: 7, confidence: 0.95 },
+    ],
+  })
   try {
+    const schedule = c.w.setTimeout.bind(c.w)
+    c.w.setTimeout = (callback, delay, ...args) => delay === 1200
+      ? c.w.queueMicrotask(() => callback(...args))
+      : schedule(callback, delay, ...args)
     const select=c.w.document.querySelector('header select')
     select.value='Gemini'
     select.dispatchEvent(new c.w.Event('change'))
     ;[...c.w.document.querySelectorAll('button')].find(button=>button.textContent.includes('Run AI')).click();await c.settle()
     const call=c.calls.find(x=>x.path==='/tasks/31/run-ai')
     assert.equal(call.json.provider,'Gemini')
-    assert.ok(c.w.document.body.textContent.includes('revenue'))
-    assert.ok(c.calls.some(x=>x.path==='/tasks/31/run-ai'&&x.method==='POST'))
-    assert.ok(c.w.document.body.textContent.includes('7'))
-    assert.ok(c.w.document.body.textContent.includes('Doanh thu thuần'))
+    const jobCall = c.calls.findIndex(x => x.path === '/tasks/31/ai-jobs/qa-job')
+    assert.ok(jobCall > c.calls.indexOf(call))
+    assert.ok(c.calls.slice(jobCall + 1).some(x => x.path === '/tasks/31/ai-results'))
+    assert.equal(call.method, 'POST')
+    const cards = [...c.w.document.querySelectorAll('.annotation-field-card')]
+      .filter(card => card.querySelector('.annotation-term-input')?.value === 'revenue')
+    assert.equal(cards.length, 1)
+    assert.equal(cards[0].querySelector('.annotation-definition-input').value, '1000000 VND')
+    assert.equal(cards[0].querySelector('.annotation-page-input').value, '7')
+    assert.match(cards[0].querySelector('.annotation-source-label').textContent, /Doanh thu thuần/)
     assert.equal(c.w.document.body.textContent.includes('Validation Progress'),false)
     assert.equal(c.w.document.querySelector('#apiNotice'),null,'running AI must not show a task popup')
   } finally {c.dom.window.close()}

@@ -35,6 +35,8 @@
     close: ['m6 6 12 12M6 18 18 6'],
     more: ['M5 12h.01M12 12h.01M19 12h.01'],
     logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'],
+    sun: ['M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
+    moon: ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z'],
   };
   const roleKey = body.dataset.workspaceRole;
   const role = roles[roleKey];
@@ -44,10 +46,17 @@
   const active = role.pages.find(page => page[0] === filename);
   const pageTitle = active?.[1] || 'System monitoring';
   const storageKey = `aair:workspace:sidebar${task ? ':task' : ''}`;
+  const themeStorageKey = 'aair:workspace:theme';
   let collapsed = task;
-  try { const saved = localStorage.getItem(storageKey); if (saved) collapsed = saved === 'collapsed'; } catch { /* Browser storage is optional. */ }
+  let darkTheme = false;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) collapsed = saved === 'collapsed';
+    darkTheme = localStorage.getItem(themeStorageKey) === 'dark';
+  } catch { /* Browser storage is optional. */ }
   body.classList.toggle('aair-ws-collapsed', collapsed);
   body.classList.toggle('aair-ws-task', task);
+  body.classList.toggle('aair-ws-dark', darkTheme);
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -106,11 +115,12 @@
   const topActions = node('div', 'aair-ws-top-actions');
   const documentsToggle = button('Open task documents', 'document'); documentsToggle.classList.add('aair-ws-documents-toggle'); documentsToggle.hidden = !task; documentsToggle.setAttribute('aria-expanded', 'false');
   const search = button('Find a page', 'search', 'aair-ws-search-button'); search.append(node('span', '', 'Find a page…'), node('kbd', '', /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'));
+  const themeToggle = button('Switch to dark theme', darkTheme ? 'sun' : 'moon', 'aair-ws-icon-button aair-ws-theme-toggle');
   const account = button('Open account menu', null, 'aair-ws-account-toggle');
   const topAvatar = node('span', 'aair-ws-avatar', '—'); topAvatar.setAttribute('aria-hidden', 'true');
   account.append(topAvatar, node('span', 'aair-ws-account-name', 'Account'), icon('down'));
   account.setAttribute('aria-expanded', 'false'); account.setAttribute('aria-haspopup', 'menu'); account.setAttribute('aria-controls', 'aair-ws-account-menu');
-  topActions.append(documentsToggle, search, account); topbar.append(toggle, crumb, topActions);
+  topActions.append(documentsToggle, search, themeToggle, account); topbar.append(toggle, crumb, topActions);
 
   const accountMenu = node('div', 'aair-ws-account-menu'); accountMenu.id = 'aair-ws-account-menu'; accountMenu.hidden = true; accountMenu.setAttribute('role', 'menu'); accountMenu.setAttribute('aria-label', 'Account');
   const menuIdentity = node('div', 'aair-ws-menu-identity'); menuIdentity.append(node('b', 'aair-ws-menu-name', 'Account'), node('small', '', role.label));
@@ -167,6 +177,19 @@
   function openMore() {
     closeAccount(); morePanel.hidden = false; backdrop.hidden = false; more.setAttribute('aria-expanded', 'true'); moreClose.focus();
   }
+  function syncThemeToggle() {
+    const label = darkTheme ? 'Switch to light theme' : 'Switch to dark theme';
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.setAttribute('aria-pressed', String(darkTheme));
+    themeToggle.title = label;
+    themeToggle.replaceChildren(icon(darkTheme ? 'sun' : 'moon'));
+  }
+  syncThemeToggle();
+  themeToggle.addEventListener('click', () => {
+    darkTheme = body.classList.toggle('aair-ws-dark');
+    try { localStorage.setItem(themeStorageKey, darkTheme ? 'dark' : 'light'); } catch { /* Optional preference. */ }
+    syncThemeToggle();
+  });
   toggle.addEventListener('click', () => {
     if (window.innerWidth < 768) { openMore(); return; }
     if (window.innerWidth < 1200) { const open = body.classList.toggle('aair-ws-tablet-open'); backdrop.hidden = !open; }

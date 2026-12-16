@@ -1,0 +1,8 @@
+# Automatically loads local .env variables when running with the default profile
+# (such as from IntelliJ IDEA), without affecting qa or prod profiles.
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:backend/.env[.properties]
+      - optional:file:Final_AAIR_LAB_.fresh/backend/.env[.properties]

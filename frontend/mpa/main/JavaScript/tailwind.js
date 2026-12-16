@@ -11,33 +11,33 @@ tailwind.config = {
             colors: {
 
                 /* Main  Color */
-                "normal": "#0A3D91",
-                "button-hover": "rgba(255, 255, 255, 0.1)",
-                "button-active": "rgba(255, 255, 255, 0.18)",
-                "text-hover": "#D1D5DB",
-                "text-active": "#F1F5F9",
+                "normal": "#03195b",
+                "button-hover": "rgba(203, 233, 253, 0.14)",
+                "button-active": "rgba(55, 129, 252, 0.24)",
+                "text-hover": "#cbe9fd",
+                "text-active": "#ffffff",
 
                 /* Primary */
-                "primary": "#004ac6",
-                "primary-container": "#2563eb",
-                "primary-fixed": "#dbe1ff",
-                "primary-fixed-dim": "#b4c5ff",
+                "primary": "#1951fc",
+                "primary-container": "#3781fc",
+                "primary-fixed": "#cbe9fd",
+                "primary-fixed-dim": "#8ac5fe",
 
                 "on-primary": "#ffffff",
-                "on-primary-container": "#eeefff",
-                "on-primary-fixed": "#00174b",
-                "on-primary-fixed-variant": "#003ea8",
+                "on-primary-container": "#ffffff",
+                "on-primary-fixed": "#03195b",
+                "on-primary-fixed-variant": "#0b2cb1",
 
                 /* Secondary */
-                "secondary": "#00687a",
-                "secondary-container": "#57dffe",
-                "secondary-fixed": "#acedff",
-                "secondary-fixed-dim": "#4cd7f6",
+                "secondary": "#0b2cb1",
+                "secondary-container": "#cbe9fd",
+                "secondary-fixed": "#cbe9fd",
+                "secondary-fixed-dim": "#3781fc",
 
                 "on-secondary": "#ffffff",
-                "on-secondary-container": "#006172",
-                "on-secondary-fixed": "#001f26",
-                "on-secondary-fixed-variant": "#004e5c",
+                "on-secondary-container": "#03195b",
+                "on-secondary-fixed": "#03195b",
+                "on-secondary-fixed-variant": "#0b2cb1",
 
                 /* Tertiary */
                 "tertiary": "#006242",
@@ -56,54 +56,54 @@ tailwind.config = {
                    Legacy = Tailwind 1
                    ===================================================== */
 
-                "surface": "#f7f9fb",
-                "surface-legacy": "#f8f9ff",
+                "surface": "#f0f6fe",
+                "surface-legacy": "#f2f8ff",
 
-                "surface-bright": "#f7f9fb",
-                "surface-bright-legacy": "#f8f9ff",
+                "surface-bright": "#f5f9ff",
+                "surface-bright-legacy": "#f5f9ff",
 
-                "surface-dim": "#d8dadc",
-                "surface-dim-legacy": "#cbdbf5",
+                "surface-dim": "#d5e7fc",
+                "surface-dim-legacy": "#cbe9fd",
 
-                "surface-variant": "#e0e3e5",
-                "surface-variant-legacy": "#d3e4fe",
+                "surface-variant": "#e1effe",
+                "surface-variant-legacy": "#d9ecfe",
 
                 "surface-container-lowest": "#ffffff",
 
-                "surface-container-low": "#f2f4f6",
-                "surface-container-low-legacy": "#eff4ff",
+                "surface-container-low": "#eef5ff",
+                "surface-container-low-legacy": "#eef5ff",
 
-                "surface-container": "#eceef0",
-                "surface-container-legacy": "#e5eeff",
+                "surface-container": "#e6f0fe",
+                "surface-container-legacy": "#e4effe",
 
-                "surface-container-high": "#e6e8ea",
-                "surface-container-high-legacy": "#dce9ff",
+                "surface-container-high": "#dceafe",
+                "surface-container-high-legacy": "#d8e9fe",
 
-                "surface-container-highest": "#e0e3e5",
-                "surface-container-highest-legacy": "#d3e4fe",
+                "surface-container-highest": "#cbe9fd",
+                "surface-container-highest-legacy": "#cbe9fd",
 
                 /* Text */
-                "on-surface": "#191c1e",
-                "on-surface-variant": "#434655",
+                "on-surface": "#03195b",
+                "on-surface-variant": "#2d4278",
 
                 /* Background */
-                "background": "#f7f9fb",
-                "background-legacy": "#f8f9ff",
+                "background": "#f0f6fe",
+                "background-legacy": "#f2f8ff",
 
-                "on-background": "#191c1e",
-                "on-background-legacy": "#0b1c30",
+                "on-background": "#03195b",
+                "on-background-legacy": "#03195b",
 
                 /* Outline */
-                "outline": "#737686",
-                "outline-variant": "#c3c6d7",
+                "outline": "#576fa3",
+                "outline-variant": "#b7d3fb",
 
                 /* Inverse */
-                "inverse-surface": "#2d3133",
-                "inverse-on-surface": "#eff1f3",
-                "inverse-primary": "#b4c5ff",
+                "inverse-surface": "#03195b",
+                "inverse-on-surface": "#cbe9fd",
+                "inverse-primary": "#cbe9fd",
 
                 /* Tint */
-                "surface-tint": "#0053db",
+                "surface-tint": "#1951fc",
 
                 /* Error */
                 "error": "#ba1a1a",
