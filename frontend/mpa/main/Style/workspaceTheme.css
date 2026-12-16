@@ -1265,3 +1265,35 @@ body.aair-workspace.aair-ws-dark .aair-ws-bottom-link.is-active {
   background: linear-gradient(180deg, rgba(55, 129, 252, 0.36) 0%, rgba(11, 44, 177, 0.48) 100%);
   box-shadow: inset 0 1px 0 rgba(203, 233, 253, 0.4);
 }
+/* Automatic AI results for MANUAL sessions */
+.aair-workspace .manual-run-ai-button[hidden] { display: none !important; }
+.aair-workspace .manual-ai-status {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-control-radius);
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  font-size: 13px;
+}
+.aair-workspace .manual-ai-jobs-dialog {
+  width: min(620px, calc(100vw - 28px));
+  max-height: 85vh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-panel-radius);
+  background: var(--ws-panel);
+  color: var(--ws-ink);
+  box-shadow: var(--ws-panel-shadow);
+}
+.manual-ai-jobs-dialog::backdrop { background: rgba(8,20,42,.58); }
+.manual-ai-jobs-header, .manual-ai-job-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.manual-ai-jobs-header { padding: 16px 20px; border-bottom: 1px solid var(--ws-line); }
+.manual-ai-jobs-header h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.manual-ai-jobs-content { padding: 8px 20px 20px; }
+.manual-ai-job-row { flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--ws-line); }
+.manual-ai-job-row strong { flex: 1 1 180px; overflow-wrap: anywhere; }
+.manual-ai-job-row small { flex: 1 1 100%; color: var(--ws-muted); }
+.manual-ai-jobs-dialog button { padding: 6px 12px; border: 1px solid var(--ws-line); border-radius: var(--ws-control-radius); color: var(--ws-teal); background: var(--ws-panel); cursor: pointer; }

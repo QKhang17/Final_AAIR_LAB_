@@ -532,6 +532,13 @@ public class WorkspaceService {
                     audit(a, "CREATE", "TASK", id(t, "id"));
                 }
             }
+            if ("MANUAL".equals(sessionType)) {
+                // The queue entry commits with the session and its two assignments.
+                db.update("""
+                        INSERT INTO manual_session_ai_jobs(id,session_id,document_id)
+                        VALUES (?,?,?) ON CONFLICT (session_id,document_id) DO NOTHING
+                        """, UUID.randomUUID(), sessionId, docId);
+            }
         }
 
         return s;
@@ -752,11 +759,27 @@ public class WorkspaceService {
     public List<Map<String,Object>> tasks() { return tasks(null,null,null,null,null); }
     public List<Map<String,Object>> tasks(String type, String status, Long sessionId, String due, String search) {
         var a=actor(); if (a.role().equals("MANAGER")) requirePermission(a, "TASKS", "READ");
+        // The manual dashboard needs the last recorded activity for each assigned task.
+        // Aggregate before joining so the task list still contains one row per task.
+        boolean includeManualActivity = a.role().equals("MANUAL_LABELER") && "MANUAL".equalsIgnoreCase(type);
+        String activityColumn = includeManualActivity
+                ? ", s.created_at AS session_created_at, GREATEST(activity.last_at, sections.last_at) AS last_activity_at " : "";
+        String activityJoins = includeManualActivity ? """
+                LEFT JOIN (
+                    SELECT resource_id, MAX(created_at) AS last_at
+                    FROM audit_logs WHERE resource_type='TASK' AND action<>'CREATE'
+                    GROUP BY resource_id
+                ) activity ON activity.resource_id=t.id
+                LEFT JOIN (
+                    SELECT task_id, MAX(updated_at) AS last_at
+                    FROM task_section_progress GROUP BY task_id
+                ) sections ON sections.task_id=t.id
+                """ : "";
         StringBuilder sql=new StringBuilder("SELECT t.*,t.id AS task_id,d.title AS document_title,u.username AS assignee,u.role AS assignee_role,s.name AS session_name, " +
                 "s.started_at AS session_started_at, s.status AS session_status, " +
-                "(SELECT count(*) FROM ai_labeler_results ar WHERE ar.task_id=t.id) AS result_count " +
+                "(SELECT count(*) FROM ai_labeler_results ar WHERE ar.task_id=t.id) AS result_count " + activityColumn +
                 "FROM annotation_tasks t JOIN documents d ON d.id=t.document_id LEFT JOIN users u ON u.id=t.assigned_to " +
-                "LEFT JOIN annotation_sessions s ON s.id=t.session_id WHERE "+taskScope(a));
+                "LEFT JOIN annotation_sessions s ON s.id=t.session_id " + activityJoins + " WHERE "+taskScope(a));
         var args=new ArrayList<Object>();
         if(type!=null&&!type.isBlank()) { valid(Set.of("AI","MANUAL").contains(type.toUpperCase()),"Invalid task type"); sql.append(" AND t.task_type=?"); args.add(type.toUpperCase()); }
         if(status!=null&&!status.isBlank()) { sql.append(" AND t.status=?"); args.add(status.toUpperCase()); }
@@ -772,7 +795,48 @@ public class WorkspaceService {
         var t=one("SELECT t.*,d.title AS document_title,s.status AS session_status FROM annotation_tasks t JOIN documents d ON d.id=t.document_id LEFT JOIN annotation_sessions s ON s.id=t.session_id WHERE t.id=?",taskId);
         if(!canReadTask(a,taskId)) throw error(HttpStatus.FORBIDDEN,"You are not assigned to this task");
         t.put("labels",db.queryForList("SELECT * FROM annotations WHERE task_id=? ORDER BY id",taskId));
-        t.put("reviews",db.queryForList("SELECT r.*,u.username AS reviewer FROM review_decisions r JOIN users u ON u.id=r.reviewed_by WHERE task_id=?",taskId));return t;
+        t.put("reviews",db.queryForList("SELECT r.*,u.username AS reviewer FROM review_decisions r JOIN users u ON u.id=r.reviewed_by WHERE task_id=?",taskId));
+        if (a.role().equals("MANUAL_LABELER") && "MANUAL".equals(t.get("task_type")) && t.get("session_id") != null) {
+            var jobs = db.queryForList("""
+                    SELECT status,result_labels::text AS labels FROM manual_session_ai_jobs
+                    WHERE session_id=? AND document_id=?
+                    """, t.get("session_id"), t.get("document_id"));
+            if (!jobs.isEmpty()) {
+                var job = jobs.getFirst();
+                var seed = new LinkedHashMap<String,Object>();
+                seed.put("status", job.get("status"));
+                seed.put("labels", "COMPLETED".equals(job.get("status"))
+                        ? readJson(job.get("labels"), List.class, List.of()) : List.of());
+                t.put("manual_ai", seed);
+            }
+        }
+        return t;
+    }
+
+    public List<Map<String,Object>> manualSessionAiJobs(long sessionId) {
+        var a=actor(); require(a,"MANAGER"); requirePermission(a,"SESSIONS","READ");
+        var session=one("SELECT * FROM annotation_sessions WHERE id=?",sessionId);
+        owns(a,session,"created_by");
+        valid("MANUAL".equals(session.get("session_type")),"This session is not manual");
+        return db.queryForList("""
+                SELECT j.document_id,d.title AS document_title,j.status,j.attempt_count,j.error_message
+                FROM manual_session_ai_jobs j JOIN documents d ON d.id=j.document_id
+                WHERE j.session_id=? ORDER BY d.title,j.document_id
+                """,sessionId);
+    }
+
+    public void retryManualSessionAi(long sessionId,long documentId) {
+        var a=actor(); require(a,"MANAGER"); requirePermission(a,"SESSIONS","EXECUTE");
+        var session=ownSession(a,sessionId);
+        valid("MANUAL".equals(session.get("session_type")),"This session is not manual");
+        state(!"CLOSED".equals(session.get("status")),"This session is closed");
+        int changed=db.update("""
+                UPDATE manual_session_ai_jobs SET status='PENDING',attempt_count=0,
+                    next_attempt_at=CURRENT_TIMESTAMP,started_at=NULL,finished_at=NULL,error_message=NULL
+                WHERE session_id=? AND document_id=? AND status='FAILED'
+                """,sessionId,documentId);
+        state(changed==1,"Only failed documents can be retried");
+        audit(a,"RETRY_MANUAL_AI","SESSION",sessionId);
     }
     void lockAiTask(long taskId) {
         var task = one("SELECT session_id FROM annotation_tasks WHERE id=? FOR UPDATE", taskId);
@@ -911,6 +975,11 @@ public class WorkspaceService {
         if(t.get("session_id")!=null) {
             var s=one("SELECT status FROM annotation_sessions WHERE id=? FOR SHARE",t.get("session_id"));
             state(s.get("status").equals("ACTIVE"),"The session must be ACTIVE to start work");
+            if ("MANUAL".equals(t.get("task_type"))) {
+                var jobs=db.queryForList("SELECT status FROM manual_session_ai_jobs WHERE session_id=? AND document_id=?",
+                        t.get("session_id"),t.get("document_id"));
+                if (!jobs.isEmpty()) state("COMPLETED".equals(jobs.getFirst().get("status")),"AI results are not ready");
+            }
         }
         return t;
     }

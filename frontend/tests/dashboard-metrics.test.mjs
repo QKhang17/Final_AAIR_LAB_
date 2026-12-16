@@ -56,6 +56,7 @@ async function setup(role,overrides={},locale='en') {
     w.eval(read('main/JavaScript/language.js'))
   }
   if(read(file).includes('JavaScript/greeting.js'))w.eval(read('main/JavaScript/greeting.js'))
+  if(role==='MANUAL_LABELER')w.eval(read('main/JavaScript/sessionHistory.js'))
   w.eval(read('main/JavaScript/workspaceShell.js'))
   if(role==='RESULT_ANALYST')w.eval(read('main/JavaScript/resultAnalysisDashboard.js'))
   if(role==='TERMINOLOGY')w.eval(read('main/JavaScript/terminologyDashboard.js'))
@@ -130,17 +131,43 @@ test('Basic User counts assigned work without adding editing actions',async()=>{
   try {assert.deepEqual(['userTotalTasks','userPendingTasks','userSubmittedTasks','userApprovedTasks'].map(id=>c.text(`#${id}`)),['6','3','1','2']);assert.equal(c.w.document.querySelectorAll('main button').length,0)}finally{c.w.close()}
 })
 
-test('Manual Labeler counts only the latest manual session',async()=>{
+test('Manual Labeler counts all assigned manual sessions',async()=>{
   const c=await setup('MANUAL_LABELER',{'/tasks':tasks.map(row=>({...row,task_type:'MANUAL'}))})
   try {
-    assert.deepEqual(['assignedSessionsValue','pendingTasksValue','submittedTasksValue','completedTasksValue','overallProgressValue'].map(id=>c.text(`#${id}`)),['1','1','0','1','50%'])
-    assert.equal(c.w.document.querySelector('#overallProgressBar').style.width,'50%')
+    assert.deepEqual(['assignedSessionsValue','pendingTasksValue','submittedTasksValue','completedTasksValue','overallProgressValue'].map(id=>c.text(`#${id}`)),['3','3','1','2','33%'])
+    assert.equal(c.w.document.querySelector('#overallProgressBar').style.width,'33%')
+    assert.equal(c.w.document.querySelectorAll('#manualSessionList tbody tr').length,3)
+    assert.equal(c.w.document.querySelector('.task-dashboard-session'),null)
   } finally {c.w.close()}
 })
 
 test('Manual Labeler with approved work does not claim there are no assigned tasks',async()=>{
   const c=await setup('MANUAL_LABELER',{'/tasks':[tasks[3],tasks[5]].map(row=>({...row,task_type:'MANUAL'}))})
-  try {assert.equal(c.text('#overallProgressValue'),'100%');assert.equal(c.text('#manualDashboardState'),'All assigned tasks have been approved.')}finally{c.w.close()}
+  try {assert.equal(c.text('#overallProgressValue'),'100%');assert.equal(c.text('#manualWorkList'),'No work needs your attention.')}finally{c.w.close()}
+})
+
+test('Manual dashboard groups history, filters documents and excludes closed work',async()=>{
+  const rows=[
+    {id:11,document_id:1,document_title:'<img src=x>',session_id:1,session_name:'<script>bad</script>',session_status:'CLOSED',session_started_at:'2026-11-01T09:00:00',status:'REJECTED',task_type:'MANUAL'},
+    {id:12,document_id:2,document_title:'Report B',session_id:2,session_name:'Current',session_status:'ACTIVE',session_started_at:'2026-12-01T09:00:00',status:'IN_PROGRESS',task_type:'MANUAL',last_activity_at:'2026-12-03T09:00:00'},
+    {id:13,document_id:3,document_title:'Report C',session_id:2,session_name:'Current',session_status:'ACTIVE',session_started_at:'2026-12-01T09:00:00',status:'SUBMITTED',task_type:'MANUAL'},
+    {id:14,document_id:4,document_title:'Report D',session_id:2,session_name:'Current',session_status:'ACTIVE',session_started_at:'2026-12-01T09:00:00',status:'PENDING',task_type:'AI'},
+  ]
+  const c=await setup('MANUAL_LABELER',{'/tasks':rows})
+  try {
+    const d=c.w.document, dialog=d.querySelector('#manualSessionDialog')
+    dialog.showModal=()=>{dialog.open=true};dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new c.w.Event('close'))}
+    assert.deepEqual([...d.querySelectorAll('#manualWorkList tbody a')].map(a=>a.getAttribute('href')),['Task.html?id=12'])
+    assert.deepEqual([...d.querySelectorAll('#manualSessionList tbody tr td:first-child')].map(n=>n.textContent),['Current','<script>bad</script>'])
+    assert.equal(d.querySelector('#manualSessionList script'),null)
+    const opener=d.querySelector('#manualSessionList button');opener.click()
+    assert.equal(dialog.open,true);assert.equal(d.querySelector('#manualSessionTitle').textContent,'Current')
+    const filter=key=>d.querySelector(`[data-filter="${key}"]`).click()
+    filter('done');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=13')
+    filter('todo');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=12')
+    d.querySelector('[data-close-history]').click();assert.equal(dialog.open,false)
+    assert.equal(d.activeElement,opener)
+  } finally {c.w.close()}
 })
 
 test('AI Labeler metrics use the latest AI session',async()=>{

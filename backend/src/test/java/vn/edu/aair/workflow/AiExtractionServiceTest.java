@@ -7,10 +7,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.test.util.ReflectionTestUtils;
 import vn.edu.aair.documents.DocumentStorage;
 import vn.edu.aair.extraction.AiRateLimiter;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AiExtractionServiceTest {
@@ -21,6 +27,25 @@ class AiExtractionServiceTest {
     @Mock AiRateLimiter rateLimiter;
 
     private final ObjectMapper json = new ObjectMapper();
+
+    private AiExtractionService manualWorker() {
+        return new AiExtractionService(workspace, documentStorage, json, db, transactionManager, rateLimiter,
+                Runnable::run, "test-key", "test-model", "", "groq", "", "openai", "", "claude");
+    }
+
+    @Test
+    void manualJobRetriesTransientFailureUntilFourthAttempt() {
+        UUID id=UUID.randomUUID();
+        var document=Map.<String,Object>of("id", 7L);
+        when(db.queryForList(startsWith("SELECT d.*"), eq(3L), eq(7L))).thenReturn(List.of(document));
+        when(documentStorage.readDocument(document)).thenThrow(WorkspaceService.error(
+                org.springframework.http.HttpStatus.BAD_GATEWAY, "Temporary failure"));
+        var worker=manualWorker();
+        ReflectionTestUtils.invokeMethod(worker,"processManualJob",Map.of("id",id,"session_id",3L,"document_id",7L,"attempt_count",1));
+        verify(db).update(startsWith("UPDATE manual_session_ai_jobs SET status='PENDING'"),eq(id),eq(1));
+        ReflectionTestUtils.invokeMethod(worker,"processManualJob",Map.of("id",id,"session_id",3L,"document_id",7L,"attempt_count",4));
+        verify(db).update(startsWith("UPDATE manual_session_ai_jobs SET status='FAILED'"),anyString(),eq(id),eq(4));
+    }
 
     @Test
     void extractGeminiTextSkipsThoughtPartsAndReturnsAnswerJson() throws Exception {

@@ -84,6 +84,8 @@ public class WorkspaceController {
     @PostMapping("/sessions") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> session(@Valid @RequestBody Session r) { return ok(service.createSession(r)); }
     @PutMapping("/sessions/{id}/members") public ApiResponse<?> members(@PathVariable long id,@Valid @RequestBody Members r) { service.members(id,r);return ok(null); }
     @PatchMapping("/sessions/{id}/status") public ApiResponse<?> sessionStatus(@PathVariable long id,@Valid @RequestBody State r) { service.sessionState(id,r);return ok(null); }
+    @GetMapping("/sessions/{id}/manual-ai") public ApiResponse<?> manualAiJobs(@PathVariable long id) { return ok(service.manualSessionAiJobs(id)); }
+    @PostMapping("/sessions/{id}/manual-ai/{documentId}/retry") public ApiResponse<?> retryManualAi(@PathVariable long id,@PathVariable long documentId) { service.retryManualSessionAi(id,documentId);return ok(null); }
     @GetMapping("/tasks") public ApiResponse<?> tasks(
             @RequestParam(required=false) String type,
             @RequestParam(required=false) String status,

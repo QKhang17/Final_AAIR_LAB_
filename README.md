@@ -27,7 +27,9 @@ Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `fron
 
 Backend kết nối tới PostgreSQL server; pgAdmin 4 chỉ là giao diện để quản trị server đó. Schema mới có thêm hàng đợi AI, trạng thái giới hạn đăng nhập dùng chung và danh sách JWT bị thu hồi dùng chung.
 
-Với database hiện có, trước khi chạy phiên bản mới hãy sao lưu rồi chạy các patch tương ứng trong `database/patches/`: `add_review_final_source_page.sql`, `add_shared_auth_state.sql`, `add_ai_extraction_jobs.sql` và `add_document_object_storage.sql`. Không chạy các patch cũ trùng chức năng nếu database đã có schema mới.
+Với database hiện có, trước khi chạy phiên bản mới hãy sao lưu rồi chạy các patch tương ứng trong `database/patches/`: `add_review_final_source_page.sql`, `add_shared_auth_state.sql`, `add_ai_extraction_jobs.sql`, `add_document_object_storage.sql` và `add_manual_session_ai.sql`. Không chạy các patch cũ trùng chức năng nếu database đã có schema mới.
+
+Session MANUAL mới tự chạy Gemini khi được tạo. Cấu hình `GEMINI_API_KEY` ở backend. Manager xem trạng thái và chạy lại tài liệu lỗi trong **Quản lý session → Kết quả AI**. Session vẫn ở trạng thái DRAFT cho đến khi Manager bắt đầu.
 
 ## 2. Chạy backend bằng Java 21 LTS
 

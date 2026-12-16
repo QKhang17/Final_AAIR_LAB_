@@ -727,6 +727,47 @@
         });
         window.addEventListener('beforeunload',event=>{if(!pendingFiles.length)return;event.preventDefault();event.returnValue=uiText('Save your changes?');});
     }
+    async function showManualAiJobs(session) {
+        const dialog=document.createElement('dialog');dialog.className='manual-ai-jobs-dialog';
+        const header=document.createElement('div');header.className='manual-ai-jobs-header';
+        const title=document.createElement('h2');title.textContent=`${uiText('AI results')} · ${session.name}`;
+        const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',uiText('Close'));
+        close.onclick=()=>dialog.close();header.append(title,close);
+        const content=document.createElement('div');content.className='manual-ai-jobs-content';
+        dialog.append(header,content);document.body.append(dialog);
+        let timer=null,closed=false;
+        const refresh=async()=>{
+            if(timer)clearTimeout(timer);
+            try{
+                const jobs=await request(`/sessions/${encodeURIComponent(session.id)}/manual-ai`);
+                if(closed)return;
+                content.replaceChildren();
+                if(!jobs.length){const empty=document.createElement('p');empty.textContent=uiText('No automatic AI results for this session.');content.append(empty);return;}
+                for(const job of jobs){
+                    const row=document.createElement('div');row.className='manual-ai-job-row';
+                    const name=document.createElement('strong');name.textContent=job.document_title||'—';
+                    const status=document.createElement('span');status.textContent=uiText(({PENDING:'Pending',RUNNING:'Processing',COMPLETED:'Ready',FAILED:'Failed'})[job.status]||job.status);
+                    row.append(name,status);
+                    if(job.status==='FAILED'){
+                        const reason=document.createElement('small');reason.textContent=uiText('AI extraction failed. Check the configuration or retry this document.');row.append(reason);
+                        if(session.status!=='CLOSED'){
+                            const retry=document.createElement('button');retry.type='button';retry.textContent=uiText('Retry');
+                            bind(retry,async()=>{await request(`/sessions/${encodeURIComponent(session.id)}/manual-ai/${encodeURIComponent(job.document_id)}/retry`,{method:'POST'});await refresh();});row.append(retry);
+                        }
+                    }
+                    content.append(row);
+                }
+                if(jobs.some(job=>['PENDING','RUNNING'].includes(job.status)))timer=setTimeout(refresh,5000);
+            }catch(error){
+                if(closed)return;
+                const message=document.createElement('p');message.textContent=uiText('Unable to load AI results.');content.replaceChildren(message);
+                const retry=document.createElement('button');retry.type='button';retry.textContent=uiText('Retry');retry.onclick=refresh;content.append(retry);
+            }
+        };
+        dialog.addEventListener('close',()=>{closed=true;if(timer)clearTimeout(timer);dialog.remove();},{once:true});
+        dialog.showModal();await refresh();
+    }
+
     async function sessionsPage() {
         // Use the assignment endpoint so availability is calculated from active sessions,
         // even when the users.status column has not been refreshed yet.
@@ -1129,7 +1170,7 @@
             action('edit',()=>edit(row)),action('Tasks',async()=>{
                 const tasks=(await request('/tasks')).filter(t=>t.session_id===row.id);
                 exportJson(tasks,`session-${row.id}-tasks.json`);notice(`${tasks.length} tasks were exported with their assignments.`);
-            }),...(row.status==='CLOSED'?[]:[action(row.status==='DRAFT'?'Start':'Close',async()=>{
+            }),...(row.session_type==='MANUAL'?[action('AI results',()=>showManualAiJobs(row))]:[]),...(row.status==='CLOSED'?[]:[action(row.status==='DRAFT'?'Start':'Close',async()=>{
                 if(!confirm(`${row.status==='DRAFT'?'Start':'Close'} session “${row.name}”?`))return;
                 await request(`/sessions/${row.id}/status`,{method:'PATCH',json:{status:row.status==='DRAFT'?'ACTIVE':'CLOSED'}});await refresh();
             })]),
@@ -1845,9 +1886,9 @@
             const termInput=document.createElement('input');termInput.type='text';termInput.value=row.labelName||'';termInput.maxLength=150;termInput.setAttribute('aria-label','Field name');termInput.className='annotation-term-input';termInput.disabled=readonly;termInput.hidden=true;
             const stateBadge=document.createElement('span');stateBadge.className='annotation-status';
             const editButton=document.createElement('button');editButton.type='button';editButton.className='annotation-icon-button';editButton.title=readonly?'Unlock to edit':'Edit field';editButton.disabled=readonly;editButton.innerHTML='<span class="material-symbols-outlined">edit</span>';
-            const confirmButton=document.createElement('button');confirmButton.type='button';confirmButton.className='annotation-icon-button annotation-icon-button--confirm';confirmButton.title='Confirm (Enter)';confirmButton.innerHTML='<span class="material-symbols-outlined">check</span>';
+            const confirmButton=document.createElement('button');confirmButton.type='button';confirmButton.className='annotation-icon-button annotation-icon-button--confirm';confirmButton.title='Confirm (Enter)';confirmButton.disabled=readonly;confirmButton.innerHTML='<span class="material-symbols-outlined">check</span>';
             top.append(labelBlock,termInput,stateBadge,editButton,confirmButton);
-            const valueInput=document.createElement('textarea');valueInput.value=parts.editableValue;valueInput.placeholder='Enter value...';valueInput.maxLength=20000;valueInput.rows=1;valueInput.setAttribute('aria-label','Field value');valueInput.setAttribute('aria-haspopup','dialog');valueInput.title=readonly?'Read-only result':'Click to edit this result';valueInput.className='annotation-definition-input';valueInput.disabled=readonly;valueInput.readOnly=true;
+            const valueInput=document.createElement('textarea');valueInput.value=parts.editableValue;valueInput.placeholder='Enter value...';valueInput.maxLength=20000;valueInput.rows=1;valueInput.setAttribute('aria-label','Field value');valueInput.setAttribute('aria-haspopup','dialog');valueInput.title=readonly?'Read-only result':'Click to edit this result';valueInput.className='annotation-definition-input';valueInput.readOnly=true;
             const valueTools=document.createElement('div');valueTools.className='annotation-definition-tools';
             const expandButton=document.createElement('button');expandButton.type='button';expandButton.className='annotation-definition-expand';expandButton.innerHTML='<span class="material-symbols-outlined">open_in_full</span><span>Expand</span>';expandButton.title='Expand the definition';
             valueTools.append(expandButton);
@@ -1864,8 +1905,9 @@
             const hasSavedValue=Boolean(row.labelName||row.labelValue||row.sourcePage);
             const saveState=document.createElement('span');saveState.className='annotation-save-state';
             const unwrapBbox=value=>{let box=value;if(typeof box==='string'){try{box=JSON.parse(box);}catch{return null;}}if(box&&typeof box==='object'&&typeof box.value==='string'&&box.x==null&&box.left==null){try{box=JSON.parse(box.value);}catch{return null;}}return box&&typeof box==='object'&&!Array.isArray(box)?box:null;};
-            const cardState={termInput,valueInput,pageInput,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:false};
+            const cardState={termInput,valueInput,pageInput,editButton,confirmButton,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:false};
             const paintState=()=>{const state=readonly?'Read-only':cardState.confirmed?'Approved':cardState.dirty?'Edited':cardState.saved?'Pending review':'Empty';stateBadge.textContent=state;stateBadge.dataset.state=readonly?'readonly':cardState.confirmed?'confirmed':cardState.dirty?'edited':'pending';saveState.textContent=readonly?'Read-only':cardState.dirty?'Unsaved':cardState.saved?'Saved':'Empty';pageButton.textContent=pageInput.value?`Page ${pageInput.value}`:'No source page';pageButton.disabled=!pageInput.value;};
+            cardState.paintState=paintState;
             const changed=()=>{if(readonly)return;cardState.dirty=true;cardState.confirmed=false;saveState.dataset.state='dirty';paintState();queueAutoSave(cardState);};
             const renderValueMeta=()=>{chips.replaceChildren(...valueInput.value.split(';').map(item=>item.trim()).filter(Boolean).slice(0,12).map(item=>{const chip=document.createElement('span');chip.textContent=item;return chip;}));};
             const autoGrow=()=>{valueInput.style.height='auto';const maxHeight=card.classList.contains('is-expanded')?Math.max(360,valueInput.scrollHeight):360;valueInput.style.height=`${Math.max(140,Math.min(valueInput.scrollHeight,maxHeight))}px`;valueInput.style.overflowY=valueInput.scrollHeight>maxHeight?'auto':'hidden';renderValueMeta();};
@@ -1876,8 +1918,8 @@
             const jumpToSource=()=>{const raw=Number(pageInput.value);if(!Number.isFinite(raw))return;const max=pdfPageCount||Number(pageInput.max)||9999;const page=Math.min(max,Math.max(1,Math.trunc(raw)));pageInput.value=String(page);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(viewer?.highlightSource)viewer.highlightSource({page,bbox:cardState.sourceBbox,value:valueInput.value,sourceLabel:cardState.sourceLabel}).catch(console.error);else viewer?.goToPage(page);};
             markSourceButton.onclick=()=>{const rawPage=Number(pageInput.value);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(readonly||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase())||!viewer?.selectSourceArea)return;const targetPage=Number.isInteger(rawPage)&&rawPage>=1?rawPage:(viewer.pdfViewer?.currentPageNumber||1);viewer.selectSourceArea(targetPage,(box,selectedPage)=>{cardState.sourceBbox=box;if(Number.isInteger(selectedPage)&&selectedPage>=1)pageInput.value=String(selectedPage);changed();},{value:valueInput.value,sourceLabel:cardState.sourceLabel,autoDetect:true}).catch(console.error);};
             const original={term:termInput.value,value:valueInput.value,page:pageInput.value};
-            editButton.onclick=()=>{if(card.classList.contains('is-editing')){termInput.value=original.term;valueInput.value=original.value;pageInput.value=original.page;valueInput.readOnly=true;pageInput.readOnly=true;cardState.dirty=false;card.classList.remove('is-editing');labelBlock.hidden=false;termInput.hidden=true;pageInput.hidden=true;paintState();return;}card.classList.add('is-editing');labelBlock.hidden=true;termInput.hidden=false;termInput.disabled=readonly;valueInput.readOnly=false;pageInput.readOnly=true;pageInput.hidden=false;termInput.focus();};
-            confirmButton.onclick=()=>{cardState.confirmed=true;changed();paintState();};
+            editButton.onclick=()=>{if(readonly)return;if(card.classList.contains('is-editing')){termInput.value=original.term;valueInput.value=original.value;pageInput.value=original.page;valueInput.readOnly=true;pageInput.readOnly=true;cardState.dirty=false;card.classList.remove('is-editing');labelBlock.hidden=false;termInput.hidden=true;pageInput.hidden=true;paintState();return;}card.classList.add('is-editing');labelBlock.hidden=true;termInput.hidden=false;termInput.disabled=readonly;valueInput.readOnly=false;pageInput.readOnly=true;pageInput.hidden=false;termInput.focus();};
+            confirmButton.onclick=()=>{if(readonly)return;cardState.confirmed=true;changed();paintState();};
             const definitionLabel=document.createElement('label');definitionLabel.className='annotation-legacy-label';definitionLabel.textContent='Definition';
             pageButton.onclick=jumpToSource;pageInput.addEventListener('click',jumpToSource);pageInput.addEventListener('change',()=>{jumpToSource();changed();});pageInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();jumpToSource();changed();}});
             termInput.addEventListener('input',changed);valueInput.addEventListener('input',()=>{cardState.sourceBbox=null;autoGrow();changed();});
@@ -1886,9 +1928,9 @@
         }
         const editor={
             get value(){return JSON.stringify(cards.map(c=>{const label={labelName:c.termInput.value.trim(),labelValue:c.valueInput.value,sourcePage:c.pageInput.value?Number(c.pageInput.value):null,confidence:c.confidence};if(c.sourceLabel)label.sourceLabel=c.sourceLabel;if(c.sourceBbox)label.sourceBbox=c.sourceBbox;return label;}).filter(c=>c.labelName||c.labelValue));},
-            set value(value){clearCards();const rows=JSON.parse(value);rows.forEach(addLabel);if(!rows.length&&labeler)addLabel();const saveDock=panel.querySelector('.annotation-panel-save');if(saveDock)panel.append(saveDock);},
+            set value(value){clearCards();const rows=JSON.parse(value);rows.forEach(addLabel);if(!rows.length&&labeler&&!readonly)addLabel();const saveDock=panel.querySelector('.annotation-panel-save');if(saveDock)panel.append(saveDock);},
             get readOnly(){return readonly;},
-            set readOnly(value){readonly=value;cards.forEach(c=>{c.termInput.disabled=readonly;c.valueInput.readOnly=true;c.valueInput.disabled=readonly;c.valueInput.title=readonly?'Read-only result':'Click to edit this result';c.pageInput.disabled=false;c.pageInput.readOnly=true;const mark=c.pageInput.parentElement?.querySelector('.annotation-source-mark');if(mark)mark.hidden=readonly;c.saveState.textContent=readonly?'Read-only':c.dirty?'Unsaved':c.saved?'Saved':'Empty';});},
+            set readOnly(value){readonly=value;cards.forEach(c=>{c.termInput.disabled=readonly;c.valueInput.readOnly=true;c.valueInput.disabled=false;c.valueInput.title=readonly?'Read-only result':'Click to edit this result';c.editButton.disabled=readonly;c.confirmButton.disabled=readonly;c.pageInput.disabled=false;c.pageInput.readOnly=true;const mark=c.pageInput.parentElement?.querySelector('.annotation-source-mark');if(mark)mark.hidden=readonly;c.paintState?.();});},
             focus(){cards[0]?.valueInput.focus();},
         };
         editor.value='[]';
@@ -1937,7 +1979,19 @@
             buttons(/Save|Submit|Nộp bài|Approve|Analyze/).forEach(b=>unavailable(b,'No task assigned.'));
             notice(id?'Task not found or access denied.':'No task assigned.',Boolean(id));return;
         }
-        let task, workTimer, completionGuard, loadSequence=0, submitTaskButton=null;
+        let task, workTimer, completionGuard, loadSequence=0, submitTaskButton=null, updateRunAiState=()=>{};
+        const isClosedManualTask=()=>isManualLabeler&&String(task?.session_status||'').toUpperCase()==='CLOSED';
+        const hasManualAi=()=>isManualLabeler&&Boolean(task?.manual_ai);
+        const manualAiLocked=()=>hasManualAi()&&(task.manual_ai.status!=='COMPLETED'||task.session_status!=='ACTIVE');
+        let manualAiPoll=null;
+        const renderManualAiStatus=()=>{
+            panel.querySelector('[data-manual-ai-status]')?.remove();
+            if(!hasManualAi())return;
+            const status=task.manual_ai.status;
+            const message=status==='FAILED'?'AI processing failed. Contact your manager.':status!=='COMPLETED'?'AI is processing this document.':task.session_status==='DRAFT'?'Waiting for the manager to start the session.':'AI result is ready for review.';
+            const banner=document.createElement('p');banner.dataset.manualAiStatus='';banner.className='manual-ai-status';banner.setAttribute('role','status');banner.textContent=uiText(message);
+            if(heading)heading.after(banner);else panel.prepend(banner);
+        };
         const title=$('#sessionTitle');
         const type=null;
         const docHeading=$$('main h3').find(h=>['Document Information','Document Info','Thông tin tài liệu'].includes(text(h)));
@@ -1945,32 +1999,39 @@
         if(docHeading){while(docHeading.nextSibling)docHeading.nextSibling.remove();docInfo=document.createElement('p');docHeading.after(docInfo);docHeading.textContent='Document Info';}
         if(heading)heading.textContent='Extracted Information';
         const renderTask=()=>{
+            editor.readOnly=!labeler||isClosedManualTask()||manualAiLocked()||(!isManualLabeler&&['SUBMITTED','APPROVED'].includes(task.status));
             editor.value=JSON.stringify(task.labels.map(l=>({labelName:l.label_name,labelValue:l.label_value,sourcePage:l.source_page,sourceLabel:l.source_label||l.sourceLabel||'',sourceBbox:l.source_bbox||l.sourceBbox||null,confidence:l.confidence})),null,2);
-            // Manual labelers must be able to correct extracted values in their
-            // assigned fields. Other roles keep the submitted/approved lock.
-            editor.readOnly=!labeler||(!isManualLabeler&&['SUBMITTED','APPROVED'].includes(task.status));
+            renderManualAiStatus();
             cards.forEach(card=>{const mark=card.pageInput.parentElement?.querySelector('.annotation-source-mark');if(mark)mark.hidden=readonly||['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());});
             document.title=`${task.document_title} — ${task.status}`;
             if(submitTaskButton){
-                const terminal=['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());
-                const label=String(task.status||'').toUpperCase()==='APPROVED'?'Approved':terminal?'Submitted':'Submit Task';
+                const terminal=isClosedManualTask()||manualAiLocked()||['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());
+                const label=isClosedManualTask()||manualAiLocked()?'Read-only':String(task.status||'').toUpperCase()==='APPROVED'?'Approved':terminal?'Submitted':'Submit Task';
                 submitTaskButton.disabled=terminal;
                 submitTaskButton.dataset.terminalState=String(terminal);
                 submitTaskButton.setAttribute('aria-disabled',String(terminal));
-                submitTaskButton.title=terminal?'This task is read-only and waiting for review.':'Save all fields before submitting the task.';
+                submitTaskButton.title=isClosedManualTask()?'This session is closed.':manualAiLocked()?'AI results or session activation are pending.':terminal?'This task is read-only and waiting for review.':'Save all fields before submitting the task.';
                 const buttonLabel=submitTaskButton.querySelector('.task-button-label');
                 if(buttonLabel)buttonLabel.textContent=label;else submitTaskButton.textContent=label;
             }
+            if(isClosedManualTask()||manualAiLocked()){
+                const saveButton=$('#taskSaveButton');if(saveButton)saveButton.disabled=true;
+            }
+            updateRunAiState();
         };
         const refresh=async()=>{task=await request(`/tasks/${task.id}`);const row=tasks.find(item=>String(item.id)===String(task.id));if(row)row.status=task.status;syncDocumentSidebar();renderTask();};
         async function loadTask(row){
             const sequence=++loadSequence;
+            if(manualAiPoll)clearTimeout(manualAiPoll);manualAiPoll=null;
             if(task&&task.id!==row.id)await flushAutoSave();
             if(workTimer)await workTimer.stop('MANUAL');
             const loadedTask=await request(`/tasks/${row.id}`);
             if(sequence!==loadSequence)return;
             task=loadedTask;
-            if(labeler&&!task.labels?.length){
+            if(hasManualAi()&&task.manual_ai.status==='COMPLETED'&&!task.labels?.length){
+                task.labels=(task.manual_ai.labels||[]).map(item=>({label_name:item.labelName,label_value:item.rawValue,source_page:item.sourcePage,source_label:item.sourceLabel,confidence:item.confidence}));
+            }
+            if(labeler&&!hasManualAi()&&!isClosedManualTask()&&!task.labels?.length){
                 const aiRows=await request(`/tasks/${row.id}/ai-results`,{suppressAuthRedirect:true}).catch(()=>[]);
                 if(Array.isArray(aiRows)&&aiRows.length){
                     const latestRun=aiRows[0].run_id;
@@ -1987,6 +2048,19 @@
             if(type)type.textContent=task.task_type;
             if(docInfo)docInfo.textContent=task.document_title;
             renderTask();
+            const pollManualAi=()=>{
+                if(!hasManualAi()||isClosedManualTask()||(task.manual_ai.status==='COMPLETED'&&task.session_status==='ACTIVE'))return;
+                manualAiPoll=setTimeout(async()=>{
+                    if(sequence!==loadSequence)return;
+                    try{
+                        const latest=await request(`/tasks/${row.id}`,{suppressAuthRedirect:true});
+                        if(sequence!==loadSequence)return;
+                        if(latest.manual_ai?.status!==task.manual_ai.status||latest.session_status!==task.session_status){await loadTask(row);return;}
+                    }catch{/* Keep the current view and retry on the next poll. */}
+                    if(sequence===loadSequence)pollManualAi();
+                },5000);
+            };
+            pollManualAi();
             documentButtons.forEach((button,taskId)=>{
                 const selected=taskId===row.id;
                 button.classList.toggle('bg-surface-container',selected);button.classList.toggle('text-primary',selected);
@@ -2014,7 +2088,7 @@
                     if(pdfPageCount)cards.forEach(card=>{card.pageInput.max=String(pdfPageCount);card.pageInput.title=`Valid pages: 1–${pdfPageCount}`;});
                     if(pdfState){pdfState.hidden=true;pdfState.textContent='';}
                 }
-                if(labeler && !['SUBMITTED','APPROVED'].includes(task.status) && AAIR.createWorkTimer) workTimer=AAIR.createWorkTimer({taskId:task.id});
+                if(labeler && !isClosedManualTask() && !manualAiLocked() && !['SUBMITTED','APPROVED'].includes(task.status) && AAIR.createWorkTimer) workTimer=AAIR.createWorkTimer({taskId:task.id});
                 notice(`Opened document ${task.document_title}.`);
                 if(completionGuard)await completionGuard.refresh();
             } catch(error) {
@@ -2056,21 +2130,23 @@
             });
             await completionGuard.refresh();
         }
-        window.addEventListener('pagehide',()=>window.AAIRPdfViewer?.clear($('#pdfViewer')));
+        window.addEventListener('pagehide',()=>{if(manualAiPoll)clearTimeout(manualAiPoll);window.AAIRPdfViewer?.clear($('#pdfViewer'));});
         const runAiButton=buttons(/Run AI|Chạy AI/)[0];
         if(runAiButton && ['AI_LABELER','MANUAL_LABELER'].includes(user.role)){ runAiButton.setAttribute('aria-label','Run AI');
             // Manual labelers can explicitly run the background Gemini extraction.
             // Keep the model fixed so this action does not depend on assistance_mode
             // or expose a model choice that is not supported by the manual workflow.
             if(normalizedRole==='MANUAL_LABELER' && modelSelect)modelSelect.value='Gemini';
-            const updateRunAiState=()=>{
-                const blocked=['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase());
+            updateRunAiState=()=>{
+                runAiButton.hidden=hasManualAi();
+                const blocked=isClosedManualTask()||hasManualAi()||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase());
                 runAiButton.disabled=blocked||!modelSelect?.value;
                 runAiButton.style.opacity=runAiButton.disabled?'0.5':'';
                 runAiButton.title=blocked?'This task is read-only.':runAiButton.disabled?'Select a model before running AI.':'';
             };
             modelSelect?.addEventListener('change',updateRunAiState);updateRunAiState();
             bind(runAiButton,async()=>{
+                if(isClosedManualTask())throw new Error('This session is closed.');
                 if(!modelSelect?.value)throw new Error('Select a model before running AI.');
                 if(cards.some(card=>card.dirty)&&!window.confirm('Running AI will replace unsaved data. Continue?'))return;
                 const oldMarkup=runAiButton.innerHTML;
@@ -2099,6 +2175,7 @@
         const toolbarSaveButton=$('#taskSaveButton');
         const setButtonLabel=(button,label)=>{const target=button?.querySelector('.task-button-label');if(target)target.textContent=label;else if(button)button.textContent=label;};
         const save=async(showNotice=true,track=true,refreshAfter=true)=>{
+            if(isClosedManualTask()||manualAiLocked())throw new Error('This task is read-only.');
             const data=labels();
             if(['PENDING','REJECTED'].includes(task.status)){await request(`/tasks/${task.id}/start`,{method:'POST'});task.status='IN_PROGRESS';}
             await request(`/tasks/${task.id}/labels`,{method:'PUT',json:{labels:data}});if(refreshAfter)await refresh();
@@ -2109,7 +2186,7 @@
         if(labeler && panel && !aiContent){
             manualSaveButton=toolbarSaveButton||document.createElement('button');
             if(!toolbarSaveButton){const saveWrap=document.createElement('div');saveWrap.className='annotation-panel-save';manualSaveButton.type='button';manualSaveButton.textContent='Save';manualSaveButton.className='annotation-save-button';manualSaveButton.setAttribute('aria-label','Save');saveWrap.append(manualSaveButton);panel.append(saveWrap);}
-            manualSaveButton.onclick=async()=>{if(manualSaveButton.disabled)return;manualSaveButton.disabled=true;manualSaveButton.classList.remove('is-dirty');setButtonLabel(manualSaveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');cards.forEach(card=>{card.dirty=false;card.saved=true;card.saveState.dataset.state='saved';card.saveState.textContent='Saved';});}catch(error){manualSaveButton.disabled=false;manualSaveButton.classList.add('is-dirty');setButtonLabel(manualSaveButton,'Save');throw error;}setButtonLabel(manualSaveButton,'Save');};
+            manualSaveButton.onclick=async()=>{if(manualSaveButton.disabled||isClosedManualTask())return;manualSaveButton.disabled=true;manualSaveButton.classList.remove('is-dirty');setButtonLabel(manualSaveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');cards.forEach(card=>{card.dirty=false;card.saved=true;card.saveState.dataset.state='saved';card.saveState.textContent='Saved';});}catch(error){manualSaveButton.disabled=isClosedManualTask();manualSaveButton.classList.add('is-dirty');setButtonLabel(manualSaveButton,'Save');throw error;}setButtonLabel(manualSaveButton,'Save');};
         }
         let autoSaveTimer=null,autoSavePromise=Promise.resolve();
         const setSaveState=(state,message)=>cards.filter(card=>card.dirty).forEach(card=>{card.saveState.dataset.state=state;card.saveState.textContent=message;});
@@ -2133,7 +2210,7 @@
             if(aiContent){if(toolbarSaveButton){toolbarSaveButton.disabled=false;toolbarSaveButton.classList.add('is-dirty');}return;}
             autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;autoSavePromise=autoSavePromise.then(performAutoSave,performAutoSave);},1000);
         };
-        bindText(/^(Submit Task|Nộp bài)$/,async()=>{if(!labels().length)throw new Error('Add at least one field before submitting.');await flushAutoSave();if(['PENDING','REJECTED'].includes(task.status))await save(false,false,false);if(completionGuard&&!await completionGuard.ensure('Unable to submit the task'))return;await request(`/tasks/${task.id}/submit`,{method:'POST'});if(workTimer)await workTimer.stop('SUBMIT');await refresh();if(completionGuard)await completionGuard.refresh();notice('Task submitted successfully.');});
+        bind(submitTaskButton,async()=>{if(isClosedManualTask()||manualAiLocked())throw new Error('This task is read-only.');if(!labels().length)throw new Error('Add at least one field before submitting.');await flushAutoSave();if(['PENDING','REJECTED'].includes(task.status))await save(false,false,false);if(completionGuard&&!await completionGuard.ensure('Unable to submit the task'))return;await request(`/tasks/${task.id}/submit`,{method:'POST'});if(workTimer)await workTimer.stop('SUBMIT');await refresh();if(completionGuard)await completionGuard.refresh();notice('Task submitted successfully.');});
         if(labeler){
             const saveDock=panel.querySelector('.annotation-panel-save');
             if(saveDock) panel.append(saveDock);
@@ -2143,7 +2220,7 @@
             buttons(/^Edit$/,topHeader).forEach(button=>button.remove());
             const saveButton=toolbarSaveButton||document.createElement('button');
             if(!toolbarSaveButton){const saveWrap=document.createElement('div');saveWrap.className='annotation-panel-save';saveButton.type='button';saveButton.className='annotation-save-button ai-save-results';saveButton.textContent='Save';saveButton.setAttribute('aria-label','Save');saveWrap.append(saveButton);aiContent.append(saveWrap);}
-            bind(saveButton,async()=>{saveButton.disabled=true;saveButton.classList.remove('is-dirty');setButtonLabel(saveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');if(user.role==='MANUAL_LABELER')exportJson(labels(),`task-${task.id}-labels.json`);}finally{setButtonLabel(saveButton,'Save');saveButton.disabled=false;}});
+            bind(saveButton,async()=>{saveButton.disabled=true;saveButton.classList.remove('is-dirty');setButtonLabel(saveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');if(user.role==='MANUAL_LABELER')exportJson(labels(),`task-${task.id}-labels.json`);}finally{setButtonLabel(saveButton,'Save');saveButton.disabled=isClosedManualTask();}});
         }
         if(reviewBodies.length){
             const firstHeader=reviewBodies[0].previousElementSibling;if(firstHeader)firstHeader.textContent=`${initial.assignee||'Annotator'} — ${task.task_type}`;
@@ -2333,6 +2410,31 @@
         if (user.role === 'TERMINOLOGY' && window.AAIRTerminologyDashboardPage) {
             return window.AAIRTerminologyDashboardPage({request,user});
         }
+        const greeting=document.querySelector('header h2[data-greeting]');if(greeting){const currentGreeting=window.AAIRGreeting?.getGreeting?.(new Date())||window.AAIRLanguage?.t('Good Morning,')||'Good Morning,';greeting.textContent=`${currentGreeting} ${user.username}`;}
+        if(user.role==='MANUAL_LABELER' && document.body.classList.contains('manual-labeling-dashboard')){
+            const continueButton=$('#continueLastSession');
+            if(continueButton)continueButton.disabled=true;
+            bind($('#refreshDashboard'),()=>location.reload());
+            try {
+                const rows=await request('/tasks?type=MANUAL');
+                const model=window.AAIRSessionHistory.render(rows);
+                const resume=model.work.filter(row=>['IN_PROGRESS','REJECTED'].includes(String(row.status||'').toUpperCase()) &&
+                    (!row.session_status||String(row.session_status).toUpperCase()==='ACTIVE'))
+                    .sort((a,b)=>(Date.parse(b.last_activity_at||b.updated_at||b.created_at)||0)-(Date.parse(a.last_activity_at||a.updated_at||a.created_at)||0))[0];
+                if(continueButton){
+                    continueButton.disabled=!resume;
+                    continueButton.setAttribute('aria-disabled',String(!resume));
+                    continueButton.title=resume?'':'No task in progress';
+                    if(resume)bind(continueButton,()=>go(`Task.html?id=${encodeURIComponent(resume.id)}`));
+                }
+            } catch(error) {
+                for(const selector of ['#manualWorkList','#manualSessionList']){
+                    const container=$(selector);if(container){const message=document.createElement('p');message.className='manual-empty';message.textContent=uiText('Unable to load tasks. Please refresh to try again.');container.replaceChildren(message);}
+                }
+                throw error;
+            }
+            return;
+        }
         const data=await request('/dashboard');
         const role=user.role;
         const dashboardNumber=(...keys)=>{
@@ -2340,7 +2442,6 @@
             return null;
         };
         const metricDate=value=>{if(!value)return null;const date=new Date(value);return Number.isFinite(date.getTime())?date:null;};
-        const greeting=document.querySelector('header h2[data-greeting]');if(greeting){const currentGreeting=window.AAIRGreeting?.getGreeting?.(new Date())||window.AAIRLanguage?.t('Good Morning,')||'Good Morning,';greeting.textContent=`${currentGreeting} ${user.username}`;}
         let rows=await request(role==='ADMIN'?'/audit-logs':role==='TERMINOLOGY'?'/terms':'/tasks');
         if(role==='AI_LABELER'||role==='MANUAL_LABELER'){
             const taskType=role==='AI_LABELER'?'AI':'MANUAL';
@@ -2374,49 +2475,6 @@
             $('#reviewDashboardProgress').textContent = rows.length
                 ? 'Progress details are available in the review queue.'
                 : 'No review progress data available.';
-            return;
-        }
-        if(document.body.classList.contains('manual-labeling-dashboard')){
-            const taskPriority={PENDING:0,IN_PROGRESS:1,REJECTED:2,SUBMITTED:3,APPROVED:4};
-            rows=[...rows].sort((left,right)=>{const a=String(left.status||'PENDING').toUpperCase(),b=String(right.status||'PENDING').toUpperCase();const priority=(taskPriority[a]??5)-(taskPriority[b]??5);if(priority)return priority;const leftDate=new Date(left.updated_at||left.created_at||left.updatedAt||0).getTime(),rightDate=new Date(right.updated_at||right.created_at||right.updatedAt||0).getTime();return rightDate-leftDate;});
-            const total=rows.length;
-            const pending=rows.filter(row=>['PENDING','IN_PROGRESS','REJECTED'].includes(String(row.status||'').toUpperCase())).length;
-            const submitted=rows.filter(row=>String(row.status||'').toUpperCase()==='SUBMITTED').length;
-            const completed=rows.filter(row=>String(row.status||'').toUpperCase()==='APPROVED').length;
-            const resumableTask=rows.find(row=>['IN_PROGRESS','REJECTED'].includes(String(row.status||'').toUpperCase()));
-            const assignedSessions=new Set(rows.map(row=>row.session_id).filter(value=>value!=null&&value!=='').map(String)).size;
-            const percent=total?Math.round(completed/total*100):0;
-            $('#assignedSessionsValue').textContent=String(assignedSessions);
-            $('#pendingTasksValue').textContent=String(pending);
-            $('#submittedTasksValue').textContent=String(submitted);
-            $('#completedTasksValue').textContent=String(completed);
-            $('#overallProgressValue').textContent=`${percent}%`;
-            const submittedText=`${completed} approved · ${submitted} submitted`;
-            $('#overallProgressSub').textContent=submittedText;
-            $('#overallProgressBar')?.style.setProperty('width',`${percent}%`);
-            const dashboardState=$('#manualDashboardState');
-            if(dashboardState){
-                dashboardState.hidden=false;
-                dashboardState.textContent=pending===0&&submitted>0
-                    ? `All assigned work has been submitted. ${submitted} task${submitted===1?' is':'s are'} waiting for reviewer approval.`
-                    : pending>0 ? `${pending} task${pending===1?'':'s'} still need${pending===1?'s':''} your attention.`
-                    : completed>0 ? 'All assigned tasks have been approved.' : 'No tasks are currently assigned to you.';
-            }
-            const taskStatusLabels={PENDING:'Pending',IN_PROGRESS:'In progress',SUBMITTED:'Submitted',APPROVED:'Approved',REJECTED:'Rejected'};
-            const taskStatusClasses={PENDING:'pending',IN_PROGRESS:'progress',SUBMITTED:'submitted',APPROVED:'approved',REJECTED:'rejected'};
-            const relativeTaskTime=value=>{const parsed=new Date(value||'');if(Number.isNaN(parsed.getTime()))return '—';const seconds=Math.max(0,Math.round((Date.now()-parsed.getTime())/1000));if(seconds<60)return 'Just now';if(seconds<3600)return `${Math.floor(seconds/60)} min ago`;if(seconds<86400)return `${Math.floor(seconds/3600)} hr ago`;return `${Math.floor(seconds/86400)} days ago`;};
-            const formatDue=value=>{const parsed=new Date(value||'');return Number.isNaN(parsed.getTime())?'—':new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(parsed);};
-            const tasksBody=$('#myTasksBody');if(tasksBody){tasksBody.innerHTML=rows.slice(0,5).map(row=>{const status=String(row.status||'PENDING').toUpperCase();const updated=row.updated_at||row.created_at||row.updatedAt;const due=row.due_at||row.dueAt;const action=status==='APPROVED'||status==='SUBMITTED'?'View':status==='PENDING'?'Start':'Continue';return `<tr class="my-task-row" tabindex="0" data-task-id="${row.id||''}"><td>${row.document_title||'Untitled document'}</td><td>${row.session_name||'Unassigned session'}</td><td><span class="my-task-status my-task-status--${taskStatusClasses[status]||'pending'}">${taskStatusLabels[status]||'Pending'}</span></td><td>${formatDue(due)}</td><td title="${updated||''}">${relativeTaskTime(updated)}</td><td><a href="Task.html?id=${row.id||''}" class="text-primary font-semibold hover:underline">${action}</a></td></tr>`;}).join('')||'<tr><td colspan="6">No tasks assigned.</td></tr>';tasksBody.querySelectorAll('.my-task-row').forEach(row=>{const open=()=>go(`Task.html?id=${row.dataset.taskId}`);row.addEventListener('click',event=>{if(event.target.closest('a'))return;open();});row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});});}
-            tasksBody?.querySelectorAll('.my-task-row').forEach(rowElement=>{const item=rows.find(row=>String(row.id)===rowElement.dataset.taskId);if(!item)return;const status=String(item.status||'PENDING').toUpperCase();const actionLink=$('a',rowElement);const documentCell=$('td',rowElement);const updated=item.updated_at||item.created_at||item.updatedAt;if(documentCell){documentCell.classList.add('my-task-document-cell');documentCell.title=item.document_title||'Untitled document';}if(actionLink){const label=status==='APPROVED'||status==='SUBMITTED'?'View':status==='PENDING'?'Start':'Continue';actionLink.textContent=label;actionLink.classList.add('my-task-action');if(label==='View')actionLink.classList.add('my-task-action--view');}const updatedCell=$$('td',rowElement)[4];if(updatedCell){const parsed=new Date(updated);updatedCell.title=Number.isNaN(parsed.getTime())?'Exact time unavailable':new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(parsed);}});
-            $$('[data-dashboard-link]').forEach(card=>{const open=()=>{location.href=card.dataset.dashboardLink;};card.addEventListener('click',open);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});});
-            const continueButton=$('#continueLastSession');
-            if(continueButton){
-                continueButton.disabled=!resumableTask;
-                continueButton.setAttribute('aria-disabled',String(!resumableTask));
-                continueButton.title=resumableTask?'Continue your current task':'No task in progress';
-                if(resumableTask)bind(continueButton,()=>go(`Task.html?id=${resumableTask.id}`));
-            }
-            bind($('#refreshDashboard'),()=>location.reload());
             return;
         }
         if(role==='USER'&&document.body.classList.contains('basic-user-dashboard')){

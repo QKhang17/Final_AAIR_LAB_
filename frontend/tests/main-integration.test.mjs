@@ -120,6 +120,7 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
       }
     }
     if(path.startsWith('/session-completion')) return {allDone:true,missingItems:[],documents:[{id:31,name:'Report.pdf',status:'done',missingDetail:[]}]}
+    if(path==='/tasks?type=MANUAL'&&!options.method) return structuredClone(state['/tasks'].filter(task=>task.task_type==='MANUAL'))
     if(options.method && typeof overrides[`${options.method}:${path}`] === 'function') return overrides[`${options.method}:${path}`](path, options)
     if(options.method) {
       if(/^\/users\/\d+$/.test(path)&&options.method==='PUT') return {id:Number(path.split('/')[2]),...options.json}
@@ -148,6 +149,7 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
   if(role==='TERMINOLOGY') w.eval(readFileSync(resolve(root,'main/JavaScript/terminologyManagement.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/UserCreation.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/adminLogView.js'),'utf8'))
+  if(role==='MANUAL_LABELER'&&page==='Dashboard.html')w.eval(readFileSync(resolve(root,'main/JavaScript/sessionHistory.js'),'utf8'))
   w.eval(completionSource)
   await w.eval(source)
   if(role==='REVIEWER' && page==='Task.html') {
@@ -228,6 +230,64 @@ test('submitted tasks expose a read-only submit state', async()=>{
     assert.equal(submit.getAttribute('aria-disabled'),'true')
     assert.match(submit.title,/read-only/i)
     assert.equal(c.w.document.querySelector('.annotation-source-mark')?.hidden,true)
+  } finally {c.dom.window.close()}
+})
+
+test('closed manual sessions can be viewed without editing, running AI or submitting',async()=>{
+  const closed={...task,status:'IN_PROGRESS',session_status:'CLOSED'}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[closed],'/tasks/31':closed})
+  try {
+    const d=c.w.document,submit=d.querySelector('[data-workspace-action="submit-task"]')
+    assert.equal(submit.disabled,true)
+    assert.equal(d.querySelector('#taskSaveButton').disabled,true)
+    assert.equal(d.querySelector('.manual-run-ai-button').disabled,true)
+    assert.equal(d.querySelector('.annotation-icon-button').disabled,true)
+    assert.equal(d.querySelector('.annotation-source-mark').hidden,true)
+    d.querySelector('textarea[aria-label="Field value"]').click();await c.settle()
+    assert.equal(d.querySelector('.annotation-editor-dialog').open,false)
+    assert.equal(c.calls.some(call=>call.method),false)
+  } finally {c.dom.window.close()}
+})
+
+test('manual session uses shared AI seed and locks unfinished documents',async()=>{
+  const pending={...task,session_status:'ACTIVE',labels:[],manual_ai:{status:'RUNNING',labels:[]}}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[pending],'/tasks/31':pending})
+  try {
+    const d=c.w.document
+    assert.match(d.querySelector('[data-manual-ai-status]').textContent,/processing/i)
+    assert.equal(d.querySelector('.manual-run-ai-button').hidden,true)
+    assert.equal(d.querySelector('#taskSaveButton').disabled,true)
+    assert.equal(d.querySelector('[data-workspace-action="submit-task"]').disabled,true)
+    assert.equal(c.calls.some(call=>call.path.endsWith('/ai-results')),false)
+  } finally {c.dom.window.close()}
+  const ready={...pending,manual_ai:{status:'COMPLETED',labels:[{labelName:'Revenue',rawValue:'200',sourcePage:5,sourceLabel:'Revenue',confidence:.9}]}}
+  const r=await setup('MANUAL_LABELER','Task.html',{'/tasks':[ready],'/tasks/31':ready})
+  try {
+    assert.equal(r.w.document.querySelector('textarea[aria-label="Field value"]').value,'200')
+    assert.equal(r.w.document.querySelector('.manual-run-ai-button').hidden,true)
+    assert.equal(r.w.document.querySelector('[data-workspace-action="submit-task"]').disabled,false)
+    assert.equal(r.calls.some(call=>call.method),false)
+  } finally {r.dom.window.close()}
+})
+
+test('manager can retry a failed manual AI document from session management',async()=>{
+  let status='FAILED'
+  const session={id:21,name:'Manual session',session_type:'MANUAL',status:'ACTIVE',members:[]}
+  const c=await setup('MANAGER','Session.html',{
+    '/sessions':[session],
+    '/sessions/21/manual-ai':()=>[{document_id:11,document_title:'Report.pdf',status}],
+    'POST:/sessions/21/manual-ai/11/retry':()=>{status='COMPLETED';return {}},
+  })
+  try {
+    c.w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
+    c.w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new c.w.Event('close'))}
+    c.button('AI results').click();await c.settle()
+    const dialog=c.w.document.querySelector('.manual-ai-jobs-dialog')
+    assert.equal(dialog.open,true);assert.match(dialog.textContent,/Report.pdf/)
+    ;[...dialog.querySelectorAll('button')].find(button=>button.textContent==='Retry').click();await c.settle()
+    assert.ok(c.calls.some(call=>call.path==='/sessions/21/manual-ai/11/retry'&&call.method==='POST'))
+    assert.match(dialog.textContent,/Ready/)
+    dialog.querySelector('button').click();assert.equal(dialog.isConnected,false)
   } finally {c.dom.window.close()}
 })
 test('term editor sends API field names and keeps content as text',async()=>{

@@ -96,6 +96,8 @@ public class AiExtractionService {
         var actor = workspace.actor();
         workspace.require(actor, "AI_LABELER", "MANUAL_LABELER", "RESULT_ANALYST");
         var task = workspace.task(taskId);
+        if (actor.role().equals("MANUAL_LABELER") && task.containsKey("manual_ai"))
+            throw WorkspaceService.error(HttpStatus.CONFLICT, "This document uses the session AI result");
         if (!Set.of("AI", "MANUAL").contains(String.valueOf(task.get("task_type"))))
             throw WorkspaceService.error(HttpStatus.BAD_REQUEST, "This task type does not support model runs");
         validateWorkflow(actor, task);
@@ -150,6 +152,8 @@ public class AiExtractionService {
         var actor=workspace.actor();
         workspace.require(actor,"AI_LABELER","MANUAL_LABELER","RESULT_ANALYST");
         var task=workspace.task(taskId);
+        if (actor.role().equals("MANUAL_LABELER") && task.containsKey("manual_ai"))
+            throw WorkspaceService.error(HttpStatus.CONFLICT, "This document uses the session AI result");
         if(!Set.of("AI","MANUAL").contains(String.valueOf(task.get("task_type"))))
             throw WorkspaceService.error(HttpStatus.BAD_REQUEST,"This task type does not support model runs");
         validateWorkflow(actor,task);
@@ -203,16 +207,104 @@ public class AiExtractionService {
     public void dispatchPendingJobs() {
         for(int slot=0;slot<4;slot++) {
             if(activeJobs.incrementAndGet()>4) { activeJobs.decrementAndGet(); return; }
-            var job=claimNextJob();
+            boolean manualFirst=slot%2==0;
+            var job=manualFirst ? claimManualJob() : claimNextJob();
+            if(job==null) job=manualFirst ? claimNextJob() : claimManualJob();
             if(job==null) { activeJobs.decrementAndGet(); return; }
-            try { jobExecutor.execute(()->processJob(job)); }
+            var claimed=job;
+            boolean manual=claimed.containsKey("session_id");
+            try { jobExecutor.execute(()->{ if(manual) processManualJob(claimed); else processJob(claimed); }); }
             catch(RejectedExecutionException error) {
-                deferClaimedJob(UUID.fromString(String.valueOf(job.get("id"))));
+                if(manual) db.update("UPDATE manual_session_ai_jobs SET status='PENDING',started_at=NULL,attempt_count=attempt_count-1 WHERE id=? AND status='RUNNING' AND attempt_count=?",claimed.get("id"),claimed.get("attempt_count"));
+                else deferClaimedJob(UUID.fromString(String.valueOf(claimed.get("id"))));
                 activeJobs.decrementAndGet();
-                LOG.warn("AI job {} could not be dispatched to the worker pool",job.get("id"),error);
+                LOG.warn("AI job {} could not be dispatched to the worker pool",claimed.get("id"),error);
                 return;
             }
         }
+    }
+
+    private Map<String,Object> claimManualJob() {
+        return writes.execute(transaction -> {
+            db.update("""
+                    UPDATE manual_session_ai_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,
+                        error_message='AI extraction timed out. Please retry.'
+                    WHERE status='RUNNING' AND attempt_count>=4
+                      AND started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes'
+                    """);
+            var rows=db.queryForList("""
+                    WITH candidate AS (
+                        SELECT id FROM manual_session_ai_jobs
+                        WHERE (status='PENDING' AND next_attempt_at<=CURRENT_TIMESTAMP)
+                           OR (status='RUNNING' AND attempt_count<4 AND started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes')
+                        ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT 1
+                    )
+                    UPDATE manual_session_ai_jobs j SET status='RUNNING',attempt_count=j.attempt_count+1,
+                        started_at=CURRENT_TIMESTAMP,error_message=NULL
+                    FROM candidate c WHERE j.id=c.id
+                    RETURNING j.id,j.session_id,j.document_id,j.attempt_count
+                    """);
+            return rows.isEmpty()?null:rows.getFirst();
+        });
+    }
+
+    private void processManualJob(Map<String,Object> job) {
+        UUID id=UUID.fromString(String.valueOf(job.get("id")));
+        long sessionId=((Number)job.get("session_id")).longValue();
+        long documentId=((Number)job.get("document_id")).longValue();
+        int attempt=((Number)job.get("attempt_count")).intValue();
+        try {
+            // The job was created in the same transaction as the authorized MANUAL session.
+            var documents=db.queryForList("""
+                    SELECT d.* FROM documents d JOIN annotation_sessions s ON s.id=?
+                    WHERE d.id=? AND s.session_type='MANUAL' AND s.status IN ('DRAFT','ACTIVE')
+                      AND EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=s.id AND t.document_id=d.id AND t.task_type='MANUAL')
+                    """,sessionId,documentId);
+            if(documents.isEmpty()) throw WorkspaceService.error(HttpStatus.CONFLICT,"Session or document is unavailable");
+            var provider=providers.get("Gemini");
+            if(provider.apiKey()==null||provider.apiKey().isBlank())
+                throw WorkspaceService.error(HttpStatus.CONFLICT,"Gemini API key is not configured");
+            byte[] pdf=documentStorage.readDocument(documents.getFirst());
+            if(pdf.length==0) throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY,"Document has no PDF data");
+            var content=extractPdfText(pdf);
+            String input=content.searchable()?content.text():"The report is in the attached PDF. Read each page using document processing/OCR and use the PDF page number as source_page.";
+            String answer=callGemini(provider,defaultPrompt().replace("{{REPORT_TEXT}}",input),content.searchable()?null:pdf,1);
+            var labels=parseLabels(answer);
+            if(labels.isEmpty()) throw WorkspaceService.error(HttpStatus.BAD_GATEWAY,"AI could not extract any indicators from the document");
+            labels.forEach(label->{label.put("provider","Gemini");label.put("model",provider.model());});
+            String serialized=json.writeValueAsString(labels);
+            writes.executeWithoutResult(transaction->{
+                var session=db.queryForList("SELECT status FROM annotation_sessions WHERE id=? FOR SHARE",sessionId);
+                if(session.isEmpty()||"CLOSED".equals(session.getFirst().get("status")))
+                    throw WorkspaceService.error(HttpStatus.CONFLICT,"Session is closed or unavailable");
+                db.update("""
+                        UPDATE manual_session_ai_jobs SET status='COMPLETED',result_model=?,result_labels=CAST(? AS jsonb),
+                            finished_at=CURRENT_TIMESTAMP,error_message=NULL
+                        WHERE id=? AND status='RUNNING' AND attempt_count=?
+                        """,provider.model(),serialized,id,attempt);
+            });
+        } catch(Exception error) {
+            LOG.warn("Manual session AI job {} failed",id,error);
+            boolean retryable=error instanceof IOException || error instanceof vn.edu.aair.exception.AuthException auth
+                    && Set.of(HttpStatus.SERVICE_UNAVAILABLE,HttpStatus.BAD_GATEWAY,HttpStatus.GATEWAY_TIMEOUT,HttpStatus.TOO_MANY_REQUESTS).contains(auth.getStatus());
+            if(error instanceof InterruptedException) Thread.currentThread().interrupt();
+            if(retryable&&attempt<4) {
+                db.update("""
+                        UPDATE manual_session_ai_jobs SET status='PENDING',started_at=NULL,
+                            next_attempt_at=CURRENT_TIMESTAMP+CASE WHEN attempt_count=1 THEN INTERVAL '2 seconds'
+                                WHEN attempt_count=2 THEN INTERVAL '5 seconds' ELSE INTERVAL '10 seconds' END
+                        WHERE id=? AND status='RUNNING' AND attempt_count=?
+                        """,id,attempt);
+            } else {
+                String message=error instanceof vn.edu.aair.exception.AuthException && !retryable
+                        ? "Check the Gemini configuration, document or session status."
+                        : "AI extraction failed. Please retry this document.";
+                db.update("""
+                        UPDATE manual_session_ai_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,error_message=?
+                        WHERE id=? AND status='RUNNING' AND attempt_count=?
+                        """,message,id,attempt);
+            }
+        } finally { activeJobs.decrementAndGet(); }
     }
 
     private Map<String,Object> claimNextJob() {
@@ -414,6 +506,10 @@ public class AiExtractionService {
     }
 
     private String callGemini(Provider provider, String prompt, byte[] pdf) throws IOException, InterruptedException {
+        return callGemini(provider,prompt,pdf,3);
+    }
+
+    private String callGemini(Provider provider, String prompt, byte[] pdf, int maxAttempts) throws IOException, InterruptedException {
         var body = json.createObjectNode();
         var content = body.putArray("contents").addObject();
         var parts = content.putArray("parts");
@@ -427,7 +523,7 @@ public class AiExtractionService {
         String model = encodePath(provider.model());
         var request = request("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", body)
                 .header("x-goog-api-key", provider.apiKey()).build();
-        JsonNode response = send("Gemini", request);
+        JsonNode response = send("Gemini", request, maxAttempts);
         return extractGeminiText(response);
     }
 
@@ -506,7 +602,11 @@ public class AiExtractionService {
     }
 
     private JsonNode send(String provider, HttpRequest request) throws IOException, InterruptedException {
-        for (int attempt = 1; attempt <= 3; attempt++) {
+        return send(provider,request,3);
+    }
+
+    private JsonNode send(String provider, HttpRequest request, int maxAttempts) throws IOException, InterruptedException {
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             var response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode parsed;
             try { parsed = json.readTree(response.body()); }
@@ -514,7 +614,7 @@ public class AiExtractionService {
             if (response.statusCode() >= 200 && response.statusCode() < 300) return parsed;
             boolean temporary = response.statusCode() == 429 || response.statusCode() == 500
                     || response.statusCode() == 502 || response.statusCode() == 503;
-            if (temporary && attempt < 3) {
+            if (temporary && attempt < maxAttempts) {
                 Thread.sleep(2_000L * attempt);
                 continue;
             }

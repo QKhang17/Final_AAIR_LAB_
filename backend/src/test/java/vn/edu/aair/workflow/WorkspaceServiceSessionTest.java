@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -1174,6 +1175,7 @@ class WorkspaceServiceSessionTest {
         verify(db).update(startsWith("INSERT INTO session_members"), eq(401L), eq(32L));
         verify(db).update(startsWith("INSERT INTO session_members"), eq(401L), eq(40L));
         verify(db, atLeastOnce()).queryForList(startsWith("INSERT INTO annotation_tasks"), any(Object[].class));
+        verify(db, times(1)).update(startsWith("INSERT INTO manual_session_ai_jobs"), any(UUID.class), eq(401L), eq(1L));
     }
 
     @Test
@@ -1210,6 +1212,7 @@ class WorkspaceServiceSessionTest {
         verify(db).update(startsWith("INSERT INTO session_members"), eq(402L), eq(30L));
         verify(db).update(startsWith("INSERT INTO session_members"), eq(402L), eq(50L));
         verify(db, atLeastOnce()).queryForList(startsWith("INSERT INTO annotation_tasks"), any(Object[].class));
+        verify(db, never()).update(startsWith("INSERT INTO manual_session_ai_jobs"), any(UUID.class), anyLong(), anyLong());
     }
 
     @Test
