@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     document.title = 'Login | KDAI Lab'
-    if (user) navigate(user.redirectPath || getRoleConfig(user.role).route, { replace: true })
+    if (user) navigate(getRoleConfig(user.role).route, { replace: true })
   }, [navigate, user])
 
   function updateField(event) {
@@ -34,7 +34,7 @@ export default function LoginPage() {
         password: form.password,
       })
       navigate(
-        location.state?.from || loggedInUser.redirectPath || getRoleConfig(loggedInUser.role).route,
+        location.state?.from || getRoleConfig(loggedInUser.role).route,
         { replace: true },
       )
     } catch (requestError) {

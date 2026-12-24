@@ -12,7 +12,6 @@ BEGIN;
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -243,6 +242,8 @@ CREATE TABLE public.annotations (
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     source_page integer,
     source_bbox jsonb,
+    source_label text,
+    reviewed boolean DEFAULT false NOT NULL,
     CONSTRAINT annotations_source_page_check CHECK (((source_page IS NULL) OR (source_page > 0))),
     CONSTRAINT ck_annotations_source_bbox CHECK (((source_bbox IS NULL) OR (jsonb_typeof(source_bbox) = 'object'::text)))
 );
@@ -1794,10 +1795,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_ai_extraction_jobs_active_task
 
 
 -- One Gemini result per document in a MANUAL session. Apply after the base schema.
-CREATE TABLE IF NOT EXISTS manual_session_ai_jobs (
+CREATE TABLE IF NOT EXISTS public.manual_session_ai_jobs (
     id UUID PRIMARY KEY,
-    session_id BIGINT NOT NULL REFERENCES annotation_sessions(id) ON DELETE CASCADE,
-    document_id BIGINT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    session_id BIGINT NOT NULL REFERENCES public.annotation_sessions(id) ON DELETE CASCADE,
+    document_id BIGINT NOT NULL REFERENCES public.documents(id) ON DELETE CASCADE,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING','RUNNING','COMPLETED','FAILED')),
     attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
@@ -1811,7 +1812,21 @@ CREATE TABLE IF NOT EXISTS manual_session_ai_jobs (
     UNIQUE (session_id, document_id)
 );
 CREATE INDEX IF NOT EXISTS idx_manual_session_ai_pending
-    ON manual_session_ai_jobs(status, next_attempt_at, created_at);
+    ON public.manual_session_ai_jobs(status, next_attempt_at, created_at);
+
+-- Drafts and the export queue used by the Manual Labeler workflow and its scheduler.
+CREATE TABLE IF NOT EXISTS public.manual_result_drafts (
+    task_id BIGINT PRIMARY KEY REFERENCES public.annotation_tasks(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES public.users(id),
+    revision BIGINT NOT NULL,
+    labels JSONB NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS public.manual_result_history_outbox (
+    audit_id BIGINT PRIMARY KEY,
+    task_id BIGINT NOT NULL,
+    payload JSONB NOT NULL
+);
 
 -- Verification: list all public tables.
 SELECT tablename

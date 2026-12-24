@@ -3,7 +3,7 @@ import { normalizeBbox } from './source-geometry.mjs';
 const digits = value => String(value || '').replace(/\D/g, '');
 const words = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-function nearEqualToken(a, b) {
+export function nearEqualToken(a, b) {
   if (a === b) return true;
   if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
   let i = 0, j = 0, diffs = 0;

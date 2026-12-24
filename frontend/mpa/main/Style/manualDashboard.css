@@ -130,3 +130,25 @@ body.aair-workspace.aair-ws-dark .manual-status--rejected { color: #ffd9d9; back
 @media (max-width: 420px) {
     .manual-labeling-dashboard .manual-stat-grid { grid-template-columns: 1fr; }
 }
+
+#manualSessionDialog .manual-dialog-header { padding: 18px 22px; }
+#manualSessionDialog [data-close-history] { width: 36px; height: 36px; padding: 0; font-size: 25px; line-height: 1; }
+#manualSessionDialog .manual-dialog-status-line,
+#manualSessionDialog .manual-dialog-progress { display: flex; align-items: center; gap: 10px; }
+#manualSessionDialog .manual-dialog-status, #manualSessionDialog .manual-dialog-count {
+    margin: 0; color: var(--ws-ink); font-weight: 650;
+}
+#manualSessionDialog .manual-dialog-progress { margin: 12px 0; flex-wrap: wrap; }
+.manual-dialog-meter { flex: 1; min-width: 100px; height: 9px; accent-color: var(--ws-teal); }
+.manual-dialog-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(155px,1fr)); gap: 12px; margin: 16px 0; }
+.manual-dialog-detail { display: flex; flex-direction: column; gap: 3px; color: var(--ws-ink); font-size: 14px; }
+.manual-dialog-detail strong { font-size: 12px; color: var(--ws-muted); font-weight: 700; }
+.manual-status-count {
+    padding: 6px 11px; border: 1px solid var(--ws-line); border-radius: 99px;
+    background: var(--ws-panel); color: var(--ws-ink); font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.manual-status-count.is-zero { color: var(--ws-muted); font-weight: 500; }
+.manual-status-count[aria-pressed="true"] { border-color: var(--ws-teal); box-shadow: inset 0 0 0 1px var(--ws-teal); color: var(--ws-teal); }
+.manual-status-count:focus-visible { outline: 2px solid var(--ws-teal); outline-offset: 2px; }
+.manual-document-state { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.manual-rejection-reason { margin: 0; color: var(--ws-ink); font-size: 13px; overflow-wrap: anywhere; }

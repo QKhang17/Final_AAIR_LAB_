@@ -40,9 +40,9 @@ $env:DB_URL = "jdbc:postgresql://localhost:5432/aair_db"
 $env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "MAT_KHAU_POSTGRES_CUA_BAN"
 $env:JWT_SECRET = "THAY_BANG_CHUOI_BI_MAT_TOI_THIEU_32_KY_TU"
-$env:MAIL_USERNAME = "tai-khoan-gui@gmail.com"
+$env:MAIL_USERNAME = "sender@example.com"
 $env:MAIL_PASSWORD = "MAT_KHAU_UNG_DUNG_GMAIL"
-$env:MAIL_FROM = "tai-khoan-gui@gmail.com"
+$env:MAIL_FROM = "sender@example.com"
 cd backend
 mvn spring-boot:run
 ```
@@ -53,6 +53,16 @@ user sẽ rollback và không để lại tài khoản thiếu email thông báo
 
 Backend chạy tại `http://localhost:8080`. Hibernate đang để `ddl-auto: validate`, vì vậy
 backend chỉ kiểm tra cấu trúc và không tự ý sửa bảng bạn tạo trong pgAdmin.
+
+Bản nháp kết quả chưa bấm **Save** được lưu thành tệp JSON riêng theo tác vụ và người dùng tại
+`backend/intermediate-results/` khi chạy theo hướng dẫn trên. Đặt biến server-side
+`RESULT_DRAFT_DIRECTORY` đến một thư mục riêng tư trên ổ đĩa bền vững trước khi triển khai;
+không phục vụ thư mục này qua web và không đưa tệp bản nháp vào Git. Bản nháp gán nhãn thủ công
+cũ trong cơ sở dữ liệu vẫn được đọc và sẽ được ghi thành tệp khi người dùng sửa tiếp.
+
+Định nghĩa 25 chỉ tiêu và quy tắc trích xuất Việt–Anh nằm trong
+`backend/src/main/resources/criteria/financial-report-bilingual.md`. Sửa tiêu chí tại tệp này;
+backend ghép nội dung đó vào mọi prompt trích xuất sau khi build lại ứng dụng.
 
 Môi trường local mặc định lưu nội dung PDF trong PostgreSQL để có thể chạy ngay. Production bắt buộc dùng bucket S3-compatible riêng và HTTPS. Cấu hình server-side bằng `DOCUMENT_STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` và `S3_SECRET_KEY`; bật path-style nếu nhà cung cấp yêu cầu bằng `S3_PATH_STYLE_ACCESS=true`. Bucket phải ở chế độ private. PDF cũ trong `file_data` vẫn đọc được và được giữ làm bản khôi phục; file mới dùng `storage_key` UUID. Chuyển PDF cũ sang bucket cần thực hiện theo quy trình migration riêng sau khi xác định bucket đích.
 
@@ -105,7 +115,7 @@ Nếu bản cài hiện tại có 19 bảng theo dump cũ, áp dụng `database/
 - **AI Labeler / Prompt:** tải danh sách và tạo/sửa, bật/tắt, xóa mẫu prompt qua API.
 
 API chạy AI dùng hàng đợi PostgreSQL, trạng thái PENDING/RUNNING/COMPLETED/FAILED và tối đa ba lần thử cho lỗi tạm thời. Giới hạn đăng nhập và thu hồi JWT được lưu trong PostgreSQL để các instance chia sẻ cùng trạng thái. Model B của Analyst dùng kết quả Manual đã review cuối cùng trong session Manual mới nhất; nếu session mới nhất chưa có kết quả review thì trả trạng thái chưa có kết quả Manual, không lấy dữ liệu từ session cũ.
-Manager chỉ được xem danh sách user để phân công; chỉ Admin có quyền tạo/khóa tài khoản.
+Admin và Manager có thể cấp và khóa tài khoản theo quyền được cấp. Chỉ Admin được quản lý tài khoản Admin. Xem hướng dẫn màn hình và cấu hình tại [docs/session-workflow.md](docs/session-workflow.md).
 
 ## 3. Chạy giao diện main
 

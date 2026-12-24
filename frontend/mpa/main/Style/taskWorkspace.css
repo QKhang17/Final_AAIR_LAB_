@@ -247,6 +247,7 @@ body.task-workspace-resizing iframe#pdfViewer {
     outline: 2px solid rgb(0 143 196 / 16%);
     outline-offset: 0;
 }
+.annotation-definition-input--missing::placeholder { color:#526675; opacity:1; font-style:italic; }
 
 .annotation-term-input:disabled,
 .annotation-definition-input:disabled {
@@ -609,6 +610,7 @@ body.task-workspace-resizing iframe#pdfViewer {
 .manual-task-page .annotation-field-card--legacy.is-expanded .annotation-definition-input { max-height:420px!important; }
 
 .aair-workspace .annotation-editor-dialog { width:min(960px,calc(100vw - 40px)); max-width:none; max-height:calc(100dvh - 40px); padding:0; overflow:hidden; border:1px solid #cbd7e0; border-radius:16px; color:#172b3a; background:#fff; box-shadow:0 24px 80px rgba(13,36,52,.28); }
+.aair-workspace .annotation-editor-dialog[open] { position:fixed; inset:16px 16px 16px auto; margin:0; width:min(600px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); z-index:1000; }
 .aair-workspace .annotation-editor-dialog::backdrop { background:rgba(13,31,44,.58); backdrop-filter:blur(2px); }
 .annotation-editor-dialog__surface { display:grid; grid-template-rows:auto 1fr auto; min-height:min(76vh,760px); max-height:calc(100dvh - 40px); }
 .annotation-editor-dialog__header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px; border-bottom:1px solid #e2e8ed; }
@@ -616,6 +618,20 @@ body.task-workspace-resizing iframe#pdfViewer {
 .annotation-editor-dialog__close { display:grid; width:40px; height:40px; place-items:center; border:0; border-radius:9px; color:#52636f; background:transparent; cursor:pointer; }
 .annotation-editor-dialog__close:hover { background:#eef4f6; }
 .annotation-editor-dialog__body { display:flex; min-height:0; flex-direction:column; gap:20px; padding:24px; overflow:auto; }
+.annotation-editor-dialog__comparison { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; flex:1; min-height:0; }
+.annotation-editor-dialog__source { display:flex; flex-direction:column; gap:8px; min-width:0; padding:12px; border:1px solid #c7d5de; border-radius:9px; background:#f5f9fb; }
+.annotation-editor-dialog__source strong { font-size:14px; color:#344854; }
+.annotation-editor-dialog__source p { margin:0; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.5; }
+.annotation-evidence-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.annotation-evidence-tools button,.annotation-evidence-tools select,.annotation-evidence-matches button { border:1px solid #b8cbd8; border-radius:7px; padding:6px 9px; background:#fff; color:#16435a; font-size:13px; cursor:pointer; }
+.annotation-evidence-tools button:disabled { opacity:.55; cursor:default; }
+.annotation-evidence-tools label { display:flex; gap:5px; align-items:center; font-size:13px; }
+.annotation-evidence-matches { display:grid; gap:5px; max-height:180px; overflow:auto; }
+.annotation-evidence-matches button { text-align:left; overflow-wrap:anywhere; }
+.annotation-evidence-status[data-state="match"] { color:#087e57; }
+.annotation-evidence-status[data-state="different"] { color:#b42318; }
+.annotation-review-progress { margin:4px 0 12px; color:#52636f; font-size:13px; }
+.manual-task-page .annotation-field-card--legacy .annotation-icon-button--confirm { display:grid!important; }
 .annotation-editor-dialog__field { display:flex; flex-direction:column; gap:8px; color:#344854; font-size:14px; font-weight:700; }
 .annotation-editor-dialog__field input,.annotation-editor-dialog__field textarea { width:100%; border:1px solid #c7d5de; border-radius:9px; padding:12px 14px; color:#172b3a; background:#fbfdfe; font:500 16px/1.5 Inter,Arial,sans-serif; outline:none; }
 .annotation-editor-dialog__field input:focus,.annotation-editor-dialog__field textarea:focus { border-color:#1951fc; background:#fff; box-shadow:0 0 0 3px rgba(25, 81, 252,.14); }
@@ -626,6 +642,7 @@ body.task-workspace-resizing iframe#pdfViewer {
 .annotation-editor-dialog__footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid #e2e8ed; background:#f9fbfc; }
 .annotation-editor-dialog__button { min-width:104px; padding:10px 16px; border:1px solid #c7d5de; border-radius:8px; color:#344854; background:#fff; font-size:14px; font-weight:600; cursor:pointer; }
 .annotation-editor-dialog__button--save { border-color:#087e78; color:#fff; background:#087e78; }
+.annotation-editor-dialog__button--discard { margin-right:auto; color:#a11b1b; }
 .annotation-editor-dialog__button:disabled { opacity:.6; cursor:wait; }
 .aair-workspace .annotation-definition-input[readonly]:not(:disabled) { cursor:pointer; }
 .aair-workspace .annotation-field-card--legacy .annotation-field-name { cursor:pointer; }
@@ -635,6 +652,8 @@ body.task-workspace-resizing iframe#pdfViewer {
     .annotation-editor-dialog__header,.annotation-editor-dialog__body { padding:16px; }
     .annotation-editor-dialog__footer { padding:12px 16px; }
     .annotation-editor-dialog__field textarea { min-height:40vh; }
+    .annotation-editor-dialog__comparison { grid-template-columns:1fr; }
+    .annotation-editor-dialog__source { min-height:120px; }
 }
 
 /* Final manual workspace overrides: placed after the legacy compatibility
@@ -668,3 +687,25 @@ body.task-workspace-resizing iframe#pdfViewer {
 .annotation-source-mark { order: 4; margin-left: 8px; padding: 3px 7px; border: 1px solid rgba(55, 129, 252, 0.36); border-radius: 6px; color: #0b2cb1; background: #eef6ff; font-size: 11px; font-weight: 600; cursor: pointer; }
 .annotation-source-mark:hover { background: #dceefe; }
 .annotation-source-mark[hidden] { display: none !important; }
+
+.annotation-editor-dialog__comparison { grid-template-columns:minmax(0,1fr); gap:12px; }
+.annotation-source-preview { margin:0; border:1px solid #c7d5de; border-radius:9px; overflow:hidden; background:#f5f9fb; }
+.annotation-source-preview[hidden], .annotation-evidence-tools select[hidden], .annotation-evidence-warnings[hidden], .annotation-editor-dialog__button[hidden] { display:none!important; }
+.annotation-source-preview figcaption { padding:7px 10px; color:#344854; font-size:13px; font-weight:700; }
+.annotation-source-preview__image { display:flex; align-items:center; justify-content:center; min-height:36px; padding:8px; background:#fff; overflow:auto; color:#52636f; font-size:13px; }
+.annotation-source-preview__image canvas { display:block; width:auto; height:auto; max-width:100%; max-height:180px; object-fit:contain; }
+.annotation-editor-dialog__field textarea { min-height:110px; }
+.annotation-editor-dialog__source p[hidden] { display:none!important; }
+.annotation-evidence-status[data-state="warning"] { color:#92400e; font-weight:650; }
+.annotation-evidence-warnings { line-height:1.7; font-size:13px; overflow-wrap:anywhere; }
+.annotation-evidence-warnings mark { color:#78350f; background:#fef0a8; border-radius:3px; padding:1px 3px; }
+.annotation-editor-dialog__footer { flex-wrap:wrap; }
+.annotation-verify { display:grid; gap:6px; margin:8px 0; }
+.annotation-verify-button { justify-self:start; border:1px solid #b8cbd8; border-radius:7px; padding:7px 11px; background:#fff; color:#16435a; font-size:13px; cursor:pointer; }
+.annotation-verify-button:disabled { opacity:.55; cursor:default; }
+.annotation-verify-summary, .annotation-check { margin:0; font-size:13px; line-height:1.45; }
+.annotation-check { padding:6px 9px; border-radius:6px; background:#ecfdf3; color:#065f46; }
+.annotation-check[data-state="warning"] { background:#fef3c7; color:#78350f; }
+.annotation-verify-summary[data-state="match"] { color:#087e57; }
+.annotation-verify-summary[data-state="warning"] { color:#92400e; font-weight:650; }
+.annotation-check[hidden], .annotation-verify-summary[hidden] { display:none!important; }

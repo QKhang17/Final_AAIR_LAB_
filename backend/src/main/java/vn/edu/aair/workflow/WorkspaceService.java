@@ -9,7 +9,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.edu.aair.dto.PageResult;
 import vn.edu.aair.workflow.WorkspaceRequests.*;
 import vn.edu.aair.exception.AuthException;
@@ -44,6 +48,13 @@ public class WorkspaceService {
             "ADMIN", Set.of("DASHBOARD", "USER_MANAGEMENT", "PERMISSION_MANAGEMENT", "AUDIT_LOGS"),
             "MANAGER", Set.of("DASHBOARD", "USER_MANAGEMENT", "PERMISSION_MANAGEMENT", "DOCUMENTS", "SESSIONS", "TASKS", "STATISTICS"),
             "TERMINOLOGY", Set.of("DASHBOARD"));
+    // Informational views of fixed workflow access. Resource assignment is still checked by each endpoint.
+    private static final Map<String, Set<String>> FIXED_ROLE_ACCESS = Map.of(
+            "USER", Set.of("DASHBOARD:READ", "TASKS:READ", "DOCUMENTS:READ"),
+            "AI_LABELER", Set.of("DASHBOARD:READ", "DOCUMENTS:READ", "TASKS:READ", "TASKS:WRITE", "TASKS:EXECUTE"),
+            "MANUAL_LABELER", Set.of("DASHBOARD:READ", "DOCUMENTS:READ", "TASKS:READ", "TASKS:WRITE", "TASKS:EXECUTE"),
+            "REVIEWER", Set.of("DASHBOARD:READ", "DOCUMENTS:READ", "TASKS:READ", "TASKS:EXECUTE"),
+            "RESULT_ANALYST", Set.of("DASHBOARD:READ", "DOCUMENTS:READ", "TASKS:READ", "TASKS:WRITE", "TASKS:EXECUTE", "STATISTICS:READ"));
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%";
@@ -53,11 +64,22 @@ public class WorkspaceService {
     private final JdbcTemplate db;
     private final PasswordEncoder passwords;
     private final AccountMailService accountMail;
+    private final ResultDraftFiles draftFiles;
+    @Value("${EXTRACTION_CRITERIA_FILE:}")
+    private String criteriaFile;
 
-    public WorkspaceService(JdbcTemplate db, PasswordEncoder passwords, AccountMailService accountMail) {
+    @Autowired
+    public WorkspaceService(JdbcTemplate db, PasswordEncoder passwords, AccountMailService accountMail,
+                            ResultDraftFiles draftFiles) {
         this.db = db;
         this.passwords = passwords;
         this.accountMail = accountMail;
+        this.draftFiles = draftFiles;
+    }
+
+    /** Allows existing service unit tests to construct the service without filesystem access. */
+    public WorkspaceService(JdbcTemplate db, PasswordEncoder passwords, AccountMailService accountMail) {
+        this(db, passwords, accountMail, null);
     }
 
     public record Actor(long id, String username, String role) {}
@@ -137,7 +159,11 @@ public class WorkspaceService {
     }
     public List<String> accountManagementRoles() {
         var a = actor(); require(a, "ADMIN", "MANAGER"); requirePermission(a, "USER_MANAGEMENT", "READ");
-        return ACCOUNT_MANAGEMENT_ROLES.stream().sorted().toList();
+        return ROLES.stream().filter(role -> a.role().equals("ADMIN") || !role.equals("ADMIN")).sorted().toList();
+    }
+    public List<String> permissionRoles() {
+        var a = actor(); require(a, "ADMIN", "MANAGER"); requirePermission(a, "PERMISSION_MANAGEMENT", "READ");
+        return ROLES.stream().sorted().toList();
     }
     public List<Map<String,Object>> assignees() {
         var a = actor(); require(a, "MANAGER"); requirePermission(a, "TASKS", "READ");
@@ -161,7 +187,7 @@ public class WorkspaceService {
     public Map<String,Object> createUser(CreateUser r) {
         var a = actor(); require(a, "ADMIN", "MANAGER"); requirePermission(a, "USER_MANAGEMENT", "WRITE");
         String requestedRole = r.role() == null ? "" : r.role().trim().toUpperCase(Locale.ROOT);
-        valid(ACCOUNT_MANAGEMENT_ROLES.contains(requestedRole), "Invalid role");
+        valid(ROLES.contains(requestedRole), "Invalid role");
         if ("ADMIN".equals(requestedRole)) require(a, "ADMIN");
         String username = r.username().trim();
         String email = r.email().trim().toLowerCase(Locale.ROOT);
@@ -185,9 +211,14 @@ public class WorkspaceService {
     }
     public Map<String,Object> updateUser(long userId, UpdateUser r) {
         var a = actor(); require(a, "ADMIN", "MANAGER"); requirePermission(a, "USER_MANAGEMENT", "WRITE");
-        valid(ACCOUNT_MANAGEMENT_ROLES.contains(r.role()), "Invalid role");
+        valid(ROLES.contains(r.role()), "Invalid role");
         var target = one("SELECT id,role FROM users WHERE id=? FOR UPDATE", userId);
         if ("ADMIN".equals(target.get("role")) || "ADMIN".equals(r.role())) require(a, "ADMIN");
+        if (!Objects.equals(target.get("role"),r.role()))
+            state(count("""
+                    SELECT count(*) FROM session_members m JOIN annotation_sessions s ON s.id=m.session_id
+                    WHERE m.user_id=? AND s.status IN ('DRAFT','ACTIVE')
+                    """,userId)==0,"Close the user's active session before changing their role");
         state(a.id()!=userId || (r.active() && r.role().equals("ADMIN")), "You cannot lock or downgrade the admin account you are using");
         var row = one("UPDATE users SET role=?, is_active=? WHERE id=? RETURNING " + USER_COLUMNS, r.role(), r.active(), userId);
         audit(a,"UPDATE_ROLE_STATUS","USER",userId); return row;
@@ -209,13 +240,13 @@ public class WorkspaceService {
 
     public Map<String,Object> permissions(String requestedRole) {
         var a = actor();
-        String role = normalizePermissionValue(requestedRole, ACCOUNT_MANAGEMENT_ROLES, "Invalid permission role");
-        if (a.role().equals("MANAGER") && !a.role().equals(role))
-            throw error(HttpStatus.FORBIDDEN, "Managers can only view their own permissions");
+        require(a, "ADMIN", "MANAGER");
+        String role = normalizePermissionValue(requestedRole, ROLES, "Invalid permission role");
         requirePermission(a, "PERMISSION_MANAGEMENT", "READ");
 
-        var rows = db.queryForList(
-                "SELECT feature, action, enabled FROM role_permissions WHERE role=? ORDER BY feature, action", role);
+        boolean managed = ACCOUNT_MANAGEMENT_ROLES.contains(role);
+        var rows = managed ? db.queryForList(
+                "SELECT feature, action, enabled FROM role_permissions WHERE role=? ORDER BY feature, action", role) : List.<Map<String,Object>>of();
         var enabled = new HashMap<String, Boolean>();
         for (var row : rows)
             enabled.put(row.get("feature") + ":" + row.get("action"), Boolean.TRUE.equals(row.get("enabled")));
@@ -228,8 +259,9 @@ public class WorkspaceService {
             var actions = new LinkedHashMap<String, Boolean>();
             int featureEnabled = 0;
             for (String action : PERMISSION_ACTIONS) {
-                boolean value = ROLE_PERMISSION_FEATURES.get(role).contains(feature)
-                        && Boolean.TRUE.equals(enabled.get(feature + ":" + action));
+                boolean value = managed ? ROLE_PERMISSION_FEATURES.get(role).contains(feature)
+                        && Boolean.TRUE.equals(enabled.get(feature + ":" + action))
+                        : FIXED_ROLE_ACCESS.getOrDefault(role, Set.of()).contains(feature + ":" + action);
                 actions.put(action, value);
                 if (value) {
                     enabledCount++;
@@ -246,6 +278,9 @@ public class WorkspaceService {
 
         var result = new LinkedHashMap<String,Object>();
         result.put("role", role);
+        result.put("readOnly", !managed || !a.role().equals("ADMIN"));
+        result.put("managed", managed);
+        result.put("scope", managed ? "ROLE_PERMISSIONS" : "ASSIGNED_WORKFLOW");
         result.put("members", count("SELECT COUNT(*) FROM users WHERE role=?", role));
         result.put("enabledPermissions", enabledCount);
         result.put("totalPermissions", totalCount);
@@ -439,6 +474,23 @@ public class WorkspaceService {
     private Map<String,Object> ownSession(Actor a,long sessionId) {
         var s=one("SELECT * FROM annotation_sessions WHERE id=? FOR UPDATE",sessionId); owns(a,s,"created_by"); return s;
     }
+    public void deleteSession(long sessionId) {
+        var a=actor(); require(a,"MANAGER"); requirePermission(a,"SESSIONS","DELETE");
+        ownSession(a,sessionId);
+        var taskIds=db.queryForList("SELECT id FROM annotation_tasks WHERE session_id=? FOR UPDATE",sessionId)
+                .stream().map(row->id(row,"id")).toList();
+        releaseAssignedUsers(sessionId);
+        db.update("DELETE FROM annotation_tasks WHERE session_id=?",sessionId);
+        db.update("DELETE FROM annotation_sessions WHERE id=?",sessionId);
+        audit(a,"DELETE","SESSION",sessionId);
+        if(draftFiles!=null && !taskIds.isEmpty()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    taskIds.forEach(draftFiles::deleteTask);
+                }
+            });
+        }
+    }
     @Transactional(rollbackFor = Throwable.class)
     public Map<String,Object> createSession(Session r) {
         var a = actor();
@@ -487,14 +539,14 @@ public class WorkspaceService {
         if (r.analystId() == null) {
             s = one("""
                     INSERT INTO annotation_sessions(name, description, session_type, status, due_at, created_by, started_at, ended_at)
-                    VALUES (?, ?, ?, 'DRAFT', ?, ?, NULL, NULL)
+                    VALUES (?, ?, ?, 'ACTIVE', ?, ?, CURRENT_TIMESTAMP, NULL)
                     RETURNING *
                     """,
                     trimmedName, description, sessionType, r.dueAt(), a.id());
         } else {
             s = one("""
                     INSERT INTO annotation_sessions(name, description, session_type, status, due_at, created_by, analyst_id, started_at, ended_at)
-                    VALUES (?, ?, ?, 'DRAFT', ?, ?, ?, NULL, NULL)
+                    VALUES (?, ?, ?, 'ACTIVE', ?, ?, ?, CURRENT_TIMESTAMP, NULL)
                     RETURNING *
                     """,
                     trimmedName, description, sessionType, r.dueAt(), a.id(), r.analystId());
@@ -530,9 +582,16 @@ public class WorkspaceService {
                             """,
                             docId, sessionId, "AI", r.aiLabelerId(), a.id(), r.dueAt(), "AI_ASSISTED");
                     audit(a, "CREATE", "TASK", id(t, "id"));
+                    // Queue one extraction for each document when the session is created.
+                    // The worker uses the assigned labeler's identity to access the task.
+                    db.update("""
+                            INSERT INTO ai_extraction_jobs(id,task_id,requested_by,requested_username,provider)
+                            SELECT ?,?,id,username,'Gemini' FROM users WHERE id=?
+                            ON CONFLICT DO NOTHING
+                            """, UUID.randomUUID(), id(t,"id"), r.aiLabelerId());
                 }
             }
-            if ("MANUAL".equals(sessionType)) {
+            if ("MANUAL".equals(sessionType) && "AI_ASSISTED".equals(assistanceMode)) {
                 // The queue entry commits with the session and its two assignments.
                 db.update("""
                         INSERT INTO manual_session_ai_jobs(id,session_id,document_id)
@@ -761,12 +820,15 @@ public class WorkspaceService {
         var a=actor(); if (a.role().equals("MANAGER")) requirePermission(a, "TASKS", "READ");
         // The manual dashboard needs the last recorded activity for each assigned task.
         // Aggregate before joining so the task list still contains one row per task.
-        boolean includeManualActivity = a.role().equals("MANUAL_LABELER") && "MANUAL".equalsIgnoreCase(type);
+        boolean includeManualActivity = Set.of("MANUAL_LABELER","AI_LABELER").contains(a.role()) && type != null;
         String activityColumn = includeManualActivity
-                ? ", s.created_at AS session_created_at, GREATEST(activity.last_at, sections.last_at) AS last_activity_at " : "";
+                ? ", s.created_at AS session_created_at, GREATEST(activity.last_at, sections.last_at, draft.updated_at, decision.reviewed_at) AS last_activity_at, " +
+                  "(COALESCE(activity.saved,FALSE) OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(draft.labels)='array' THEN draft.labels ELSE '[]'::jsonb END) e WHERE COALESCE(NULLIF(btrim(e->>'labelValue'),''),NULLIF(btrim(e->>'sourceLabel'),'')) IS NOT NULL) OR EXISTS (SELECT 1 FROM annotations saved_label WHERE saved_label.task_id=t.id)) AS has_saved_work, " +
+                  "CASE WHEN decision.decision='REJECTED' THEN decision.feedback END AS rejection_reason " : "";
         String activityJoins = includeManualActivity ? """
                 LEFT JOIN (
-                    SELECT resource_id, MAX(created_at) AS last_at
+                    SELECT resource_id, MAX(created_at) AS last_at,
+                           BOOL_OR(action IN ('SAVE_RESULT_DRAFT','SAVE_LABELS')) AS saved
                     FROM audit_logs WHERE resource_type='TASK' AND action<>'CREATE'
                     GROUP BY resource_id
                 ) activity ON activity.resource_id=t.id
@@ -774,6 +836,8 @@ public class WorkspaceService {
                     SELECT task_id, MAX(updated_at) AS last_at
                     FROM task_section_progress GROUP BY task_id
                 ) sections ON sections.task_id=t.id
+                LEFT JOIN manual_result_drafts draft ON draft.task_id=t.id AND draft.user_id=t.assigned_to
+                LEFT JOIN review_decisions decision ON decision.task_id=t.id
                 """ : "";
         StringBuilder sql=new StringBuilder("SELECT t.*,t.id AS task_id,d.title AS document_title,u.username AS assignee,u.role AS assignee_role,s.name AS session_name, " +
                 "s.started_at AS session_started_at, s.status AS session_status, " +
@@ -795,14 +859,39 @@ public class WorkspaceService {
         var t=one("SELECT t.*,d.title AS document_title,s.status AS session_status FROM annotation_tasks t JOIN documents d ON d.id=t.document_id LEFT JOIN annotation_sessions s ON s.id=t.session_id WHERE t.id=?",taskId);
         if(!canReadTask(a,taskId)) throw error(HttpStatus.FORBIDDEN,"You are not assigned to this task");
         t.put("labels",db.queryForList("SELECT * FROM annotations WHERE task_id=? ORDER BY id",taskId));
+        if (a.role().equals("AI_LABELER") && "AI".equals(t.get("task_type"))) {
+            var jobs=db.queryForList("SELECT status,error_message FROM ai_extraction_jobs WHERE task_id=? ORDER BY created_at DESC LIMIT 1",taskId);
+            if(!jobs.isEmpty()) t.put("ai_job",jobs.getFirst());
+        }
+        if (a.role().equals("MANUAL_LABELER") && "MANUAL".equals(t.get("task_type"))
+                && Objects.equals(a.id(), nullableId(t,"assigned_to"))
+                && Set.of("PENDING","IN_PROGRESS","REJECTED").contains(String.valueOf(t.get("status")))) {
+            var drafts=db.queryForList("SELECT revision,labels::text AS labels FROM manual_result_drafts WHERE task_id=? AND user_id=?",taskId,a.id());
+            if (!drafts.isEmpty()) {
+                var draft=new LinkedHashMap<String,Object>();
+                draft.put("revision",drafts.getFirst().get("revision"));
+                draft.put("labels",readJson(drafts.getFirst().get("labels"),List.class,List.of()));
+                t.put("manual_draft",draft);
+            }
+        }
+        if (draftFiles != null && Set.of("AI_LABELER", "MANUAL_LABELER").contains(a.role())
+                && Objects.equals(a.id(), nullableId(t,"assigned_to"))
+                && Set.of("PENDING","IN_PROGRESS","REJECTED").contains(String.valueOf(t.get("status")))) {
+            var draft = draftFiles.read(taskId, a.id());
+            if (draft == null && t.containsKey("manual_draft")) {
+                draft = (Map<String,Object>) t.get("manual_draft");
+            }
+            if (draft != null) t.put("result_draft", draft);
+        }
         t.put("reviews",db.queryForList("SELECT r.*,u.username AS reviewer FROM review_decisions r JOIN users u ON u.id=r.reviewed_by WHERE task_id=?",taskId));
-        if (a.role().equals("MANUAL_LABELER") && "MANUAL".equals(t.get("task_type")) && t.get("session_id") != null) {
+        if (a.role().equals("MANUAL_LABELER") && "MANUAL".equals(t.get("task_type"))
+                && "AI_ASSISTED".equals(t.get("assistance_mode")) && t.get("session_id") != null) {
             var jobs = db.queryForList("""
                     SELECT status,result_labels::text AS labels FROM manual_session_ai_jobs
                     WHERE session_id=? AND document_id=?
                     """, t.get("session_id"), t.get("document_id"));
-            if (!jobs.isEmpty()) {
-                var job = jobs.getFirst();
+            {
+                var job = jobs.isEmpty() ? Map.<String,Object>of("status", "MISSING") : jobs.getFirst();
                 var seed = new LinkedHashMap<String,Object>();
                 seed.put("status", job.get("status"));
                 seed.put("labels", "COMPLETED".equals(job.get("status"))
@@ -819,7 +908,10 @@ public class WorkspaceService {
         owns(a,session,"created_by");
         valid("MANUAL".equals(session.get("session_type")),"This session is not manual");
         return db.queryForList("""
-                SELECT j.document_id,d.title AS document_title,j.status,j.attempt_count,j.error_message
+                SELECT j.document_id,d.title AS document_title,j.status,j.attempt_count,j.error_message,
+                    EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=j.session_id
+                        AND t.document_id=j.document_id AND t.task_type='MANUAL'
+                        AND t.assistance_mode='NONE') AS manual_override
                 FROM manual_session_ai_jobs j JOIN documents d ON d.id=j.document_id
                 WHERE j.session_id=? ORDER BY d.title,j.document_id
                 """,sessionId);
@@ -834,9 +926,51 @@ public class WorkspaceService {
                 UPDATE manual_session_ai_jobs SET status='PENDING',attempt_count=0,
                     next_attempt_at=CURRENT_TIMESTAMP,started_at=NULL,finished_at=NULL,error_message=NULL
                 WHERE session_id=? AND document_id=? AND status='FAILED'
+                  AND EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=manual_session_ai_jobs.session_id
+                    AND t.document_id=manual_session_ai_jobs.document_id AND t.assistance_mode='AI_ASSISTED')
                 """,sessionId,documentId);
         state(changed==1,"Only failed documents can be retried");
         audit(a,"RETRY_MANUAL_AI","SESSION",sessionId);
+    }
+
+    public void switchManualSessionToHuman(long sessionId, long documentId, String reason) {
+        var a=actor(); require(a,"MANAGER"); requirePermission(a,"SESSIONS","EXECUTE");
+        valid(reason != null && !reason.isBlank() && reason.length() <= 500,"A reason of at most 500 characters is required");
+        var session=ownSession(a,sessionId);
+        valid("MANUAL".equals(session.get("session_type")),"This session is not manual");
+        state(!"CLOSED".equals(session.get("status")),"This session is closed");
+        var job=one("SELECT status FROM manual_session_ai_jobs WHERE session_id=? AND document_id=? FOR UPDATE",sessionId,documentId);
+        state("FAILED".equals(job.get("status")),"Only failed documents can be switched to manual");
+        var tasks=db.queryForList("SELECT id,status,assistance_mode FROM annotation_tasks WHERE session_id=? AND document_id=? AND task_type='MANUAL' FOR UPDATE",sessionId,documentId);
+        state(!tasks.isEmpty() && tasks.stream().allMatch(t -> "AI_ASSISTED".equals(t.get("assistance_mode"))
+                && "PENDING".equals(t.get("status"))),"Only pending AI-assisted tasks can be switched");
+        db.update("UPDATE annotation_tasks SET assistance_mode='NONE' WHERE session_id=? AND document_id=? AND task_type='MANUAL'",sessionId,documentId);
+        audit(a,"SWITCH_TO_MANUAL","SESSION",sessionId,"Document " + documentId + ": " + reason.trim());
+    }
+    public List<Map<String,Object>> sessionAiJobs(long sessionId) {
+        var a=actor();require(a,"MANAGER");requirePermission(a,"SESSIONS","READ");
+        var session=ownSession(a,sessionId);
+        if("MANUAL".equals(session.get("session_type"))) return manualSessionAiJobs(sessionId);
+        return db.queryForList("""
+                SELECT t.document_id,d.title AS document_title,j.status,j.attempt_count,j.error_message
+                FROM ai_extraction_jobs j JOIN annotation_tasks t ON t.id=j.task_id
+                JOIN documents d ON d.id=t.document_id WHERE t.session_id=? ORDER BY d.title,j.created_at DESC
+                """,sessionId);
+    }
+    public void retrySessionAi(long sessionId,long documentId) {
+        var a=actor();require(a,"MANAGER");requirePermission(a,"SESSIONS","EXECUTE");
+        var session=ownSession(a,sessionId);
+        if("MANUAL".equals(session.get("session_type"))){retryManualSessionAi(sessionId,documentId);return;}
+        state(!"CLOSED".equals(session.get("status")),"This session is closed");
+        int changed=db.update("""
+                UPDATE ai_extraction_jobs j SET status='PENDING',attempt_count=0,next_attempt_at=CURRENT_TIMESTAMP,
+                    started_at=NULL,finished_at=NULL,error_message=NULL
+                FROM annotation_tasks t WHERE j.task_id=t.id AND t.session_id=? AND t.document_id=?
+                    AND j.status='FAILED' AND NOT EXISTS (
+                        SELECT 1 FROM ai_extraction_jobs newer WHERE newer.task_id=j.task_id AND newer.created_at>j.created_at)
+                """,sessionId,documentId);
+        state(changed==1,"Only failed documents can be retried");
+        audit(a,"RETRY_AI","SESSION",sessionId);
     }
     void lockAiTask(long taskId) {
         var task = one("SELECT session_id FROM annotation_tasks WHERE id=? FOR UPDATE", taskId);
@@ -956,6 +1090,10 @@ public class WorkspaceService {
         if(r.assignedTo()!=null) validAssignee(r.taskType(),r.sessionId(),r.assignedTo());
         String assistanceMode=r.taskType().equals("AI")?"AI_ASSISTED":normalizeAssistanceMode(r.assistanceMode());
         var t=one("INSERT INTO annotation_tasks(document_id,session_id,task_type,assigned_to,assigned_by,due_at,assistance_mode) VALUES (?,?,?,?,?,?,?) RETURNING *",r.documentId(),r.sessionId(),r.taskType(),r.assignedTo(),a.id(),r.dueAt(),assistanceMode);
+        if ("MANUAL".equals(r.taskType()) && "AI_ASSISTED".equals(assistanceMode)) {
+            db.update("INSERT INTO manual_session_ai_jobs(id,session_id,document_id) VALUES (?,?,?) ON CONFLICT (session_id,document_id) DO NOTHING",
+                    UUID.randomUUID(),r.sessionId(),r.documentId());
+        }
         audit(a,"CREATE","TASK",id(t,"id"));return t;
     }
     private static String normalizeAssistanceMode(String value) {
@@ -975,9 +1113,13 @@ public class WorkspaceService {
         if(t.get("session_id")!=null) {
             var s=one("SELECT status FROM annotation_sessions WHERE id=? FOR SHARE",t.get("session_id"));
             state(s.get("status").equals("ACTIVE"),"The session must be ACTIVE to start work");
-            if ("MANUAL".equals(t.get("task_type"))) {
+            if ("MANUAL".equals(t.get("task_type")) && "AI_ASSISTED".equals(t.get("assistance_mode"))) {
                 var jobs=db.queryForList("SELECT status FROM manual_session_ai_jobs WHERE session_id=? AND document_id=?",
                         t.get("session_id"),t.get("document_id"));
+                state(!jobs.isEmpty() && "COMPLETED".equals(jobs.getFirst().get("status")),"AI results are not ready");
+            } else if ("AI".equals(t.get("task_type"))) {
+                var jobs=db.queryForList("SELECT status FROM ai_extraction_jobs WHERE task_id=? ORDER BY created_at DESC LIMIT 1",
+                        taskId);
                 if (!jobs.isEmpty()) state("COMPLETED".equals(jobs.getFirst().get("status")),"AI results are not ready");
             }
         }
@@ -987,14 +1129,84 @@ public class WorkspaceService {
         var a=actor();var t=writableTask(a,taskId);state(Set.of("PENDING","REJECTED").contains(t.get("status")),"This task cannot be started in its current status");
         db.update("UPDATE annotation_tasks SET status='IN_PROGRESS',completed_at=NULL WHERE id=?",taskId);audit(a,"START","TASK",taskId);
     }
+    public Map<String,Object> saveManualDraft(long taskId,ManualDraft r) {
+        var a=actor(); require(a,"MANUAL_LABELER");
+        var task=writableTask(a,taskId);
+        state(Set.of("PENDING","IN_PROGRESS","REJECTED").contains(String.valueOf(task.get("status"))),"This task is read-only");
+        for(var label:r.labels()) {
+            if(label.sourceBbox()!=null) valid(jsonValue(label.sourceBbox()).length()<=8192,"Invalid source region");
+        }
+        String labels=jsonValue(r.labels());
+        valid(labels.length()<=2_000_000,"Draft is too large");
+        var current=db.queryForList("SELECT revision FROM manual_result_drafts WHERE task_id=? AND user_id=?",taskId,a.id());
+        long revision=current.isEmpty()?0:((Number)current.getFirst().get("revision")).longValue();
+        state(revision==r.revision(),"This draft changed in another tab. Reopen the task before editing.");
+        var audit=one("INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES (?,'SAVE_MANUAL_DRAFT','TASK',?) RETURNING id,created_at",a.id(),taskId);
+        long next=id(audit,"id");
+        db.update("""
+                INSERT INTO manual_result_drafts(task_id,user_id,revision,labels) VALUES (?,?,?,CAST(? AS jsonb))
+                ON CONFLICT (task_id) DO UPDATE SET user_id=EXCLUDED.user_id,revision=EXCLUDED.revision,
+                labels=EXCLUDED.labels,updated_at=CURRENT_TIMESTAMP
+                """,taskId,a.id(),next,labels);
+        var snapshot=new LinkedHashMap<String,Object>();
+        snapshot.put("auditId",next);snapshot.put("taskId",taskId);snapshot.put("userId",a.id());
+        snapshot.put("createdAt",String.valueOf(audit.get("created_at")));snapshot.put("labels",r.labels());
+        db.update("INSERT INTO manual_result_history_outbox(audit_id,task_id,payload) VALUES (?,?,CAST(? AS jsonb))",next,taskId,jsonValue(snapshot));
+        if (draftFiles != null) draftFiles.write(taskId,a.id(),next,r.labels());
+        if (hasDraftContent(r)) markDraftInProgress(taskId, a);
+        return Map.of("revision",next);
+    }
+    public Map<String,Object> saveResultDraft(long taskId,ManualDraft draft) {
+        var a=actor();require(a,"AI_LABELER","MANUAL_LABELER");
+        if (a.role().equals("MANUAL_LABELER")) return saveManualDraft(taskId,draft);
+        var task=writableTask(a,taskId);
+        state(Set.of("PENDING","IN_PROGRESS","REJECTED").contains(String.valueOf(task.get("status"))),"This task is read-only");
+        for(var label:draft.labels()) {
+            if(label.sourceBbox()!=null) valid(jsonValue(label.sourceBbox()).length()<=8192,"Invalid source region");
+        }
+        String labels=jsonValue(draft.labels());
+        valid(labels.length()<=2_000_000,"Draft is too large");
+        var current=draftFiles.read(taskId,a.id());
+        long revision=current==null?0:((Number)current.get("revision")).longValue();
+        state(revision==draft.revision(),"This draft changed in another tab. Reopen the task before editing.");
+        long next=revision+1;
+        draftFiles.write(taskId,a.id(),next,draft.labels());
+        if (hasDraftContent(draft)) {
+            audit(a,"SAVE_RESULT_DRAFT","TASK",taskId);
+            markDraftInProgress(taskId, a);
+        }
+        return Map.of("revision",next);
+    }
+
+    private boolean hasDraftContent(ManualDraft draft) {
+        return draft.labels().stream().anyMatch(label ->
+                (label.labelValue()!=null && !label.labelValue().isBlank())
+                || (label.sourceLabel()!=null && !label.sourceLabel().isBlank()));
+    }
+
+    private void markDraftInProgress(long taskId, Actor actor) {
+        int changed=db.update("UPDATE annotation_tasks SET status='IN_PROGRESS' WHERE id=? AND status='PENDING'",taskId);
+        if(changed>0) audit(actor,"START","TASK",taskId);
+    }
+    public void discardResultDraft(long taskId) {
+        var a=actor();require(a,"AI_LABELER","MANUAL_LABELER");
+        var task=writableTask(a,taskId);
+        state(Set.of("PENDING","IN_PROGRESS","REJECTED").contains(String.valueOf(task.get("status"))),"This task is read-only");
+        if (draftFiles != null) draftFiles.delete(taskId,a.id());
+        if (a.role().equals("MANUAL_LABELER")) db.update("DELETE FROM manual_result_drafts WHERE task_id=? AND user_id=?",taskId,a.id());
+    }
     public void labels(long taskId, Labels r) {
         var a=actor();var t=writableTask(a,taskId);state(t.get("status").equals("IN_PROGRESS"),"Start the task before saving labels");
+        for(var label:r.labels()) {
+            if(label.sourceBbox()!=null) valid(jsonValue(label.sourceBbox()).length()<=8192,"Invalid source region");
+            if(Boolean.TRUE.equals(label.reviewed())) valid(label.labelValue()!=null&&!label.labelValue().isBlank(),"A confirmed value is required");
+        }
         db.update("DELETE FROM annotations WHERE task_id=?",taskId);
         db.update("DELETE FROM task_section_progress WHERE task_id=? AND status<>'REVIEWED'",taskId);
         for(var l:r.labels()) {
             String key=fieldKey(l.labelName());
-            db.update("INSERT INTO annotations(task_id,label_name,label_value,source_page,confidence,source_bbox,created_by) VALUES (?,?,?,?,?,CAST(? AS jsonb),?)",
-                    taskId,l.labelName().trim(),l.labelValue(),l.sourcePage(),l.confidence(),json(l.sourceBbox()),a.id());
+            db.update("INSERT INTO annotations(task_id,label_name,label_value,source_page,confidence,source_bbox,source_label,reviewed,created_by) VALUES (?,?,?,?,?,CAST(? AS jsonb),?,?,?)",
+                    taskId,l.labelName().trim(),l.labelValue(),l.sourcePage(),l.confidence(),json(l.sourceBbox()),l.sourceLabel(),Boolean.TRUE.equals(l.reviewed()),a.id());
             db.update("""
                     INSERT INTO task_section_progress(task_id,field_key,field_name,status,started_at,saved_at)
                     VALUES (?,?,?,'SAVED',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
@@ -1003,6 +1215,8 @@ public class WorkspaceService {
                     """,taskId,key,l.labelName().trim());
         }
         audit(a,"SAVE_LABELS","TASK",taskId);
+        if(a.role().equals("MANUAL_LABELER")) db.update("DELETE FROM manual_result_drafts WHERE task_id=? AND user_id=?",taskId,a.id());
+        if (draftFiles != null) draftFiles.delete(taskId,a.id());
     }
     public void submit(long taskId) {
         var a=actor();var t=writableTask(a,taskId);state(t.get("status").equals("IN_PROGRESS"),"The task is not in progress");
@@ -1419,9 +1633,17 @@ public class WorkspaceService {
                 FROM annotations n JOIN annotation_tasks t ON t.id=n.task_id
                 WHERE t.assigned_to=?""" + sessionFilter + " ORDER BY n.id", params.toArray());
         var labelsByTask = new HashMap<Long, Map<String, Map<String,Object>>>();
-        for(var row:annotations)
+        var aliases=ExtractionCriteria.aliases(ExtractionCriteria.read(criteriaFile));
+        for(var row:annotations) {
+            String name=String.valueOf(row.get("label_name"));
+            String key=aliases.getOrDefault(ExtractionCriteria.normalize(name),fieldKey(name));
             labelsByTask.computeIfAbsent(id(row,"task_id"), ignored -> new HashMap<>())
-                    .put(fieldKey(String.valueOf(row.get("label_name"))),row);
+                    .merge(key,row,(oldValue,newValue)->{
+                        boolean oldComplete=oldValue.get("label_value")!=null&&!String.valueOf(oldValue.get("label_value")).isBlank()&&oldValue.get("source_page")!=null;
+                        boolean newComplete=newValue.get("label_value")!=null&&!String.valueOf(newValue.get("label_value")).isBlank()&&newValue.get("source_page")!=null;
+                        return oldComplete&&!newComplete?oldValue:newValue;
+                    });
+        }
         var documents=new ArrayList<Map<String,Object>>();
         for(var task:tasks) {
             long taskId=id(task,"id");
@@ -1543,7 +1765,13 @@ public class WorkspaceService {
         var a=actor();require(a,"RESULT_ANALYST");var completion=analystCompletion(a,sessionId);requireAllDone(completion,"The analysis cannot be completed yet");
         var taskIds=new ArrayList<Long>();
         @SuppressWarnings("unchecked") var documents=(List<Map<String,Object>>)completion.get("documents");
-        for(var document:documents){long taskId=((Number)document.get("id")).longValue();taskIds.add(taskId);db.update("INSERT INTO result_analysis_completions(task_id,completed_by) VALUES (?,?) ON CONFLICT (task_id) DO UPDATE SET completed_by=EXCLUDED.completed_by,completed_at=CURRENT_TIMESTAMP",taskId,a.id());audit(a,"COMPLETE","RESULT_ANALYSIS",taskId);}
+        // AI tasks have no reviewer: the analyst's completion is their approval, which lets the session close.
+        for(var document:documents) {
+            var task=one("SELECT status FROM annotation_tasks WHERE id=? FOR UPDATE",document.get("id"));
+            state(Set.of("SUBMITTED","APPROVED").contains(String.valueOf(task.get("status"))),
+                    "The AI Labeler must submit \""+document.get("name")+"\" before the analysis can be completed");
+        }
+        for(var document:documents){long taskId=((Number)document.get("id")).longValue();taskIds.add(taskId);db.update("UPDATE annotation_tasks SET status='APPROVED' WHERE id=? AND status='SUBMITTED'",taskId);db.update("INSERT INTO result_analysis_completions(task_id,completed_by) VALUES (?,?) ON CONFLICT (task_id) DO UPDATE SET completed_by=EXCLUDED.completed_by,completed_at=CURRENT_TIMESTAMP",taskId,a.id());audit(a,"COMPLETE","RESULT_ANALYSIS",taskId);}
         var result=new LinkedHashMap<String,Object>();result.put("completedTaskIds",taskIds);result.put("completion",completion);return result;
     }
     private Map<String,Object> normalizeTerm(Map<String,Object> source) {

@@ -96,7 +96,7 @@ class WorkspaceServicePermissionTest {
     }
 
     @Test
-    void managerCannotReadAnotherRolePermission() {
+    void managerCanReadAnotherRolePermission() {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("manager01", "token"));
         when(db.queryForList(anyString(), any(Object[].class))).thenAnswer(invocation -> {
@@ -107,9 +107,11 @@ class WorkspaceServicePermissionTest {
             return List.of();
         });
 
-        var exception = assertThrows(AuthException.class, () -> service.permissions("ADMIN"));
-
-        assertEquals("FORBIDDEN", exception.getCode());
+        var result = service.permissions("ADMIN");
+        assertEquals("ADMIN", result.get("role"));
+        assertEquals(true, result.get("readOnly"));
+        assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, assertThrows(AuthException.class,
+                () -> service.updatePermissions("ADMIN", null)).getStatus());
     }
 
     @Test

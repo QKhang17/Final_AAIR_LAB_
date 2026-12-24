@@ -33,7 +33,8 @@ public class WorkspaceController {
     @GetMapping("/profile") public ApiResponse<?> profile() { return ok(service.profile()); }
     @PutMapping("/profile/password") public ApiResponse<?> password(@Valid @RequestBody Password r) { service.password(r);return ok(null); }
     @GetMapping("/users") public ApiResponse<?> users() { return ok(service.users()); }
-    @GetMapping("/roles") public ApiResponse<?> roles() { return ok(service.accountManagementRoles()); }
+    @GetMapping("/roles") public ApiResponse<?> roles() { return ok(service.permissionRoles()); }
+    @GetMapping("/account-roles") public ApiResponse<?> accountRoles() { return ok(service.accountManagementRoles()); }
     @GetMapping("/permissions") public ApiResponse<?> permissions(@RequestParam String role) { return ok(service.permissions(role)); }
     @PutMapping("/permissions/{role}") public ApiResponse<?> updatePermissions(@PathVariable String role,@Valid @RequestBody UpdatePermissions r) { return ok(service.updatePermissions(role,r)); }
     @GetMapping("/permissions/users/{id}") public ApiResponse<?> userPermissions(@PathVariable long id) { return ok(service.userPermissions(id)); }
@@ -82,10 +83,17 @@ public class WorkspaceController {
             @RequestParam(required=false) String status,
             @RequestParam(required=false) String search) { return ok(service.sessionsPage(page,size,status,search)); }
     @PostMapping("/sessions") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> session(@Valid @RequestBody Session r) { return ok(service.createSession(r)); }
+    @DeleteMapping("/sessions/{id}") public ApiResponse<?> deleteSession(@PathVariable long id) { service.deleteSession(id);return ok(null); }
     @PutMapping("/sessions/{id}/members") public ApiResponse<?> members(@PathVariable long id,@Valid @RequestBody Members r) { service.members(id,r);return ok(null); }
     @PatchMapping("/sessions/{id}/status") public ApiResponse<?> sessionStatus(@PathVariable long id,@Valid @RequestBody State r) { service.sessionState(id,r);return ok(null); }
     @GetMapping("/sessions/{id}/manual-ai") public ApiResponse<?> manualAiJobs(@PathVariable long id) { return ok(service.manualSessionAiJobs(id)); }
+    @GetMapping("/sessions/{id}/ai-jobs") public ApiResponse<?> sessionAiJobs(@PathVariable long id) { return ok(service.sessionAiJobs(id)); }
+    @PostMapping("/sessions/{id}/ai-jobs/{documentId}/retry") public ApiResponse<?> retrySessionAi(@PathVariable long id,@PathVariable long documentId) { service.retrySessionAi(id,documentId);return ok(null); }
     @PostMapping("/sessions/{id}/manual-ai/{documentId}/retry") public ApiResponse<?> retryManualAi(@PathVariable long id,@PathVariable long documentId) { service.retryManualSessionAi(id,documentId);return ok(null); }
+    @PostMapping("/sessions/{id}/manual-ai/{documentId}/switch-to-manual")
+    public ApiResponse<?> switchToManual(@PathVariable long id,@PathVariable long documentId,@Valid @RequestBody ManualSwitch r) {
+        service.switchManualSessionToHuman(id,documentId,r.reason());return ok(null);
+    }
     @GetMapping("/tasks") public ApiResponse<?> tasks(
             @RequestParam(required=false) String type,
             @RequestParam(required=false) String status,
@@ -94,7 +102,11 @@ public class WorkspaceController {
             @RequestParam(required=false) String search) {
         return ok(service.tasks(type,status,sessionId,due,search));
     }
-    @GetMapping("/tasks/{id}") public ApiResponse<?> task(@PathVariable long id) { return ok(service.task(id)); }
+    @GetMapping("/tasks/{id}") public ApiResponse<?> task(@PathVariable long id) {
+        var task = new java.util.LinkedHashMap<>(service.task(id));
+        task.put("indicator_names", aiExtraction.indicatorNames());
+        return ok(task);
+    }
     @GetMapping("/tasks/{id}/ai-results") public ApiResponse<?> aiResults(@PathVariable long id) { return ok(service.aiResults(id)); }
     @GetMapping("/tasks/{id}/manual-results") public ApiResponse<?> latestManualResults(@PathVariable long id) { return ok(service.latestManualResultsForAnalyst(id)); }
     @GetMapping("/session-completion") public ApiResponse<?> sessionCompletion(@RequestParam(required=false) Long sessionId,
@@ -107,6 +119,9 @@ public class WorkspaceController {
     @PostMapping("/tasks/{id}/run-ai") public ApiResponse<?> runAi(@PathVariable long id,@Valid @RequestBody AiRun r) { return ok(aiExtraction.enqueue(id,r.provider(),r.prompt())); }
     @GetMapping("/tasks/{taskId}/ai-jobs/{jobId}") public ApiResponse<?> aiJob(@PathVariable long taskId,@PathVariable UUID jobId) { return ok(aiExtraction.job(taskId,jobId)); }
     @PutMapping("/tasks/{id}/labels") public ApiResponse<?> labels(@PathVariable long id,@Valid @RequestBody Labels r) { service.labels(id,r);return ok(null); }
+    @PutMapping("/tasks/{id}/manual-draft") public ApiResponse<?> manualDraft(@PathVariable long id,@Valid @RequestBody ManualDraft r) { return ok(service.saveManualDraft(id,r)); }
+    @PutMapping("/tasks/{id}/result-draft") public ApiResponse<?> resultDraft(@PathVariable long id,@Valid @RequestBody ManualDraft r) { return ok(service.saveResultDraft(id,r)); }
+    @DeleteMapping("/tasks/{id}/result-draft") public ApiResponse<?> discardResultDraft(@PathVariable long id) { service.discardResultDraft(id);return ok(null); }
     @PostMapping("/tasks/{id}/submit") public ApiResponse<?> submit(@PathVariable long id) { service.submit(id);return ok(null); }
     @PostMapping("/tasks/{id}/review") public ApiResponse<?> review(@PathVariable long id,@Valid @RequestBody Review r) { service.review(id,r);return ok(null); }
     @PatchMapping("/tasks/{id}/sections/{fieldKey}") public ApiResponse<?> section(@PathVariable long id,@PathVariable String fieldKey,@Valid @RequestBody SectionState r) { return ok(service.sectionState(id,fieldKey,r)); }

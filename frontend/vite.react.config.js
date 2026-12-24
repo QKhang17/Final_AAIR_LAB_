@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const frontendDir = dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, frontendDir, 'VITE_')
+  const env = loadEnv(mode, frontendDir, ['VITE_', 'AAIR_DEV_API_TARGET'])
   return {
     root: resolve(frontendDir, 'prototype'),
     envDir: frontendDir,
@@ -16,9 +16,8 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api': {
-          target: env.VITE_API_BASE_URL || 'http://localhost:8080/api',
+          target: env.AAIR_DEV_API_TARGET || 'http://localhost:8080',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
         },
       },
     },

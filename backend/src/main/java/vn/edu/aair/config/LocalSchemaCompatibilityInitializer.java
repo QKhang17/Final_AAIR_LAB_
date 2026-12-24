@@ -29,8 +29,30 @@ public class LocalSchemaCompatibilityInitializer {
 
     @PostConstruct
     void ensureCompatibleSchema() {
+        try {
+            Boolean oldTrigger = db.queryForObject(
+                    "SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='audit_history_enqueue' AND NOT tgisinternal)",
+                    Boolean.class);
+            if (Boolean.TRUE.equals(oldTrigger)) db.execute("DROP TRIGGER IF EXISTS audit_history_enqueue ON audit_logs");
+        } catch (DataAccessException error) {
+            LOG.warn("Could not remove the legacy audit trigger: {}", error.getMessage());
+        }
+        ensureTable("manual_result_drafts", """
+                CREATE TABLE IF NOT EXISTS manual_result_drafts (
+                    task_id BIGINT PRIMARY KEY REFERENCES annotation_tasks(id) ON DELETE CASCADE,
+                    user_id BIGINT NOT NULL REFERENCES users(id), revision BIGINT NOT NULL,
+                    labels JSONB NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """);
+        ensureTable("manual_result_history_outbox", """
+                CREATE TABLE IF NOT EXISTS manual_result_history_outbox (
+                    audit_id BIGINT PRIMARY KEY, task_id BIGINT NOT NULL, payload JSONB NOT NULL
+                )
+                """);
         ensureColumn("documents", "file_data",
                 "ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_data BYTEA");
+        ensureColumn("annotations", "source_label", "ALTER TABLE annotations ADD COLUMN IF NOT EXISTS source_label TEXT");
+        ensureColumn("annotations", "reviewed", "ALTER TABLE annotations ADD COLUMN IF NOT EXISTS reviewed BOOLEAN NOT NULL DEFAULT FALSE");
         ensureColumn("documents", "file_size",
                 "ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_size BIGINT");
         ensureColumn("documents", "content_type",

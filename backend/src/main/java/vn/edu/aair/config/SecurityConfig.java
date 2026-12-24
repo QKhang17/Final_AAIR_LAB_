@@ -29,6 +29,8 @@ import vn.edu.aair.dto.ApiError;
 import vn.edu.aair.auth.JwtAuthenticationFilter;
 
 import java.util.List;
+import java.util.Arrays;
+import java.net.URI;
 import java.util.function.Supplier;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -106,11 +108,18 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origin}") String allowedOrigin
     ) {
-        if (allowedOrigin == null || allowedOrigin.isBlank() || "*".equals(allowedOrigin.trim())) {
-            throw new IllegalStateException("app.cors.allowed-origin must be a specific origin");
-        }
+        List<String> origins = allowedOrigin == null ? List.of() : Arrays.stream(allowedOrigin.split(","))
+                .map(String::trim).filter(value -> !value.isEmpty()).distinct().toList();
+        if (origins.isEmpty() || origins.stream().anyMatch(origin -> {
+            try {
+                URI uri = URI.create(origin);
+                return !("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
+                        || uri.getHost() == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null
+                        || uri.getRawFragment() != null || (uri.getRawPath() != null && !uri.getRawPath().isEmpty());
+            } catch (IllegalArgumentException invalid) { return true; }
+        })) throw new IllegalStateException("app.cors.allowed-origin must contain specific HTTP(S) origins");
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(allowedOrigin.trim()));
+        configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-XSRF-TOKEN"));
         configuration.setAllowCredentials(true);

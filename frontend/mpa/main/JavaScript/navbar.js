@@ -21,6 +21,7 @@ window.AAIRNavbar = (() => {
     MANAGER: [
       { label: 'Dashboard', href: 'Dashboard.html' },
       { label: 'Users', href: 'UserManagement.html' },
+      { label: 'Permissions', href: 'PermissionManagement.html' },
       { label: 'Documents', href: 'DocumentManagement.html' },
       { label: 'Sessions', href: 'Session.html' },
       { label: 'Statistics', href: 'Statistics.html' },

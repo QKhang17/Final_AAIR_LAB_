@@ -6,7 +6,7 @@
 
   const roles = {
     ADMIN: { label: 'Administrator', area: 'Control center', directory: 'Admin', pages: [['Dashboard.html', 'Overview', 'dashboard'], ['ManagerManagement.html', 'Users', 'users'], ['PermissionManagement.html', 'Permissions', 'shield'], ['LogView.html', 'Audit logs', 'activity']] },
-    MANAGER: { label: 'Manager', area: 'Operations', directory: 'Manager', pages: [['Dashboard.html', 'Overview', 'dashboard'], ['DocumentManagement.html', 'Documents', 'document'], ['Session.html', 'Sessions', 'layers'], ['UserManagement.html', 'Team', 'users'], ['Statistics.html', 'Statistics', 'chart']] },
+    MANAGER: { label: 'Manager', area: 'Operations', directory: 'Manager', pages: [['Dashboard.html', 'Overview', 'dashboard'], ['DocumentManagement.html', 'Documents', 'document'], ['Session.html', 'Sessions', 'layers'], ['UserManagement.html', 'Team', 'users'], ['PermissionManagement.html', 'Permissions', 'shield'], ['Statistics.html', 'Statistics', 'chart']] },
     USER: { label: 'Basic User', area: 'My workspace', directory: 'User/Basic', pages: [['Dashboard.html', 'My workspace', 'dashboard']] },
     MANUAL_LABELER: { label: 'Manual Labeler', area: 'Labeling workspace', directory: 'User/ManualLabeling', pages: [['Dashboard.html', 'Overview', 'dashboard'], ['ViewAll.html', 'My tasks', 'list'], ['Task.html', 'Working session', 'edit']] },
     AI_LABELER: { label: 'AI Labeler', area: 'AI workspace', directory: 'User/AILabeling', pages: [['Dashboard.html', 'Overview', 'dashboard'], ['ViewAll.html', 'My tasks', 'list'], ['Task.html', 'AI extraction', 'sparkles'], ['Prompt.html', 'Prompts', 'code']] },

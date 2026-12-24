@@ -11,7 +11,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={user.redirectPath || getRoleConfig(user.role).route} replace />
+    return <Navigate to={getRoleConfig(user.role).route} replace />
   }
 
   return children

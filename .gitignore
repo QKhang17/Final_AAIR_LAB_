@@ -15,8 +15,13 @@ frontend/dist-react/
 # Backend
 backend/target/
 backend/.m2/
+backend/.build-*/
 backend/start-local.ps1
 backend/uploads/
+backend/history/
+backend/intermediate-results/*
+!backend/intermediate-results/.gitkeep
+/intermediate-results/
 /uploads/
 backend/src/main/resources/application-ai-keys.yml
 secrets/

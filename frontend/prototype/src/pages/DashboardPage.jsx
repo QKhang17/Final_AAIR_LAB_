@@ -17,10 +17,10 @@ export default function DashboardPage() {
   }, [])
   const { data: stats, isLoading: loading, error, refetch: loadStats } = useFetchData(fetchStats)
 
-  function handleLogout() {
+  async function handleLogout() {
     if (!window.confirm('Log out of the system?')) return
-    logout()
-    navigate('/login', { replace: true })
+    if (await logout()) navigate('/login', { replace: true })
+    else window.alert('Unable to log out. Please try again.')
   }
 
   return (

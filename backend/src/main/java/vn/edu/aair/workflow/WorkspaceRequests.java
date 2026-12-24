@@ -68,6 +68,7 @@ public final class WorkspaceRequests {
     }
     public record Members(@NotNull @Size(max=200) List<@NotNull @Positive Long> userIds) {}
     public record State(@NotBlank String status) {}
+    public record ManualSwitch(@NotBlank @Size(max=500) String reason) {}
     public record Task(@NotNull @Positive Long documentId, @NotNull @Positive Long sessionId,
                        @NotBlank String taskType, @Positive Long assignedTo, LocalDateTime dueAt,
                        @Pattern(regexp="^(NONE|AI_ASSISTED)$") String assistanceMode) {
@@ -79,12 +80,24 @@ public final class WorkspaceRequests {
     public record Label(@NotBlank @Size(max=150) String labelName, @Size(max=20000) String labelValue,
                         @NotNull @Positive Integer sourcePage,
                         @DecimalMin("0") @DecimalMax("1") BigDecimal confidence,
-                        Map<String,Object> sourceBbox) {
+                        Map<String,Object> sourceBbox, @Size(max=20000) String sourceLabel, Boolean reviewed) {
+        public Label(String labelName,String labelValue,Integer sourcePage,BigDecimal confidence,Map<String,Object> sourceBbox) {
+            this(labelName,labelValue,sourcePage,confidence,sourceBbox,null,false);
+        }
         public Label(String labelName, String labelValue, Integer sourcePage, BigDecimal confidence) {
-            this(labelName, labelValue, sourcePage, confidence, null);
+            this(labelName, labelValue, sourcePage, confidence, null,null,false);
         }
     }
     public record Labels(@NotNull @Size(max=500) List<@NotNull @Valid Label> labels) {}
+    public record DraftLabel(@Size(max=150) String labelName, @Size(max=20000) String labelValue,
+                             @Positive Integer sourcePage, @DecimalMin("0") @DecimalMax("1") BigDecimal confidence,
+                             @Size(max=20000) String sourceLabel, Map<String,Object> sourceBbox, Boolean reviewed) {
+        public DraftLabel(String labelName,String labelValue,Integer sourcePage,BigDecimal confidence,String sourceLabel,Map<String,Object> sourceBbox) {
+            this(labelName,labelValue,sourcePage,confidence,sourceLabel,sourceBbox,false);
+        }
+    }
+    public record ManualDraft(@NotNull @PositiveOrZero Long revision,
+                              @NotNull @Size(max=500) List<@NotNull @Valid DraftLabel> labels) {}
     public record Review(@NotBlank String decision, @Size(max=10000) String feedback) {}
     public record SectionState(@NotBlank @Pattern(regexp="^IN_PROGRESS$") String status) {}
     public record WorkTimeStart(@Positive Long taskId, @Positive Long reviewCaseId) {}

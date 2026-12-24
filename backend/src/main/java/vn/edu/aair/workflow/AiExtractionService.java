@@ -3,6 +3,8 @@ package vn.edu.aair.workflow;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -28,11 +30,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -44,6 +48,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class AiExtractionService {
     private static final Logger LOG = LoggerFactory.getLogger(AiExtractionService.class);
     private static final int MAX_REPORT_CHARACTERS = 600_000;
+    private static final String PDF_INSTRUCTIONS = """
+            The report is in the attached PDF. Some or all pages are scanned images, so read every page visually (OCR)
+            instead of relying on hidden text. Keep Vietnamese diacritics exactly as printed.
+            Copy every digit of an amount: '.' and ',' are thousands separators, and parentheses mean a negative number.
+            Read amounts from the row and period column they belong to. If a digit is unreadable, return null; never guess.
+            Use the PDF page number, starting at 1, as source_page.""";
+    private static final java.util.regex.Pattern UNACCENTED_PHRASES = java.util.regex.Pattern.compile(
+            "\\b(cong ty|bao cao|tai chinh|loi nhuan|tai san|chi phi|von chu so huu)\\b");
     private static final String DEFAULT_PROMPT = "prompts/financial-report-25-indicators.txt";
 
     private final WorkspaceService workspace;
@@ -56,6 +68,8 @@ public class AiExtractionService {
     private final AtomicInteger activeJobs = new AtomicInteger();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
     private final Map<String, Provider> providers;
+    @Value("${EXTRACTION_CRITERIA_FILE:}")
+    private String criteriaFile;
 
     public AiExtractionService(
             WorkspaceService workspace,
@@ -96,6 +110,21 @@ public class AiExtractionService {
         var actor = workspace.actor();
         workspace.require(actor, "AI_LABELER", "MANUAL_LABELER", "RESULT_ANALYST");
         var task = workspace.task(taskId);
+        if (requestedRunId != null) {
+            // A worker may restart after results commit but before the job is marked complete.
+            // Reuse that run without calling the provider again.
+            var saved = db.queryForList("""
+                    SELECT model, COUNT(*) AS total FROM ai_labeler_results
+                    WHERE run_id=? AND task_id=? GROUP BY model
+                    """, requestedRunId, taskId);
+            if (!saved.isEmpty()) {
+                var result = new LinkedHashMap<String,Object>();
+                result.put("runId", requestedRunId.toString());
+                result.put("model", saved.getFirst().get("model"));
+                result.put("savedResults", saved.getFirst().get("total"));
+                return result;
+            }
+        }
         if (actor.role().equals("MANUAL_LABELER") && task.containsKey("manual_ai"))
             throw WorkspaceService.error(HttpStatus.CONFLICT, "This document uses the session AI result");
         if (!Set.of("AI", "MANUAL").contains(String.valueOf(task.get("task_type"))))
@@ -114,17 +143,18 @@ public class AiExtractionService {
                 ? promptOverride
                 : actor.role().equals("MANUAL_LABELER") || actor.role().equals("RESULT_ANALYST")
                 ? defaultPrompt() : configuredPrompt(providerName);
-        String reportInput = pdfContent.searchable() ? pdfContent.text()
-                : "The report is in the attached PDF. Read each page using document processing/OCR and use the PDF page number as source_page.";
-        String prompt = promptTemplate.replace("{{REPORT_TEXT}}", reportInput);
-        byte[] attachedPdf = pdfContent.searchable() ? null : pdf;
+        // Groq accepts text only, so it may still run when nearly every page is readable.
+        boolean useText = pdfContent.completeText() || "Groq".equals(providerName) && pdfContent.mostlyText();
+        String reportInput = useText ? pdfContent.text() : PDF_INSTRUCTIONS;
+        String prompt = withCriteria(promptTemplate, reportInput);
+        byte[] attachedPdf = useText ? null : pdf;
         Map<String, Object> result;
         List<Map<String, Object>> labels;
         var provider = providers.get(providerName);
         if (provider == null) throw WorkspaceService.error(HttpStatus.BAD_REQUEST, "Invalid AI provider");
         if (provider.apiKey() == null || provider.apiKey().isBlank())
             throw WorkspaceService.error(HttpStatus.CONFLICT, "No API key is configured for " + providerName);
-        labels = runSingle(providerName, provider, prompt, attachedPdf);
+        labels = ExtractionChecks.apply(runSingle(providerName, provider, prompt, attachedPdf), pdfContent.text());
         if (labels.isEmpty())
             throw WorkspaceService.error(HttpStatus.BAD_GATEWAY, "AI could not extract any indicators from the document");
         result = new LinkedHashMap<>();
@@ -152,6 +182,8 @@ public class AiExtractionService {
         var actor=workspace.actor();
         workspace.require(actor,"AI_LABELER","MANUAL_LABELER","RESULT_ANALYST");
         var task=workspace.task(taskId);
+        if (!actor.role().equals("RESULT_ANALYST") && task.get("session_id") != null)
+            throw WorkspaceService.error(HttpStatus.CONFLICT,"AI extraction is started when the session is created. Review the stored result.");
         if (actor.role().equals("MANUAL_LABELER") && task.containsKey("manual_ai"))
             throw WorkspaceService.error(HttpStatus.CONFLICT, "This document uses the session AI result");
         if(!Set.of("AI","MANUAL").contains(String.valueOf(task.get("task_type"))))
@@ -234,9 +266,11 @@ public class AiExtractionService {
                     """);
             var rows=db.queryForList("""
                     WITH candidate AS (
-                        SELECT id FROM manual_session_ai_jobs
-                        WHERE (status='PENDING' AND next_attempt_at<=CURRENT_TIMESTAMP)
-                           OR (status='RUNNING' AND attempt_count<4 AND started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes')
+                        SELECT j.id FROM manual_session_ai_jobs j
+                        WHERE ((j.status='PENDING' AND j.next_attempt_at<=CURRENT_TIMESTAMP)
+                           OR (j.status='RUNNING' AND j.attempt_count<4 AND j.started_at<=CURRENT_TIMESTAMP-INTERVAL '10 minutes'))
+                          AND EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=j.session_id
+                            AND t.document_id=j.document_id AND t.task_type='MANUAL' AND t.assistance_mode='AI_ASSISTED')
                         ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT 1
                     )
                     UPDATE manual_session_ai_jobs j SET status='RUNNING',attempt_count=j.attempt_count+1,
@@ -258,7 +292,8 @@ public class AiExtractionService {
             var documents=db.queryForList("""
                     SELECT d.* FROM documents d JOIN annotation_sessions s ON s.id=?
                     WHERE d.id=? AND s.session_type='MANUAL' AND s.status IN ('DRAFT','ACTIVE')
-                      AND EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=s.id AND t.document_id=d.id AND t.task_type='MANUAL')
+                      AND EXISTS (SELECT 1 FROM annotation_tasks t WHERE t.session_id=s.id AND t.document_id=d.id
+                        AND t.task_type='MANUAL' AND t.assistance_mode='AI_ASSISTED')
                     """,sessionId,documentId);
             if(documents.isEmpty()) throw WorkspaceService.error(HttpStatus.CONFLICT,"Session or document is unavailable");
             var provider=providers.get("Gemini");
@@ -267,10 +302,10 @@ public class AiExtractionService {
             byte[] pdf=documentStorage.readDocument(documents.getFirst());
             if(pdf.length==0) throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY,"Document has no PDF data");
             var content=extractPdfText(pdf);
-            String input=content.searchable()?content.text():"The report is in the attached PDF. Read each page using document processing/OCR and use the PDF page number as source_page.";
-            String answer=callGemini(provider,defaultPrompt().replace("{{REPORT_TEXT}}",input),content.searchable()?null:pdf,1);
-            var labels=parseLabels(answer);
-            if(labels.isEmpty()) throw WorkspaceService.error(HttpStatus.BAD_GATEWAY,"AI could not extract any indicators from the document");
+            String input=content.completeText()?content.text():PDF_INSTRUCTIONS;
+            String answer=callGemini(provider,withCriteria(defaultPrompt(),input),content.completeText()?null:pdf,1);
+            var labels=ExtractionChecks.apply(parseLabels(answer),content.text());
+            if(labels.isEmpty()) throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY,"AI could not extract any indicators from the document");
             labels.forEach(label->{label.put("provider","Gemini");label.put("model",provider.model());});
             String serialized=json.writeValueAsString(labels);
             writes.executeWithoutResult(transaction->{
@@ -296,15 +331,30 @@ public class AiExtractionService {
                         WHERE id=? AND status='RUNNING' AND attempt_count=?
                         """,id,attempt);
             } else {
-                String message=error instanceof vn.edu.aair.exception.AuthException && !retryable
-                        ? "Check the Gemini configuration, document or session status."
-                        : "AI extraction failed. Please retry this document.";
+                String message=manualFailureMessage(error);
                 db.update("""
                         UPDATE manual_session_ai_jobs SET status='FAILED',finished_at=CURRENT_TIMESTAMP,error_message=?
                         WHERE id=? AND status='RUNNING' AND attempt_count=?
                         """,message,id,attempt);
             }
         } finally { activeJobs.decrementAndGet(); }
+    }
+
+    static String manualFailureMessage(Exception error) {
+        if(error instanceof vn.edu.aair.exception.AuthException auth) {
+            String message=auth.getMessage();
+            if("Gemini API key is not configured".equals(message)) return "Gemini API key is not configured.";
+            if(message!=null && message.startsWith("Gemini authentication failed.")) return "Gemini rejected the API credentials.";
+            if(message!=null && message.startsWith("Gemini model is unavailable.")) return "The configured Gemini model is unavailable.";
+            if(message!=null && message.contains("rate limit")) return "Gemini rate limit was reached.";
+            if(message!=null && (message.contains("PDF content") || message.contains("no PDF data"))) return "The PDF could not be read.";
+            if(message!=null && message.contains("too long")) return "The PDF exceeds the extraction size limit.";
+            if(message!=null && message.contains("without a valid source_page")) return "AI returned an indicator without a valid source page.";
+            if(message!=null && message.contains("unexpected format")) return "AI returned an invalid JSON response.";
+            if(message!=null && message.contains("any indicators")) return "AI found no usable indicators in the PDF.";
+            if(message!=null && message.contains("Session")) return "The session or document is unavailable.";
+        }
+        return "AI extraction failed. Check the server log before retrying.";
     }
 
     private Map<String,Object> claimNextJob() {
@@ -434,26 +484,59 @@ public class AiExtractionService {
                 : value instanceof Number number ? BigDecimal.valueOf(number.doubleValue()) : BigDecimal.ZERO;
     }
 
-    private PdfContent extractPdfText(byte[] pdf) {
+    PdfContent extractPdfText(byte[] pdf) {
         try (var document = Loader.loadPDF(pdf)) {
             var stripper = new PDFTextStripper();
             var output = new StringBuilder();
-            int textCharacters = 0;
+            int textCharacters = 0, readablePages = 0;
+            boolean scannedPage = false;
             for (int page = 1; page <= document.getNumberOfPages(); page++) {
                 stripper.setStartPage(page);
                 stripper.setEndPage(page);
                 String pageText = stripper.getText(document);
                 output.append("\n\n=== PAGE ").append(page).append(" ===\n")
                         .append(pageText);
-                textCharacters += pageText.strip().length();
+                int pageCharacters=pageText.strip().length();
+                textCharacters += pageCharacters;
+                if(pageCharacters>=100) readablePages++;
+                else if(!scannedPage) scannedPage=hasScannedImage(document.getPage(page-1));
                 if (output.length() > MAX_REPORT_CHARACTERS)
                     throw WorkspaceService.error(HttpStatus.PAYLOAD_TOO_LARGE,
                             "The PDF is too long to process in one AI run");
             }
-            return new PdfContent(output.toString(), textCharacters >= 100);
+            // A text cover page can hide scanned financial statements on later pages.
+            boolean searchable=textCharacters>=100;
+            boolean mostlyText=searchable && readablePages*5>=document.getNumberOfPages()*4;
+            boolean completeText=mostlyText && !scannedPage && !hasCorruptText(output);
+            return new PdfContent(output.toString(),searchable,mostlyText,completeText);
         } catch (IOException error) {
             throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY, "Could not read the PDF content");
         }
+    }
+
+    /** A page with almost no text but a page-sized image, possibly split into strips. */
+    private static boolean hasScannedImage(PDPage page) throws IOException {
+        var resources = page.getResources();
+        if (resources == null) return false;
+        long pixels = 0;
+        for (var name : resources.getXObjectNames()) {
+            if (!resources.isImageXObject(name)) continue;
+            if (resources.getXObject(name) instanceof PDImageXObject image)
+                pixels += (long) image.getWidth() * image.getHeight();
+        }
+        return pixels >= 500_000;
+    }
+
+    /** Scanners can embed a hidden text layer that lost its Vietnamese diacritics. */
+    static boolean hasCorruptText(CharSequence text) {
+        String value = Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        long letters = value.codePoints().filter(Character::isLetter).count();
+        if (letters == 0) return false;
+        long broken = value.codePoints().filter(character -> character == 0xFFFD).count();
+        if (broken * 100 > letters) return true;
+        long accented = value.codePoints().filter(character -> character > 0x7F && Character.isLetter(character)).count();
+        if (accented * 20 > letters) return false;
+        return UNACCENTED_PHRASES.matcher(value).results().map(java.util.regex.MatchResult::group).distinct().count() >= 3;
     }
 
     private String defaultPrompt() {
@@ -464,9 +547,34 @@ public class AiExtractionService {
         }
     }
 
+    private String criteriaText() {
+        return ExtractionCriteria.read(criteriaFile);
+    }
+
+    public Map<String,String> indicatorNames() {
+        var names = new LinkedHashMap<String,String>();
+        for (String line : criteriaText().split("\\R")) {
+            if (!line.strip().startsWith("| `")) continue;
+            String[] columns = line.split("\\|", -1);
+            if (columns.length < 6) continue;
+            String key = columns[1].strip().replace("`", "");
+            if (key.matches("[a-z0-9_]+"))
+                names.put(key, columns[3].strip() + " / " + columns[2].strip());
+        }
+        return names;
+    }
+
+    private String withCriteria(String template, String reportText) {
+        String marker = "\n\n--- END OF REPORT / KẾT THÚC BÁO CÁO ---\n\n";
+        int existing = template.indexOf(marker);
+        if (existing >= 0) template = template.substring(0, existing);
+        return template.replace("{{REPORT_TEXT}}", reportText) + marker
+                + "The following bilingual criteria are authoritative for indicator definitions and extraction rules. "
+                + "If earlier prompt text conflicts, follow these criteria.\n\n" + criteriaText() + ExtractionChecks.PROMPT;
+    }
     public String systemPrompt() {
         workspace.require(workspace.actor(), "AI_LABELER", "MANUAL_LABELER");
-        return defaultPrompt();
+        return withCriteria(defaultPrompt(), "{{REPORT_TEXT}}");
     }
 
     private String configuredPrompt(String providerName) {
@@ -648,11 +756,13 @@ public class AiExtractionService {
                 if (!item.isObject() || value.isMissingNode() || value.isNull()) return;
                 int page = item.path("source_page").asInt(0);
                 if (page < 1)
-                    throw WorkspaceService.error(HttpStatus.BAD_GATEWAY,
+                    throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY,
                             "AI returned indicator " + field.getKey() + " without a valid source_page");
                 String unit = item.path("unit").asText("").trim();
                 String sourceLabel = item.path("source_label").asText("").trim();
-                String rawValue = value.isTextual() ? value.asText() : value.toString();
+                // toString() of a large decimal can be scientific notation, such as 1.5E+12.
+                String rawValue = value.isTextual() ? value.asText()
+                        : value.isNumber() ? value.decimalValue().toPlainString() : value.toString();
                 String displayValue = rawValue;
                 if (!unit.isBlank()) displayValue += " " + unit;
                 if (!sourceLabel.isBlank()) displayValue += "\nSource label: " + sourceLabel;
@@ -663,6 +773,9 @@ public class AiExtractionService {
                 label.put("unit", unit);
                 label.put("sourceLabel", sourceLabel);
                 label.put("sourcePage", page);
+                label.put(ExtractionChecks.PRINTED, item.path("source_value").asText("").trim());
+                label.put(ExtractionChecks.PRINTED_UNIT, item.path("source_unit").asText("").trim());
+                label.put(ExtractionChecks.COLUMN, item.path("column_header").asText("").trim());
                 label.put("confidence", item.path("confidence").isNumber()
                         ? item.path("confidence").decimalValue() : BigDecimal.ZERO);
                 labels.add(label);
@@ -671,7 +784,7 @@ public class AiExtractionService {
         } catch (vn.edu.aair.exception.AuthException error) {
             throw error;
         } catch (Exception error) {
-            throw WorkspaceService.error(HttpStatus.BAD_GATEWAY, "AI returned JSON in an unexpected format");
+            throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY, "AI returned JSON in an unexpected format");
         }
     }
 
@@ -680,5 +793,5 @@ public class AiExtractionService {
     }
 
     private record Provider(String apiKey, String model) {}
-    private record PdfContent(String text, boolean searchable) {}
+    record PdfContent(String text, boolean searchable, boolean mostlyText, boolean completeText) {}
 }

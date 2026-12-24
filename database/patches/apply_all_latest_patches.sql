@@ -82,4 +82,38 @@ CREATE TABLE IF NOT EXISTS manual_session_ai_jobs (
 CREATE INDEX IF NOT EXISTS idx_manual_session_ai_pending
     ON manual_session_ai_jobs(status, next_attempt_at, created_at);
 
+ALTER TABLE annotations ADD COLUMN IF NOT EXISTS source_label TEXT;
+ALTER TABLE annotations ADD COLUMN IF NOT EXISTS reviewed BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS manual_result_drafts (
+    task_id BIGINT PRIMARY KEY REFERENCES annotation_tasks(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    revision BIGINT NOT NULL,
+    labels JSONB NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS manual_result_history_outbox (
+    audit_id BIGINT PRIMARY KEY,
+    task_id BIGINT NOT NULL,
+    payload JSONB NOT NULL
+);
+
+-- Repair legacy tasks with evidence of a saved label or draft.
+UPDATE annotation_tasks t SET status='IN_PROGRESS'
+WHERE t.status='PENDING' AND (
+    EXISTS (SELECT 1 FROM manual_result_drafts d,
+            LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(d.labels)='array' THEN d.labels ELSE '[]'::jsonb END) e
+            WHERE d.task_id=t.id AND d.user_id=t.assigned_to
+              AND COALESCE(NULLIF(btrim(e->>'labelValue'),''),NULLIF(btrim(e->>'sourceLabel'),'')) IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM annotations a WHERE a.task_id=t.id)
+    OR EXISTS (SELECT 1 FROM audit_logs l WHERE l.resource_type='TASK' AND l.resource_id=t.id
+               AND l.action IN ('SAVE_RESULT_DRAFT','SAVE_LABELS'))
+);
+
+-- Approve AI tasks whose analysis was completed before completion set the status,
+-- so their sessions can be closed.
+UPDATE annotation_tasks t SET status='APPROVED'
+WHERE t.task_type='AI' AND t.status='SUBMITTED'
+  AND EXISTS (SELECT 1 FROM result_analysis_completions c WHERE c.task_id=t.id);
+
 COMMIT;

@@ -40,6 +40,26 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class WorkspaceServiceSessionTest {
+    @Test
+    void deleteSessionRejectsAnotherManagersSession() {
+        when(db.queryForList(startsWith("SELECT * FROM annotation_sessions WHERE id=? FOR UPDATE"), eq(200L)))
+                .thenReturn(List.of(Map.of("id", 200L, "created_by", 20L)));
+        var error=assertThrows(AuthException.class, () -> service.deleteSession(200L));
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+        verify(db, never()).update(startsWith("DELETE FROM annotation_"), any(Object[].class));
+    }
+
+    @Test
+    void deleteSessionRemovesOnlyOwnedSessionAndItsTasks() {
+        when(db.queryForList(startsWith("SELECT * FROM annotation_sessions WHERE id=? FOR UPDATE"), eq(100L)))
+                .thenReturn(List.of(Map.of("id", 100L, "created_by", 10L)));
+        service.deleteSession(100L);
+        var order=inOrder(db);
+        order.verify(db).update(startsWith("UPDATE users u"), eq(100L), eq(100L));
+        order.verify(db).update("DELETE FROM annotation_tasks WHERE session_id=?",100L);
+        order.verify(db).update("DELETE FROM annotation_sessions WHERE id=?",100L);
+        order.verify(db).update("INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES (?,?,?,?)",10L,"DELETE","SESSION",100L);
+    }
 
     @Mock
     private JdbcTemplate db;
@@ -75,6 +95,8 @@ class WorkspaceServiceSessionTest {
                         return List.of(Map.of("id", 20L, "username", "manager02", "role", "MANAGER"));
                     } else if ("labeler01".equalsIgnoreCase(username)) {
                         return List.of(Map.of("id", 30L, "username", "labeler01", "role", "AI_LABELER"));
+                    } else if ("manual01".equalsIgnoreCase(username)) {
+                        return List.of(Map.of("id", 31L, "username", "manual01", "role", "MANUAL_LABELER"));
                     }
                     return List.of();
                 });
@@ -1175,7 +1197,56 @@ class WorkspaceServiceSessionTest {
         verify(db).update(startsWith("INSERT INTO session_members"), eq(401L), eq(32L));
         verify(db).update(startsWith("INSERT INTO session_members"), eq(401L), eq(40L));
         verify(db, atLeastOnce()).queryForList(startsWith("INSERT INTO annotation_tasks"), any(Object[].class));
+        verify(db, never()).update(startsWith("INSERT INTO manual_session_ai_jobs"), any(UUID.class), eq(401L), eq(1L));
+    }
+
+    @Test
+    void assistedManualSessionQueuesOneJobPerDocument() {
+        when(db.queryForList(startsWith("INSERT INTO annotation_sessions"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("id", 401L)));
+        service.createSession(new Session("Assisted", null, "MANUAL", LocalDateTime.now().plusDays(2),
+                List.of(1L), List.of(31L, 32L), null, 40L, "AI_ASSISTED"));
         verify(db, times(1)).update(startsWith("INSERT INTO manual_session_ai_jobs"), any(UUID.class), eq(401L), eq(1L));
+    }
+
+    @Test
+    void managerCanReadAllRolesAndOtherRolesCannotReadMatrices() {
+        assertTrue(service.permissionRoles().containsAll(WorkspaceService.ROLES));
+        assertEquals("ADMIN", service.permissions("ADMIN").get("role"));
+        assertEquals("REVIEWER", service.permissions("REVIEWER").get("role"));
+        assertEquals(false, service.permissions("REVIEWER").get("managed"));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("labeler01", "token"));
+        var error = assertThrows(AuthException.class, () -> service.permissions("ADMIN"));
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(AuthException.class,
+                () -> service.updatePermissions("ADMIN", null)).getStatus());
+    }
+
+    @Test
+    void manualTaskStartsWithoutAiAndAssistedTaskWaitsForResults() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("manual01", "token"));
+        when(db.queryForList("SELECT * FROM annotation_tasks WHERE id=? FOR UPDATE", 81L))
+                .thenReturn(List.of(Map.of("id",81L,"assigned_to",31L,"task_type","MANUAL","session_id",41L,
+                        "document_id",1L,"status","PENDING","assistance_mode","NONE")))
+                .thenReturn(List.of(Map.of("id",81L,"assigned_to",31L,"task_type","MANUAL","session_id",41L,
+                        "document_id",1L,"status","PENDING","assistance_mode","AI_ASSISTED")));
+        when(db.queryForList("SELECT status FROM annotation_sessions WHERE id=? FOR SHARE", 41L))
+                .thenReturn(List.of(Map.of("status","ACTIVE")));
+        service.start(81L);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(AuthException.class, () -> service.start(81L)).getStatus());
+    }
+
+    @Test
+    void managerCanSwitchOnlyFailedPendingManualDocuments() {
+        when(db.queryForList("SELECT * FROM annotation_sessions WHERE id=? FOR UPDATE", 41L))
+                .thenReturn(List.of(Map.of("id",41L,"created_by",10L,"session_type","MANUAL","status","ACTIVE")));
+        when(db.queryForList("SELECT status FROM manual_session_ai_jobs WHERE session_id=? AND document_id=? FOR UPDATE", 41L,1L))
+                .thenReturn(List.of(Map.of("status","FAILED")));
+        when(db.queryForList("SELECT id,status,assistance_mode FROM annotation_tasks WHERE session_id=? AND document_id=? AND task_type='MANUAL' FOR UPDATE", 41L,1L))
+                .thenReturn(List.of(Map.of("id",81L,"status","PENDING","assistance_mode","AI_ASSISTED"),
+                        Map.of("id",82L,"status","PENDING","assistance_mode","AI_ASSISTED")));
+        service.switchManualSessionToHuman(41L,1L,"AI unavailable");
+        verify(db).update("UPDATE annotation_tasks SET assistance_mode='NONE' WHERE session_id=? AND document_id=? AND task_type='MANUAL'",41L,1L);
     }
 
     @Test

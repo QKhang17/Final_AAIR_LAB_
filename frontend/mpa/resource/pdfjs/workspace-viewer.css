@@ -20,6 +20,18 @@ input { width: 44px; padding: 4px; }
 .pdfViewer .page { box-sizing: content-box; margin-bottom: 8px; }
 .pdf-source-highlight { position: absolute; z-index: 5; pointer-events: none; border: 2px solid #d97706; border-radius: 3px; background: rgba(245, 158, 11, .12); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(217, 119, 6, .45); }
 .pdf-source-highlight--draft { border-style: dashed; }
+.pdf-source-highlight--editable { pointer-events:auto; cursor:move; touch-action:none; }
+.pdf-source-handle { position:absolute; width:10px; height:10px; border:1px solid #92400e; background:#fff; border-radius:2px; }
+.pdf-source-handle--nw { left:-6px; top:-6px; cursor:nwse-resize; }
+.pdf-source-handle--ne { right:-6px; top:-6px; cursor:nesw-resize; }
+.pdf-source-handle--sw { left:-6px; bottom:-6px; cursor:nesw-resize; }
+.pdf-source-handle--se { right:-6px; bottom:-6px; cursor:nwse-resize; }
 .pdf-source-selecting, .pdf-source-selecting .page { cursor: crosshair; user-select: none; touch-action: none; }
 .pdf-source-selecting .textLayer, .pdf-source-selecting .annotationLayer, .pdf-source-selecting .annotationEditorLayer { pointer-events: none; }
 .pdf-source-status { position: absolute; z-index: 6; right: 12px; bottom: 12px; max-width: min(340px, 80%); margin: 0; padding: 7px 10px; border: 1px solid var(--ws-pdf-control-border, rgba(55, 129, 252, 0.3)); border-radius: 8px; background: var(--ws-pdf-status-bg, #ffffff); box-shadow: 0 2px 10px rgba(3, 25, 91, 0.22); color: var(--ws-pdf-status-ink, #03195b); font-size: 11px; }
+.pdf-text-panel { position: absolute; z-index: 7; inset: auto 0 0; display: flex; flex-direction: column; height: 45%; border-top: 1px solid var(--ws-pdf-bar-border, rgba(55, 129, 252, 0.22)); background: var(--ws-pdf-bar-bg, #ffffff); color: var(--ws-pdf-ink, #03195b); }
+.pdf-text-panel header { display: flex; align-items: center; gap: 5px; padding: 4px 8px; }
+.pdf-text-panel header p { flex: 1; margin: 0; }
+.pdf-text-body { flex: 1; overflow: auto; padding: 4px 8px 12px; font-size: 13px; line-height: 1.6; user-select: text; }
+.pdf-text-row { white-space: pre-wrap; tab-size: 6; overflow-wrap: anywhere; }
+.pdf-text-body mark { background: #fde68a; color: #451a03; border-radius: 2px; }

@@ -14,6 +14,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     public.review_cases, public.review_decisions, public.review_field_decisions,
     public.role_permissions, public.session_members, public.task_section_progress,
     public.terminology_entries, public.users, public.work_time_entries,
-    public.user_permission_overrides, public.term_audit_logs
+    public.user_permission_overrides, public.term_audit_logs,
+    public.ai_extraction_jobs, public.manual_session_ai_jobs,
+    public.manual_result_drafts, public.manual_result_history_outbox,
+    public.auth_login_attempt_windows, public.jwt_revocations
 TO aair_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO aair_app;

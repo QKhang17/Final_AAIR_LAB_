@@ -10,6 +10,7 @@ const ResultAnalysisPage = lazy(() => import('./pages/ResultAnalysisPage'))
 const WorkspaceDataPage = lazy(() => import('./pages/WorkspaceDataPage'))
 
 const roleRoutes = [
+  ['/user/basic', 'USER'],
   ['/admin', 'ADMIN'],
   ['/manager', 'MANAGER'],
   ['/user/terminology', 'TERMINOLOGY'],

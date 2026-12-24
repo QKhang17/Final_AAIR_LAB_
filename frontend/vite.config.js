@@ -1,6 +1,6 @@
 import { createLogger, defineConfig, loadEnv } from 'vite'
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { cspHash, inlineCspHashes } from './csp-hashes.js'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -32,13 +32,10 @@ function htmlFiles(directory) {
   })
 }
 
-const cspHash = value => `'sha256-${createHash('sha256').update(value).digest('base64')}'`
 function sourceInlineHashes() {
   const hashes = new Set()
   for (const file of htmlFiles(resolve(root, 'main/HTML'))) {
-    const source = readFileSync(file, 'utf8')
-    for (const match of source.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)) hashes.add(cspHash(match[1]))
-    for (const match of source.matchAll(/\bon[a-z-]+\s*=\s*(['"])([\s\S]*?)\1/gi)) hashes.add(cspHash(match[2]))
+    for (const hash of inlineCspHashes(readFileSync(file, 'utf8'))) hashes.add(hash)
   }
   return [...hashes]
 }
@@ -70,6 +67,7 @@ export default defineConfig(({ mode }) => {
   const apiBase = env.VITE_API_BASE_URL || '/api'
   const apiTarget = env.AAIR_DEV_API_TARGET || 'http://localhost:8080'
   const contentSecurityPolicy = securityPolicy(apiBase)
+  let buildOutput = resolve(frontend, 'dist')
   const securityHeaders = {
     'Content-Security-Policy': contentSecurityPolicy,
     'Content-Security-Policy-Report-Only': contentSecurityPolicy,
@@ -95,6 +93,9 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [{
       name: 'aair-original-html',
+      configResolved(config) {
+        buildOutput = resolve(config.root, config.build.outDir)
+      },
       transformIndexHtml() {
         const inlineConfig = `window.AAIR_API_BASE_URL=${JSON.stringify(apiBase).replace(/</g, '\\u003c')};`
         return [{ tag: 'script', children: inlineConfig, injectTo: 'head-prepend' }]
@@ -115,10 +116,11 @@ export default defineConfig(({ mode }) => {
         })
       },
       closeBundle() {
-        const output = resolve(frontend, 'dist')
+        const output = buildOutput
         for (const directory of [
           'main/JavaScript', 'main/Style', 'resource/fonts', 'resource/guidelines', 'resource/icon', 'resource/pdfjs',
         ]) {
+          mkdirSync(dirname(resolve(output, directory)), { recursive: true })
           cpSync(resolve(root, directory), resolve(output, directory), {
             recursive: true,
             filter: (source) => directory !== 'resource/icon' || !source.toLowerCase().endsWith('.pdf'),

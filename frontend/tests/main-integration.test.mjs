@@ -13,6 +13,7 @@ const fixtures = {
   '/dashboard': { 'Tác vụ': 1, 'Chờ duyệt': 0, 'Đã duyệt': 0 },
   '/users': [{ id: 8, username: 'api_user', email: 'api@example.com', role: 'MANUAL_LABELER', is_active: true }],
   '/roles': ['ADMIN', 'MANAGER', 'TERMINOLOGY'],
+  '/account-roles': ['ADMIN', 'MANAGER', 'TERMINOLOGY', 'USER', 'AI_LABELER', 'MANUAL_LABELER', 'REVIEWER', 'RESULT_ANALYST'],
   '/permissions?role=ADMIN': {
     role: 'ADMIN',
     members: 1,
@@ -76,6 +77,9 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
   const path = `/main/HTML/${roleDirs[role]}/${page}`
   const dom = new JSDOM(readFileSync(resolve(root, path.slice(1)), 'utf8'), { url: `http://localhost:5173${path}${search}`, runScripts: 'outside-only' })
   const w = dom.window, calls = [], pdfLoads = [], pdfApps = new WeakMap(), state = structuredClone(fixtures)
+  if (!w.HTMLDialogElement.prototype.show) w.HTMLDialogElement.prototype.show=function(){this.setAttribute('open','')}
+  if (!w.HTMLDialogElement.prototype.close) w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))}
+  let draftRevision=0
   if (locale) {
     w.localStorage.setItem('aair:language',locale)
     w.eval(readFileSync(resolve(root,'main/JavaScript/languageVi.js'),'utf8'))
@@ -98,7 +102,7 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
     load:async(host,blob,options)=>{
       pdfLoads.push({host:host.id,blob,options})
       const document=pdfDocument(),viewer={currentPageNumber:options.page,currentScaleValue:options.scale,pagesRotation:0}
-      pdfApps.set(host,{pdfDocument:document,pdfViewer:viewer,goToPage:page=>viewer.currentPageNumber=page,highlightSource:async source=>{viewer.currentPageNumber=source.page;viewer.lastSource=source;return true},selectSourceArea:async(page,onSelect)=>{viewer.currentPageNumber=page;onSelect({x:.2,y:.3,w:.15,h:.04,unit:'normalized',origin:'top-left'});return true},fitWidth:()=>viewer.currentScaleValue='page-width',fitPage:()=>viewer.currentScaleValue='page-fit',rotate:()=>viewer.pagesRotation=(viewer.pagesRotation+90)%360,openFind(){}})
+      pdfApps.set(host,{pdfDocument:document,pdfViewer:viewer,goToPage:page=>viewer.currentPageNumber=page,highlightSource:async source=>{viewer.currentPageNumber=source.page;viewer.lastSource=source;return true},selectSourceArea:async(page,onSelect)=>{viewer.currentPageNumber=page;onSelect({x:.2,y:.3,w:.15,h:.04,unit:'normalized',origin:'top-left'});return true},setTextSelectionHandler(handler){this.textSelectionHandler=handler},fitWidth:()=>viewer.currentScaleValue='page-width',fitPage:()=>viewer.currentScaleValue='page-fit',rotate:()=>viewer.pagesRotation=(viewer.pagesRotation+90)%360,openFind(){}})
       return document
     },
   }
@@ -123,6 +127,7 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
     if(path==='/tasks?type=MANUAL'&&!options.method) return structuredClone(state['/tasks'].filter(task=>task.task_type==='MANUAL'))
     if(options.method && typeof overrides[`${options.method}:${path}`] === 'function') return overrides[`${options.method}:${path}`](path, options)
     if(options.method) {
+      if(path.endsWith('/manual-draft') || path.endsWith('/result-draft')) return {revision:++draftRevision}
       if(/^\/users\/\d+$/.test(path)&&options.method==='PUT') return {id:Number(path.split('/')[2]),...options.json}
       if (path === '/documents' && options.method === 'POST') {
         const file = options.body.get('file')
@@ -149,7 +154,7 @@ async function setup(role, page, overrides = {}, search = '', locale = null) {
   if(role==='TERMINOLOGY') w.eval(readFileSync(resolve(root,'main/JavaScript/terminologyManagement.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/UserCreation.js'),'utf8'))
   w.eval(readFileSync(resolve(root,'main/JavaScript/adminLogView.js'),'utf8'))
-  if(role==='MANUAL_LABELER'&&page==='Dashboard.html')w.eval(readFileSync(resolve(root,'main/JavaScript/sessionHistory.js'),'utf8'))
+  if(['MANUAL_LABELER','AI_LABELER'].includes(role)&&page==='Dashboard.html')w.eval(readFileSync(resolve(root,'main/JavaScript/sessionHistory.js'),'utf8'))
   w.eval(completionSource)
   await w.eval(source)
   if(role==='REVIEWER' && page==='Task.html') {
@@ -197,13 +202,152 @@ test('manual label edits save before submit and preserve confidence',async()=>{
     c.button('Submit Task').click();await c.settle()
     assert.deepEqual(c.errors(),[])
     const mutations=c.calls.filter(x=>x.method)
-    assert.deepEqual(mutations.map(x=>x.path),['/tasks/31/start','/tasks/31/labels','/tasks/31/submit'])
-    assert.deepEqual(JSON.parse(JSON.stringify(mutations[1].json.labels)),[{labelName:'Revenue',labelValue:'Updated value',sourcePage:5,confidence:0.8}])
+    assert.deepEqual(mutations.map(x=>x.path),['/tasks/31/manual-draft','/tasks/31/start','/tasks/31/labels','/tasks/31/submit'])
+    assert.equal(mutations[0].json.labels[0].labelValue,'Updated value')
+    assert.deepEqual(JSON.parse(JSON.stringify(mutations[2].json.labels)),[{labelName:'Revenue',labelValue:'Updated value',sourcePage:5,confidence:0.8}])
     assert.equal(c.w.document.querySelector('#apiNotice')?.textContent,'Task submitted successfully.')
     assert.ok(c.w.document.querySelector('#apiNotice'))
     assert.equal(definition.isConnected,false)
     assert.ok(!definition.isConnected || definition.disabled)
   } finally {c.dom.window.close()}
+})
+test('manual draft is sent on page hide and restored when reopening',async()=>{
+  const draftTask={...task,manual_draft:{revision:12,labels:[{labelName:'Revenue',labelValue:'Recovered value',sourcePage:5,confidence:0.8}]}}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[draftTask],'/tasks/31':draftTask})
+  try {
+    const definition=c.w.document.querySelector('textarea[aria-label="Field value"]')
+    assert.equal(definition.value,'Recovered value')
+    definition.value='Latest edit';definition.dispatchEvent(new c.w.Event('input',{bubbles:true}))
+    c.w.dispatchEvent(new c.w.Event('pagehide'));await c.settle()
+    const sent=c.calls.find(call=>call.path==='/tasks/31/manual-draft')
+    assert.equal(sent.json.revision,12)
+    assert.equal(sent.json.labels[0].labelValue,'Latest edit')
+    assert.equal(sent.keepalive,true)
+  } finally {c.dom.window.close()}
+})
+test('PDF text selection fills the side editor and commits only after Save',async()=>{
+  const c=await setup('MANUAL_LABELER','Task.html')
+  try {
+    const d=c.w.document,host=d.querySelector('#pdfViewer'),viewer=c.pdfApps.get(host)
+    d.querySelector('textarea[aria-label="Field value"]').click()
+    const dialog=d.querySelector('.annotation-editor-dialog')
+    assert.equal(dialog.open,true)
+    assert.equal(typeof viewer.textSelectionHandler,'function')
+    viewer.readSourceEvidence=async()=>({text:'Selected revenue',method:'text',words:[]})
+    viewer.textSelectionHandler({value:'Selected revenue',page:7,bbox:{x:.1,y:.2,width:.3,height:.04,unit:'normalized',origin:'top-left'}})
+    await c.settle()
+    assert.equal(dialog.querySelector('textarea[aria-label="Definition"]').value,'Selected revenue')
+    assert.match(dialog.querySelector('.annotation-editor-dialog__source').textContent,/Page 7: Selected revenue/)
+    assert.equal(c.calls.some(call=>call.path==='/tasks/31/labels'&&call.method==='PUT'),false)
+    dialog.querySelector('.annotation-editor-dialog__button--save').click();await c.settle()
+    const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT')
+    assert.equal(saved.json.labels[0].labelValue,'Selected revenue')
+    assert.equal(saved.json.labels[0].sourcePage,7)
+    assert.equal(saved.json.labels[0].sourceLabel,'Selected revenue')
+    assert.deepEqual(JSON.parse(JSON.stringify(saved.json.labels[0].sourceBbox)),{x:.1,y:.2,width:.3,height:.04,unit:'normalized',origin:'top-left'})
+  } finally {c.dom.window.close()}
+})
+
+test('source preview, confidence warning and Ctrl+Enter save the next field',async()=>{
+  const two={...task,labels:[
+    {label_name:'company_name',label_value:'ACME',source_page:2},
+    {label_name:'revenue',label_value:'100',source_page:2},
+  ]}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[two],'/tasks/31':two})
+  try {
+    const d=c.w.document,viewer=c.pdfApps.get(d.querySelector('#pdfViewer'))
+    viewer.readSourceEvidence=async()=>({text:'CÔNG TY',method:'ocr',confidence:55,words:[{text:'CÔNG',confidence:55,suspicious:true}]})
+    viewer.renderSourceRegion=async()=>d.createElement('canvas')
+    d.querySelector('textarea[aria-label="Field value"]').click()
+    const dialog=d.querySelector('.annotation-editor-dialog')
+    viewer.textSelectionHandler({value:'bad',page:2,bbox:{x:.1,y:.2,w:.4,h:.05}})
+    await c.settle()
+    assert.equal(dialog.querySelector('textarea[aria-label="Definition"]').value,'CÔNG TY')
+    assert.ok(dialog.querySelector('.annotation-source-preview canvas'))
+    assert.equal(dialog.querySelector('.annotation-evidence-warnings mark').textContent,'CÔNG')
+    assert.equal(dialog.querySelector('.annotation-evidence-status').dataset.state,'warning')
+    assert.equal(dialog.querySelector('select[aria-label="PDF source unit"]').hidden,true)
+    dialog.dispatchEvent(new c.w.KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}))
+    await c.settle()
+    assert.ok(c.calls.some(call=>call.path==='/tasks/31/labels'&&call.method==='PUT'))
+    assert.equal(dialog.open,true)
+    assert.equal(dialog.querySelector('textarea[aria-label="Definition"]').value,'100',JSON.stringify({
+      error:dialog.querySelector('[role="alert"]').textContent,calls:c.calls.map(c=>c.path),open:dialog.open,
+    }))
+    assert.equal(dialog.querySelector('select[aria-label="PDF source unit"]').hidden,false)
+  } finally {c.dom.window.close()}
+})
+
+test('amount check reports the wrong period, wrong page and broken totals without editing values',async()=>{
+  const amounts={...task,labels:[
+    {label_name:'total_assets',label_value:'300000',source_page:2,source_label:'Tổng cộng tài sản'},
+    {label_name:'current_assets',label_value:'100000',source_page:2},
+    {label_name:'company_name',label_value:'ACME',source_page:2},
+  ]}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[amounts],'/tasks/31':amounts})
+  try {
+    const d=c.w.document,viewer=c.pdfApps.get(d.querySelector('#pdfViewer')),asked=[]
+    viewer.compareFinancialValues=(a,b)=>/^\d+$/.test(a)&&a===b?'match':'unknown'
+    viewer.brokenTotals=values=>values.total_assets==='300000'?[['total_assets','current_assets','non_current_assets']]:[]
+    const cell={page:2,text:'300.000',bbox:{x:.1,y:.2,w:.1,h:.02},unit:'VND'}
+    viewer.locateAmount=async query=>{asked.push(query);return query.value==='300000'
+      ?{...cell,status:'prior',requestedPage:2,message:'previous column',expected:{...cell,text:'350.000'},matches:[cell]}
+      :{...cell,status:'match',requestedPage:2,message:'ok',matches:[cell]}}
+    d.querySelector('.annotation-verify-button').click();await c.settle()
+    assert.deepEqual(asked.map(q=>q.value),['300000','100000'])
+    assert.equal(asked[0].labels[0],'Tổng cộng tài sản')
+    assert.deepEqual([...d.querySelectorAll('.annotation-check')].map(e=>[e.hidden,e.dataset.state]),[[false,'warning'],[false,'match'],[true,undefined]])
+    assert.match(d.querySelector('.annotation-verify-summary').textContent,/^1\/2 .*total_assets/)
+    assert.equal(c.calls.some(call=>['PUT','POST','PATCH'].includes(call.method)),false)
+    d.querySelector('textarea[aria-label="Field value"]').click();await c.settle()
+    const status=d.querySelector('.annotation-evidence-status')
+    assert.equal(status.textContent,'previous column');assert.equal(status.dataset.state,'warning')
+    assert.equal(d.querySelectorAll('.annotation-evidence-matches button').length,1)
+  } finally {c.dom.window.close()}
+})
+
+test('review progress and amount check are shown in Vietnamese',async()=>{
+  const c=await setup('MANUAL_LABELER','Task.html',{},'','vi')
+  try {
+    assert.match(c.w.document.querySelector('.annotation-review-progress').textContent,/đã xác nhận/)
+    assert.equal(c.w.document.querySelector('.annotation-verify-button').textContent,'Kiểm tra số liệu với PDF')
+  } finally {
+    await c.settle()
+    // Closing jsdom mutates the page, which would queue one more translation.
+    c.w.queueMicrotask=()=>{}
+    c.dom.window.close()
+  }
+})
+
+test('Enter confirms a field and saves its review marker with the evidence',async()=>{
+  const c=await setup('MANUAL_LABELER','Task.html')
+  try{
+    const d=c.w.document,field=d.querySelector('.annotation-definition-input')
+    field.dispatchEvent(new c.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))
+    assert.match(d.querySelector('.annotation-review-progress').textContent,/1\/1 confirmed/)
+    d.querySelector('#taskSaveButton').click();await c.settle()
+    const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT')
+    assert.equal(saved.json.labels[0].reviewed,true)
+  }finally{c.dom.window.close()}
+})
+test('AI and manual result cards show bilingual term names while saving technical keys',async()=>{
+  for (const role of ['MANUAL_LABELER','AI_LABELER']) {
+    const named={...task,task_type:role==='AI_LABELER'?'AI':'MANUAL',assigned_to:role==='AI_LABELER'?3:4,
+      indicator_names:{company_name:'Company name / Tên công ty',ticker:'Stock ticker / Mã chứng khoán'},
+      labels:[{label_name:'company_name',label_value:'ACME',source_page:3,confidence:.9},
+        {label_name:'ticker',label_value:'ACM',source_page:3,confidence:.8}]}
+    const c=await setup(role,'Task.html',{'/tasks':[named],'/tasks/31':named})
+    try {
+      const d=c.w.document,names=[...d.querySelectorAll('.annotation-field-name strong')].map(node=>node.textContent)
+      assert.deepEqual(names.slice(0,2),['Company name / Tên công ty','Stock ticker / Mã chứng khoán'])
+      assert.equal(d.querySelector('.annotation-field-name small').textContent,'company_name')
+      d.querySelector('textarea[aria-label="Field value"]').click()
+      assert.equal(d.querySelector('.annotation-editor-dialog input[aria-label="Term"]').value,'Company name / Tên công ty')
+      d.querySelector('.annotation-editor-dialog__button--save').click();await c.settle()
+      const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT')
+      assert.equal(saved.json.labels[0].labelName,'company_name')
+    } finally {c.dom.window.close()}
+  }
 })
 test('manual label source page highlights saved coordinates and persists a newly marked PDF area',async()=>{
   const sourceBbox={x:.1,y:.2,w:.2,h:.05,unit:'normalized',origin:'top-left'}
@@ -240,7 +384,7 @@ test('closed manual sessions can be viewed without editing, running AI or submit
     const d=c.w.document,submit=d.querySelector('[data-workspace-action="submit-task"]')
     assert.equal(submit.disabled,true)
     assert.equal(d.querySelector('#taskSaveButton').disabled,true)
-    assert.equal(d.querySelector('.manual-run-ai-button').disabled,true)
+    assert.equal(d.querySelector('.manual-run-ai-button'),null)
     assert.equal(d.querySelector('.annotation-icon-button').disabled,true)
     assert.equal(d.querySelector('.annotation-source-mark').hidden,true)
     d.querySelector('textarea[aria-label="Field value"]').click();await c.settle()
@@ -255,7 +399,7 @@ test('manual session uses shared AI seed and locks unfinished documents',async()
   try {
     const d=c.w.document
     assert.match(d.querySelector('[data-manual-ai-status]').textContent,/processing/i)
-    assert.equal(d.querySelector('.manual-run-ai-button').hidden,true)
+    assert.equal(d.querySelector('.manual-run-ai-button'),null)
     assert.equal(d.querySelector('#taskSaveButton').disabled,true)
     assert.equal(d.querySelector('[data-workspace-action="submit-task"]').disabled,true)
     assert.equal(c.calls.some(call=>call.path.endsWith('/ai-results')),false)
@@ -264,10 +408,67 @@ test('manual session uses shared AI seed and locks unfinished documents',async()
   const r=await setup('MANUAL_LABELER','Task.html',{'/tasks':[ready],'/tasks/31':ready})
   try {
     assert.equal(r.w.document.querySelector('textarea[aria-label="Field value"]').value,'200')
-    assert.equal(r.w.document.querySelector('.manual-run-ai-button').hidden,true)
+    assert.equal(r.w.document.querySelector('.manual-run-ai-button'),null)
     assert.equal(r.w.document.querySelector('[data-workspace-action="submit-task"]').disabled,false)
     assert.equal(r.calls.some(call=>call.method),false)
   } finally {r.dom.window.close()}
+})
+
+test('manual review displays all criteria when AI returns only four and saves only populated values',async()=>{
+  const names=Object.fromEntries(Array.from({length:25},(_,i)=>[`field_${i}`,`Field ${i} / Chỉ tiêu ${i}`]))
+  const seed=Array.from({length:4},(_,i)=>({labelName:`field_${i}`,rawValue:String(i),sourcePage:2}))
+  const ready={...task,status:'IN_PROGRESS',session_status:'ACTIVE',labels:[],indicator_names:names,manual_ai:{status:'COMPLETED',labels:seed}}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[ready],'/tasks/31':ready})
+  try{
+    const d=c.w.document
+    const fields=[...d.querySelectorAll('.annotation-definition-input')]
+    assert.equal(fields.length,25)
+    assert.equal(fields[0].value,'0');assert.equal(fields[4].value,'')
+    assert.equal(d.querySelector('.manual-run-ai-button'),null)
+    fields[0].value='10';fields[0].dispatchEvent(new c.w.Event('input',{bubbles:true}))
+    d.querySelector('#taskSaveButton').click();await c.settle()
+    const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT')
+    assert.ok(saved);assert.equal(saved.json.labels.length,4)
+    assert.equal(c.calls.some(call=>call.path.endsWith('/run-ai')),false)
+    assert.equal(d.querySelectorAll('.annotation-definition-input').length,25)
+  }finally{c.dom.window.close()}
+})
+
+test('manual labeler can save an unchanged AI result once',async()=>{
+  let stored=[]
+  const ready={...task,status:'IN_PROGRESS',session_status:'ACTIVE',labels:[],
+    indicator_names:{revenue:'Net revenue / Doanh thu thuần',ticker:'Stock ticker / Mã chứng khoán'},
+    manual_ai:{status:'COMPLETED',labels:[{labelName:'revenue',rawValue:'200',sourcePage:5}]}}
+  const c=await setup('MANUAL_LABELER','Task.html',{
+    '/tasks':[ready],'/tasks/31':()=>({...ready,labels:stored}),
+    'PUT:/tasks/31/labels':(_path,options)=>{stored=options.json.labels.map(l=>({label_name:l.labelName,label_value:l.labelValue,source_page:l.sourcePage}));return {}}
+  })
+  try{
+    const save=c.w.document.querySelector('#taskSaveButton')
+    assert.equal(save.disabled,false)
+    save.click();await c.settle()
+    assert.equal(stored.length,1);assert.equal(stored[0].label_value,'200')
+    assert.equal(save.disabled,true)
+    assert.equal(c.calls.some(call=>call.path.endsWith('/run-ai')),false)
+  }finally{c.dom.window.close()}
+})
+
+test('manual labelers recover all shared fields while keeping their own draft values',async()=>{
+  const seed=Array.from({length:25},(_,i)=>({labelName:i===0?'revenue':`field_${i}`,rawValue:String(i),sourcePage:4,confidence:.9}))
+  const base={...task,session_status:'ACTIVE',labels:[],manual_ai:{status:'COMPLETED',labels:seed},
+    indicator_names:{revenue:'Net revenue / Doanh thu thuần'}}
+  for(const hasDraft of [false,true]){
+    const partial={...base,assigned_to:hasDraft?6:4,
+      ...(hasDraft?{result_draft:{revision:12,labels:[{labelName:'doanh_thu_thuan',labelValue:'Edited',sourcePage:5}]}}
+        :{labels:[{label_name:'doanh_thu_thuan',label_value:'Edited',source_page:5}]})}
+    const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[partial],'/tasks/31':partial})
+    try{
+      const fields=[...c.w.document.querySelectorAll('.annotation-definition-input')]
+      assert.equal(fields.length,25)
+      assert.equal(fields[0].value,'Edited')
+      assert.equal(c.calls.some(call=>call.path.endsWith('/run-ai')),false)
+    }finally{c.dom.window.close()}
+  }
 })
 
 test('manager can retry a failed manual AI document from session management',async()=>{
@@ -275,8 +476,8 @@ test('manager can retry a failed manual AI document from session management',asy
   const session={id:21,name:'Manual session',session_type:'MANUAL',status:'ACTIVE',members:[]}
   const c=await setup('MANAGER','Session.html',{
     '/sessions':[session],
-    '/sessions/21/manual-ai':()=>[{document_id:11,document_title:'Report.pdf',status}],
-    'POST:/sessions/21/manual-ai/11/retry':()=>{status='COMPLETED';return {}},
+    '/sessions/21/ai-jobs':()=>[{document_id:11,document_title:'Report.pdf',status}],
+    'POST:/sessions/21/ai-jobs/11/retry':()=>{status='COMPLETED';return {}},
   })
   try {
     c.w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
@@ -285,7 +486,7 @@ test('manager can retry a failed manual AI document from session management',asy
     const dialog=c.w.document.querySelector('.manual-ai-jobs-dialog')
     assert.equal(dialog.open,true);assert.match(dialog.textContent,/Report.pdf/)
     ;[...dialog.querySelectorAll('button')].find(button=>button.textContent==='Retry').click();await c.settle()
-    assert.ok(c.calls.some(call=>call.path==='/sessions/21/manual-ai/11/retry'&&call.method==='POST'))
+    assert.ok(c.calls.some(call=>call.path==='/sessions/21/ai-jobs/11/retry'&&call.method==='POST'))
     assert.match(dialog.textContent,/Ready/)
     dialog.querySelector('button').click();assert.equal(dialog.isConnected,false)
   } finally {c.dom.window.close()}
@@ -422,19 +623,37 @@ test('manager dashboard renders the assignee role returned by the API', async()=
     assert.doesNotMatch(row.textContent,/Manual Labeler/)
   } finally {c.dom.window.close()}
 })
-test('manager session due date uses a calendar and only allows future dates',async()=>{
+test('manager session due date sits under the name, defaults to today and opens a calendar',async()=>{
   const c=await setup('MANAGER','Session.html')
   try {
     ;[...c.w.document.querySelectorAll('button')].find(button=>button.textContent.includes('New Session')).click();await c.settle()
     const dueInput=c.w.document.querySelector('[aria-label="Session due date"]')
-    const tomorrow=new Date()
-    tomorrow.setHours(0,0,0,0)
-    tomorrow.setDate(tomorrow.getDate()+1)
-    const expectedMin=`${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`
+    const now=new Date()
+    const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
 
     assert.equal(dueInput.type,'date')
-    assert.equal(dueInput.min,expectedMin)
+    assert.equal(dueInput.value,today)
+    assert.equal(dueInput.min,today)
     assert.equal(dueInput.required,true)
+    const nameBlock=c.w.document.querySelector('#sessionName').parentElement
+    assert.ok(nameBlock.nextElementSibling.contains(dueInput),'Due date must follow the session name')
+    let opened=0;dueInput.showPicker=()=>{opened++}
+    dueInput.click()
+    assert.equal(opened,1,'Clicking the field must open the calendar')
+
+    // The untouched default must be accepted; a past date must not.
+    c.w.document.querySelector('#sessionName').value='Due today'
+    c.w.document.querySelector('input[name="documents"]').checked=true
+    for(const [id,value] of [['manualLabeler1','4'],['manualLabeler2','6'],['manualReviewer','5']]){
+      const select=c.w.document.querySelector(`#${id}`);select.value=value;select.dispatchEvent(new c.w.Event('change'))
+    }
+    dueInput.value='2020-01-01'
+    c.button('Create Session').click();await c.settle()
+    assert.equal(c.calls.filter(x=>x.method).length,0)
+    assert.match(dueInput.parentElement.textContent,/cannot be in the past/)
+    dueInput.value=today
+    c.button('Create Session').click();await c.settle()
+    assert.equal(c.calls.find(x=>x.method==='POST'&&x.path==='/sessions').json.dueAt,`${today}T23:59:00`)
   } finally {c.dom.window.close()}
 })
 test('manager session form creates manual session with 2 manual labelers and validates requirements',async()=>{
@@ -948,10 +1167,13 @@ test('review queue links keep each document identity and use Preview until both 
       const queue=[...c.w.document.querySelectorAll('#taskRows tr')]
       assert.equal(queue.length,2)
       const selected=queue.find(row=>row.textContent.includes('DAH_2021_CN.pdf'))
+      assert.equal(selected.cells[4].querySelectorAll('.task-status').length,1)
+      assert.equal(selected.cells[4].textContent,submitted?'Submitted':'In progress')
       assert.match(selected.querySelector('.cell-primary').getAttribute('href'),/\?taskId=3$/)
       assert.equal(selected.querySelector('.task-action').textContent,submitted?'Review':'Preview')
       assert.equal(selected.querySelector('.task-action').href,selected.querySelector('.cell-primary').href)
       const completedRow=queue.find(row=>row.textContent.includes('GLW_2021_Q2.pdf'))
+      assert.equal(completedRow.cells[4].textContent,'Completed')
       assert.match(completedRow.querySelector('.task-action').getAttribute('href'),/\?caseId=2$/)
       assert.equal(completedRow.querySelector('.task-action').textContent,'View')
       const search = c.w.document.querySelector('#reviewQueueSearch')
@@ -1311,8 +1533,29 @@ test('PDF rendering failure keeps annotation data available and Retry reloads th
   } finally {c.w.close()}
 })
 
+test('AI session shows stored results without offering a new model run',async()=>{
+  const aiTask={...task,task_type:'AI',assigned_to:3,ai_job:{status:'COMPLETED'},labels:[]}
+  const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask,
+    '/tasks/31/ai-results':[{run_id:'saved',indicator_name:'company_name',indicator_value:'ACME',source_page:3}]})
+  try {
+    const runButton=[...c.w.document.querySelectorAll('button')].find(button=>button.textContent.includes('Run AI'))
+    assert.ok(!runButton||runButton.hidden)
+    assert.equal(c.w.document.querySelector('.annotation-definition-input').value,'ACME')
+    assert.equal(c.calls.some(call=>call.path.endsWith('/run-ai')),false)
+  } finally {c.dom.window.close()}
+})
+
+test('closed AI sessions are read-only',async()=>{
+  const aiTask={...task,task_type:'AI',assigned_to:3,session_status:'CLOSED',ai_job:{status:'COMPLETED'}}
+  const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask})
+  try {
+    assert.equal(c.w.document.querySelector('textarea[aria-label="Field value"]').readOnly,true)
+    assert.equal(c.w.document.querySelector('[data-workspace-action="submit-task"]').disabled,true)
+  } finally {c.dom.window.close()}
+})
+
 test('AI labeler must choose one supported provider before running',async()=>{
-  const aiTask={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
+  const aiTask={...task,session_id:null,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
   const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask})
   try {
     const select=c.w.document.querySelector('header select')
@@ -1327,7 +1570,7 @@ test('AI labeler must choose one supported provider before running',async()=>{
   } finally {c.dom.window.close()}
 })
 test('AI labeler can run the selected provider and render extracted source pages',async()=>{
-  const aiTask={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
+  const aiTask={...task,session_id:null,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
   const c = await setup('AI_LABELER', 'Task.html', {
     '/tasks': [aiTask], '/tasks/31': aiTask,
     '/tasks/31/ai-jobs/qa-job': { jobId: 'qa-job', status: 'COMPLETED', runId: 'qa-run', savedResults: 1 },
@@ -1380,7 +1623,7 @@ test('AI labeler prompt form creates a prompt through the API',async()=>{
   } finally {c.dom.window.close()}
 })
 test('selecting a prompt automatically selects its model and keeps Run AI text-only',async()=>{
-  const aiTask={...task,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
+  const aiTask={...task,session_id:null,task_type:'AI',assigned_to:3,assignee:'ai_labeler01'}
   const c=await setup('AI_LABELER','Task.html',{'/tasks':[aiTask],'/tasks/31':aiTask})
   try {
     const model=c.w.document.querySelector('header select')
@@ -1400,7 +1643,7 @@ test('manager can create permitted users but cannot select the Admin role',async
     c.w.document.querySelector('[aria-label="Username"]').value='manager03'
     c.w.document.querySelector('[aria-label="Gmail"]').value='manager03@gmail.com'
     const role=c.w.document.querySelector('[aria-label="Role"]')
-    assert.deepEqual([...role.options].map(o=>o.value),['','MANAGER','TERMINOLOGY'])
+    assert.deepEqual(new Set([...role.options].map(o=>o.value)),new Set(['','USER','MANAGER','TERMINOLOGY','AI_LABELER','MANUAL_LABELER','REVIEWER','RESULT_ANALYST']))
     role.value='MANAGER'
     c.button('Create').click();await c.settle()
     assert.deepEqual(c.errors(),[])

@@ -21,7 +21,7 @@ import java.util.List;
  * inactive in {@code qa}/{@code prod}.
  */
 @Component
-@Profile("default")
+@Profile("local-seed & !qa & !prod")
 public class LocalTestAccountInitializer implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(LocalTestAccountInitializer.class);
 

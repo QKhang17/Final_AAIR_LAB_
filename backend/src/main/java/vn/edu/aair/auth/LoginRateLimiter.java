@@ -23,24 +23,38 @@ public class LoginRateLimiter {
     }
 
     @Transactional
-    public boolean tryAcquire(String clientIp, String username) {
+    public boolean isAllowed(String clientIp, String username) {
         String account = key("account", "", username);
         String address = key("address", clientIp, "");
-        db.update("DELETE FROM auth_login_attempt_windows WHERE window_started_at <= CURRENT_TIMESTAMP - INTERVAL '15 minutes'");
-        List<String> keys = List.of(account, address).stream().sorted().toList();
-        for (String windowKey : keys) {
-            db.update("INSERT INTO auth_login_attempt_windows(window_key) VALUES (?) ON CONFLICT (window_key) DO NOTHING", windowKey);
-        }
         var rows = db.queryForList("""
                 SELECT window_key,attempt_count FROM auth_login_attempt_windows
-                WHERE window_key IN (?,?) ORDER BY window_key FOR UPDATE
-                """, keys.get(0), keys.get(1));
+                WHERE window_key IN (?,?) AND window_started_at > CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+                """, account, address);
         var attempts = new java.util.HashMap<String,Integer>();
         rows.forEach(row -> attempts.put(String.valueOf(row.get("window_key")), ((Number) row.get("attempt_count")).intValue()));
-        if (attempts.getOrDefault(account, 0) >= MAX_ATTEMPTS_PER_ACCOUNT
-                || attempts.getOrDefault(address, 0) >= MAX_ATTEMPTS_PER_IP) return false;
-        db.update("UPDATE auth_login_attempt_windows SET attempt_count=attempt_count+1 WHERE window_key IN (?,?)", account, address);
-        return true;
+        return attempts.getOrDefault(account, 0) < MAX_ATTEMPTS_PER_ACCOUNT
+                && attempts.getOrDefault(address, 0) < MAX_ATTEMPTS_PER_IP;
+    }
+
+    @Transactional
+    public void recordFailure(String clientIp, String username) {
+        // Stable lock order prevents concurrent failures from deadlocking.
+        for (String windowKey : List.of(key("account", "", username), key("address", clientIp, "")).stream().sorted().toList()) {
+            db.update("""
+                    INSERT INTO auth_login_attempt_windows(window_key,attempt_count) VALUES (?,1)
+                    ON CONFLICT (window_key) DO UPDATE SET
+                      attempt_count=CASE WHEN auth_login_attempt_windows.window_started_at <= CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+                        THEN 1 ELSE LEAST(auth_login_attempt_windows.attempt_count+1, 1000000) END,
+                      window_started_at=CASE WHEN auth_login_attempt_windows.window_started_at <= CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+                        THEN CURRENT_TIMESTAMP ELSE auth_login_attempt_windows.window_started_at END
+                    """, windowKey);
+        }
+        db.update("""
+                DELETE FROM auth_login_attempt_windows WHERE window_key IN (
+                    SELECT window_key FROM auth_login_attempt_windows
+                    WHERE window_started_at <= CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+                    FOR UPDATE SKIP LOCKED LIMIT 100)
+                """);
     }
 
     @Transactional

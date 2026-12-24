@@ -31,10 +31,9 @@ class AuthenticationProtectionTest {
             return List.of(Map.of("window_key", first, "attempt_count", attempts.getOrDefault(first, 0)),
                     Map.of("window_key", second, "attempt_count", attempts.getOrDefault(second, 0)));
         });
-        when(db.update(startsWith("UPDATE auth_login_attempt_windows"), anyString(), anyString())).thenAnswer(call -> {
+        when(db.update(startsWith("INSERT INTO auth_login_attempt_windows"), anyString())).thenAnswer(call -> {
             attempts.merge(call.getArgument(1), 1, Integer::sum);
-            attempts.merge(call.getArgument(2), 1, Integer::sum);
-            return 2;
+            return 1;
         });
         when(db.update(startsWith("DELETE FROM auth_login_attempt_windows WHERE window_key"), anyString())).thenAnswer(call -> {
             attempts.remove(call.getArgument(1));
@@ -43,17 +42,20 @@ class AuthenticationProtectionTest {
 
         var limiter = new LoginRateLimiter(db);
         for (int attempt = 0; attempt < 10; attempt++) {
-            assertTrue(limiter.tryAcquire("192.0.2.10", "Reviewer"));
+            assertTrue(limiter.isAllowed("192.0.2.10", "Reviewer"));
+            limiter.recordFailure("192.0.2.10", "Reviewer");
         }
-        assertFalse(limiter.tryAcquire("192.0.2.10", "reviewer"));
+        assertFalse(limiter.isAllowed("192.0.2.10", "reviewer"));
         for (int attempt = 0; attempt < 50; attempt++) {
-            assertTrue(limiter.tryAcquire("192.0.2.10", "different" + attempt));
+            assertTrue(limiter.isAllowed("192.0.2.10", "different" + attempt));
+            limiter.recordFailure("192.0.2.10", "different" + attempt);
         }
-        assertFalse(limiter.tryAcquire("192.0.2.10", "another"));
-        assertFalse(limiter.tryAcquire("192.0.2.11", "reviewer"));
+        assertFalse(limiter.isAllowed("192.0.2.10", "another"));
+        assertFalse(limiter.isAllowed("192.0.2.11", "reviewer"));
         limiter.reset("Reviewer");
-        assertTrue(limiter.tryAcquire("192.0.2.11", "reviewer"));
-        assertFalse(limiter.tryAcquire("192.0.2.10", "new-account"));
+        assertTrue(limiter.isAllowed("192.0.2.11", "reviewer"));
+        assertFalse(limiter.isAllowed("192.0.2.10", "new-account"));
+        for (int attempt = 0; attempt < 100; attempt++) assertTrue(limiter.isAllowed("192.0.2.12", "valid"));
     }
 
     @Test

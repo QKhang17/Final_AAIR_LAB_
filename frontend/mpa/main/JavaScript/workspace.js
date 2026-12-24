@@ -639,7 +639,7 @@
         const canManageUsers = ['ADMIN','MANAGER'].includes(user.role);
         const endpoint = canManageUsers ? '/users' : '/assignees';
         const refresh = async () => list.reload(await request(endpoint));
-        const roles = canManageUsers ? await request('/roles') : [];
+        const roles = canManageUsers ? await request('/account-roles') : [];
         const usersTable = $('main table'); usersTable?.classList.add('users-table');
         const search = $('input[placeholder^="Search"]:not(#modalContent input)');
         if (search) { search.classList.add('users-search'); search.placeholder = 'Search users…'; }
@@ -739,25 +739,32 @@
         const refresh=async()=>{
             if(timer)clearTimeout(timer);
             try{
-                const jobs=await request(`/sessions/${encodeURIComponent(session.id)}/manual-ai`);
+                const jobs=await request(`/sessions/${encodeURIComponent(session.id)}/ai-jobs`);
                 if(closed)return;
                 content.replaceChildren();
                 if(!jobs.length){const empty=document.createElement('p');empty.textContent=uiText('No automatic AI results for this session.');content.append(empty);return;}
                 for(const job of jobs){
                     const row=document.createElement('div');row.className='manual-ai-job-row';
                     const name=document.createElement('strong');name.textContent=job.document_title||'—';
-                    const status=document.createElement('span');status.textContent=uiText(({PENDING:'Pending',RUNNING:'Processing',COMPLETED:'Ready',FAILED:'Failed'})[job.status]||job.status);
+                    const status=document.createElement('span');status.textContent=uiText(job.manual_override?'Manual':({PENDING:'Pending',RUNNING:'Processing',COMPLETED:'Ready',FAILED:'Failed'})[job.status]||job.status);
                     row.append(name,status);
-                    if(job.status==='FAILED'){
-                        const reason=document.createElement('small');reason.textContent=uiText('AI extraction failed. Check the configuration or retry this document.');row.append(reason);
+                    if(job.status==='FAILED'&&!job.manual_override){
+                        const reason=document.createElement('small');
+                        const manualReason=session.session_type==='MANUAL'&&job.error_message;
+                        reason.textContent=manualReason?uiText(manualReason):uiText('AI extraction failed. Check the configuration or retry this document.');row.append(reason);
                         if(session.status!=='CLOSED'){
                             const retry=document.createElement('button');retry.type='button';retry.textContent=uiText('Retry');
-                            bind(retry,async()=>{await request(`/sessions/${encodeURIComponent(session.id)}/manual-ai/${encodeURIComponent(job.document_id)}/retry`,{method:'POST'});await refresh();});row.append(retry);
+                            bind(retry,async()=>{await request(`/sessions/${encodeURIComponent(session.id)}/ai-jobs/${encodeURIComponent(job.document_id)}/retry`,{method:'POST'});await refresh();});row.append(retry);
+                            if(session.session_type==='MANUAL'){
+                                const manual=document.createElement('button');manual.type='button';manual.textContent=uiText('Switch to manual');
+                                bind(manual,async()=>{const reason=window.prompt(uiText('Reason for switching to manual'));if(!reason?.trim())return;
+                                    await request(`/sessions/${encodeURIComponent(session.id)}/manual-ai/${encodeURIComponent(job.document_id)}/switch-to-manual`,{method:'POST',body:JSON.stringify({reason:reason.trim()})});await refresh();});row.append(manual);
+                            }
                         }
                     }
                     content.append(row);
                 }
-                if(jobs.some(job=>['PENDING','RUNNING'].includes(job.status)))timer=setTimeout(refresh,5000);
+                if(jobs.some(job=>!job.manual_override&&['PENDING','RUNNING'].includes(job.status)))timer=setTimeout(refresh,5000);
             }catch(error){
                 if(closed)return;
                 const message=document.createElement('p');message.textContent=uiText('Unable to load AI results.');content.replaceChildren(message);
@@ -1110,21 +1117,19 @@
                 const counter=$$('span',section).find(s=>/Selected$/.test(text(s)));if(counter)counter.textContent=`${selected(container).length} Selected`;
             });
         }
-        const startDate=$('#sessionStartDate',modal), dueDate=$('#sessionDueDate',modal);
-        startDate.closest('[class~="space-y-1.5"]').hidden=true;
-        dueDate.setAttribute('aria-label','Session due date');dueDate.required=true;
+        const dueDate=$('#sessionDueDate',modal);
         dueDate.addEventListener('change',()=>clearSessionFieldError(dueDate));
-        const setDueDateMinimum=()=>{
-            const tomorrow=new Date();
-            tomorrow.setHours(0,0,0,0);
-            tomorrow.setDate(tomorrow.getDate()+1);
-            const month=String(tomorrow.getMonth()+1).padStart(2,'0');
-            const day=String(tomorrow.getDate()).padStart(2,'0');
-            dueDate.min=`${tomorrow.getFullYear()}-${month}-${day}`;
+        // Browsers open the calendar only from the small icon; open it from the whole field.
+        dueDate.addEventListener('click',()=>{try{dueDate.showPicker?.();}catch{/* The date can still be typed. */}});
+        // Sessions are due at 23:59 of the chosen day, so today is a valid default.
+        const setDueDateToToday=()=>{
+            const today=new Date();
+            const month=String(today.getMonth()+1).padStart(2,'0');
+            const day=String(today.getDate()).padStart(2,'0');
+            dueDate.min=dueDate.value=`${today.getFullYear()}-${month}-${day}`;
         };
-        const dueLabel=$('label',dueDate.parentElement.parentElement);if(dueLabel)dueLabel.textContent='Session Due Date *';
         const reset=()=>{
-            editing=null;name.value='';description.value='';dueDate.value='';setDueDateMinimum();name.disabled=false;description.disabled=false;
+            editing=null;name.value='';description.value='';setDueDateToToday();name.disabled=false;description.disabled=false;
             $$('input',documentList).forEach(i=>i.checked=false);$$('input',memberList).forEach(i=>i.checked=false);
             documentList.parentElement.hidden=false;typeList.parentElement.hidden=false;dueDate.parentElement.parentElement.hidden=false;
             m1Select.value='';m2Select.value='';reviewerSelect.value='';
@@ -1170,10 +1175,19 @@
             action('edit',()=>edit(row)),action('Tasks',async()=>{
                 const tasks=(await request('/tasks')).filter(t=>t.session_id===row.id);
                 exportJson(tasks,`session-${row.id}-tasks.json`);notice(`${tasks.length} tasks were exported with their assignments.`);
-            }),...(row.session_type==='MANUAL'?[action('AI results',()=>showManualAiJobs(row))]:[]),...(row.status==='CLOSED'?[]:[action(row.status==='DRAFT'?'Start':'Close',async()=>{
+            }),action('AI results',()=>showManualAiJobs(row)),...(row.status==='CLOSED'?[]:[action(row.status==='DRAFT'?'Start':'Close',async()=>{
                 if(!confirm(`${row.status==='DRAFT'?'Start':'Close'} session “${row.name}”?`))return;
                 await request(`/sessions/${row.id}/status`,{method:'PATCH',json:{status:row.status==='DRAFT'?'ACTIVE':'CLOSED'}});await refresh();
-            })]),
+            })]),action('delete',async()=>{
+                if(!confirm(`Permanently delete session “${row.name}” and its tasks and results?`))return;
+                try {
+                    await request(`/sessions/${row.id}`,{method:'DELETE'});
+                } catch(error) {
+                    if(error.status===403) throw new Error(uiText('Session deletion requires administrator permission. Ask an administrator to enable Sessions → Delete for your account.'));
+                    throw error;
+                }
+                await refresh();notice('Session deleted.');
+            }),
         ],[['status',[['ACTIVE','Active'],['DRAFT','Draft'],['CLOSED','Closed']]]],{remote:true,loadPage:loadSessionPage});
         // Hide the static empty-state card; the actual table supplies its empty state.
         $$('h3').filter(h=>/No AI sessions/.test(text(h))).forEach(h=>h.parentElement.hidden=true);
@@ -1197,7 +1211,7 @@
             if(type==='MANUAL'){
                 required(name,'Session name');
                 required(dueDate,'Due date');
-                if(dueDate.value<dueDate.min)throw new Error('The due date must be in the future.');
+                if(dueDate.value<dueDate.min)throw new Error('The due date cannot be in the past.');
                 const sessionDue=dueDateToIso(dueDate.value);
                 if(sessionDue.parsed<=new Date())throw new Error('The due date must be in the future.');
                 if(!docIds.length)throw new Error('Please select at least one PDF document.');
@@ -1245,7 +1259,7 @@
             if(type==='AI'){
                 required(name,'Session name');
                 required(dueDate,'Due date');
-                if(dueDate.value<dueDate.min)throw new Error('The due date must be in the future.');
+                if(dueDate.value<dueDate.min)throw new Error('The due date cannot be in the past.');
                 const sessionDue=dueDateToIso(dueDate.value);
                 if(sessionDue.parsed<=new Date())throw new Error('The due date must be in the future.');
                 if(!docIds.length)throw new Error('Please select at least one PDF document.');
@@ -1316,6 +1330,15 @@
                 const caseByTask=new Map();cases.forEach(reviewCase=>[reviewCase.left_task_id,reviewCase.right_task_id].filter(Boolean).forEach(taskId=>caseByTask.set(String(taskId),reviewCase)));
                 const statusLabel={PENDING:'Pending',IN_PROGRESS:'In progress',SUBMITTED:'Submitted',APPROVED:'Approved',COMPLETED:'Completed',REJECTED:'Rejected'};
                 const statusClass={PENDING:'pending',IN_PROGRESS:'progress',SUBMITTED:'submitted',APPROVED:'approved',COMPLETED:'approved',REJECTED:'rejected'};
+                const reviewStatus=(group,reviewCase)=>{
+                    const states=group.map(task=>String(task.status||'PENDING').toUpperCase());
+                    if(String(reviewCase?.status||'').toUpperCase()==='COMPLETED')return 'COMPLETED';
+                    if(states.includes('REJECTED'))return 'REJECTED';
+                    if(states.every(state=>state==='APPROVED'))return 'APPROVED';
+                    if(group.length===2&&states.every(state=>['SUBMITTED','APPROVED'].includes(state)))return 'SUBMITTED';
+                    if(states.some(state=>state!=='PENDING'))return 'IN_PROGRESS';
+                    return 'PENDING';
+                };
                 const formatDate=value=>{if(!value)return '—';const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))return '—';return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(parsed);};
                 tableTarget?.classList.add('task-list-table');
                 if(body){
@@ -1343,7 +1366,8 @@
                         row.insertCell().textContent=reviewTask.session_name||'—';
                         row.insertCell().textContent=ordered.map(task=>task.assignee||task.assignee_username).filter(Boolean).join(' / ')||'—';
                         row.insertCell().textContent='Manual';
-                        const statusCell=row.insertCell();[...new Set(ordered.map(task=>String(task.status||'PENDING').toUpperCase()))].forEach(taskStatus=>{const badge=document.createElement('span');badge.className=`task-status task-status--${statusClass[taskStatus]||'pending'}`;badge.textContent=statusLabel[taskStatus]||taskStatus;statusCell.append(badge);});
+                        const taskStatus=reviewStatus(ordered,reviewCase);
+                        const statusCell=row.insertCell();const badge=document.createElement('span');badge.className=`task-status task-status--${statusClass[taskStatus]||'pending'}`;badge.textContent=statusLabel[taskStatus]||taskStatus;statusCell.append(badge);
                         row.insertCell().textContent=formatDate(ordered.map(task=>task.due_at).filter(Boolean).sort()[0]);
                         const conflictCell=row.insertCell();const conflictBadge=document.createElement('span');conflictBadge.className=`task-conflicts${conflict?' task-conflicts--active':''}`;conflictBadge.textContent=conflict == null ? 'Unavailable' : conflict ? `${conflict} conflict${conflict===1?'':'s'}` : 'None';conflictCell.append(conflictBadge);
                         const actionCell=row.insertCell();actionCell.className='task-action-cell';const actionLink=document.createElement('a');actionLink.className=`task-action task-action--${actionText.toLowerCase()}`;actionLink.href=docLink.href;actionLink.textContent=actionText;if(previewOnly)actionLink.title='Both manual labelers must submit before review. Open PDF preview.';actionCell.append(actionLink);
@@ -1811,7 +1835,7 @@
             }
         }
         syncDocumentSidebar();
-        const heading=$$('main h2,main h3').find(h=>['Extracted Information','Thông tin trích xuất'].includes(text(h)));
+        const heading=$$('main h2,main h3').find(h=>['Extracted Information','Thông tin đã trích xuất','Thông tin trích xuất'].includes(text(h)));
         let panel=$('[data-annotation-panel]')||heading?.closest('[data-annotation-panel]')||heading?.parentElement;
         const reviewBodies=$$('main .overflow-y-auto').filter(el=>$('input[type="checkbox"]',el));
         if(!panel)panel=reviewBodies[0];
@@ -1821,6 +1845,7 @@
         let readonly=!labeler;
         const cards=[];
         let pdfPageCount=null,queueAutoSave=()=>{},flushAutoSave=async()=>{};
+        let scheduleManualDraft=()=>{},flushManualDraft=async()=>{},draftRevision=0;
         const fieldEditorDialog=document.createElement('dialog');
         fieldEditorDialog.className='annotation-editor-dialog';
         fieldEditorDialog.setAttribute('aria-labelledby','annotationEditorHeading');
@@ -1834,61 +1859,268 @@
         const fieldEditorTerm=document.createElement('input');fieldEditorTerm.type='text';fieldEditorTerm.maxLength=150;fieldEditorTerm.autocomplete='off';fieldEditorTerm.readOnly=true;fieldEditorTerm.setAttribute('aria-label','Term');fieldEditorTerm.setAttribute('aria-readonly','true');fieldEditorTerm.title='Term cannot be changed';fieldEditorTermLabel.append(fieldEditorTerm);
         const fieldEditorDefinitionLabel=document.createElement('label');fieldEditorDefinitionLabel.className='annotation-editor-dialog__field annotation-editor-dialog__field--definition';fieldEditorDefinitionLabel.textContent='Definition';
         const fieldEditorDefinition=document.createElement('textarea');fieldEditorDefinition.maxLength=20000;fieldEditorDefinition.setAttribute('aria-label','Definition');fieldEditorDefinitionLabel.append(fieldEditorDefinition);
+        const fieldEditorSource=document.createElement('section');fieldEditorSource.className='annotation-editor-dialog__source';
+        const fieldEditorSourceHeading=document.createElement('strong');fieldEditorSourceHeading.textContent='Selected PDF source';
+        const fieldEditorSourceText=document.createElement('p');fieldEditorSourceText.textContent='Select text in the PDF to fill Definition.';
+        fieldEditorSourceText.hidden=true;
+        const sourcePreview=document.createElement('figure');sourcePreview.className='annotation-source-preview';
+        const previewCaption=document.createElement('figcaption');previewCaption.textContent='PDF source preview';
+        const previewImage=document.createElement('div');previewImage.className='annotation-source-preview__image';
+        sourcePreview.append(previewCaption,previewImage);sourcePreview.hidden=true;
+        const evidenceWarnings=document.createElement('div');evidenceWarnings.className='annotation-evidence-warnings';
+        evidenceWarnings.setAttribute('aria-live','polite');
+        const evidenceTools=document.createElement('div');evidenceTools.className='annotation-evidence-tools';
+        const evidenceButton=(label)=>{const button=document.createElement('button');button.type='button';button.textContent=uiText(label);return button;};
+        const findEvidence=evidenceButton('Find matching values'),drawEvidence=evidenceButton('Select or redraw region'),cancelEvidence=evidenceButton('Cancel search');cancelEvidence.hidden=true;
+        const unitSelect=document.createElement('select');unitSelect.setAttribute('aria-label','PDF source unit');
+        for(const [value,label] of [['','Auto unit'],['VND','VND'],['THOUSAND','Thousand VND'],['MILLION','Million VND'],['BILLION','Billion VND']])unitSelect.append(new Option(uiText(label),value));
+        const allPages=document.createElement('label'),allPagesInput=document.createElement('input');allPagesInput.type='checkbox';allPages.append(allPagesInput,document.createTextNode(` ${uiText('Search all pages')}`));
+        const evidenceStatus=document.createElement('p');evidenceStatus.setAttribute('role','status');evidenceStatus.className='annotation-evidence-status';
+        const evidenceMatches=document.createElement('div');evidenceMatches.className='annotation-evidence-matches';
+        evidenceTools.append(findEvidence,cancelEvidence,drawEvidence,unitSelect,allPages);
+        fieldEditorSourceHeading.textContent='Source tools';
+        fieldEditorSource.append(fieldEditorSourceHeading,fieldEditorSourceText,evidenceTools,evidenceStatus,evidenceWarnings,evidenceMatches);
         const fieldEditorError=document.createElement('p');fieldEditorError.className='annotation-editor-dialog__error';fieldEditorError.setAttribute('role','alert');fieldEditorError.hidden=true;
-        fieldEditorBody.append(fieldEditorTermLabel,fieldEditorDefinitionLabel,fieldEditorError);
+        const fieldEditorComparison=document.createElement('div');fieldEditorComparison.className='annotation-editor-dialog__comparison';fieldEditorComparison.append(sourcePreview,fieldEditorDefinitionLabel,fieldEditorSource);
+        fieldEditorBody.append(fieldEditorTermLabel,fieldEditorComparison,fieldEditorError);
         const fieldEditorFooter=document.createElement('footer');fieldEditorFooter.className='annotation-editor-dialog__footer';
-        const fieldEditorCancel=document.createElement('button');fieldEditorCancel.type='button';fieldEditorCancel.className='annotation-editor-dialog__button annotation-editor-dialog__button--cancel';fieldEditorCancel.textContent='Cancel';
+        const fieldEditorCancel=document.createElement('button');fieldEditorCancel.type='button';fieldEditorCancel.className='annotation-editor-dialog__button annotation-editor-dialog__button--cancel';fieldEditorCancel.textContent='Close';
+        const fieldEditorDiscard=document.createElement('button');fieldEditorDiscard.type='button';fieldEditorDiscard.className='annotation-editor-dialog__button annotation-editor-dialog__button--discard';fieldEditorDiscard.textContent='Discard changes';
         const fieldEditorSave=document.createElement('button');fieldEditorSave.type='button';fieldEditorSave.className='annotation-editor-dialog__button annotation-editor-dialog__button--save';fieldEditorSave.textContent='Save';
-        fieldEditorFooter.append(fieldEditorCancel,fieldEditorSave);
+        const fieldEditorNext=document.createElement('button');fieldEditorNext.type='button';fieldEditorNext.className='annotation-editor-dialog__button annotation-editor-dialog__button--save';fieldEditorNext.textContent='Save & next field';fieldEditorNext.title='Ctrl+Enter';
+        fieldEditorFooter.append(fieldEditorDiscard,fieldEditorCancel,fieldEditorSave,fieldEditorNext);
         fieldEditorSurface.append(fieldEditorHeader,fieldEditorBody,fieldEditorFooter);fieldEditorDialog.append(fieldEditorSurface);document.body.append(fieldEditorDialog);
-        let activeFieldEditor=null;
-        const closeFieldEditor=()=>{if(fieldEditorDialog.open)fieldEditorDialog.close();activeFieldEditor=null;};
+        let activeFieldEditor=null,activeSelection=null,evidenceVersion=0,evidenceBeforeSelection=null,previewVersion=0,evidenceDetails=null;
+        const pdfEvidenceViewer=()=>window.AAIRPdfViewer?.get($('#pdfViewer'));
+        const showSourcePreview=async(page,box)=>{
+            const version=++previewVersion;
+            sourcePreview.hidden=!box;previewImage.replaceChildren();
+            if(!box)return;
+            previewImage.textContent=uiText('Loading source preview…');
+            try{
+                const canvas=await pdfEvidenceViewer()?.renderSourceRegion?.(page,box);
+                if(version!==previewVersion||!activeFieldEditor){if(canvas)canvas.width=canvas.height=0;return;}
+                if(canvas){canvas.setAttribute('aria-label',uiText('Selected PDF region'));previewImage.replaceChildren(canvas);}
+                else previewImage.textContent=uiText('Source preview unavailable.');
+            }catch{if(version===previewVersion)previewImage.textContent=uiText('Source preview unavailable.');}
+        };
+        const numericField=field=>{
+            const value=fieldEditorDefinition.value.trim(),key=String(field?.termInput.value||'').toLowerCase();
+            return /^\(?[+\-−]?\d[\d.,\s]*\)?$/.test(value)||/(revenue|profit|cash.flow|assets|liabilit|equity|expense|income|doanh.thu|loi.nhuan|tai.san|no.phai.tra|von.chu|chi.phi|luu.chuyen.tien)/i.test(key);
+        };
+        const paintEvidenceWarnings=()=>{
+            evidenceWarnings.replaceChildren();
+            const words=evidenceDetails?.words||[];
+            for(const word of words.filter(w=>w.suspicious)){
+                const mark=document.createElement('mark');mark.textContent=word.text;
+                if(Number.isFinite(word.confidence))mark.title=uiText('OCR confidence')+': '+Math.round(word.confidence)+'%';
+                evidenceWarnings.append(mark,document.createTextNode(' '));
+            }
+            evidenceWarnings.hidden=!evidenceWarnings.childElementCount;
+        };
+        const updateEvidenceStatus=()=>{
+            const viewer=pdfEvidenceViewer(),source=activeSelection?activeSelection.value:(activeFieldEditor?.sourceLabel||'');
+            const result=viewer?.compareFinancialValues?.(fieldEditorDefinition.value,source,unitSelect.value||activeSelection?.unit||'VND');
+            const textSource=result==='unknown'&&source&&/[\p{L}]/u.test(source);
+            const lowConfidence=evidenceDetails?.lowConfidence||evidenceDetails?.ocrFailed||
+                (Number.isFinite(evidenceDetails?.confidence)&&evidenceDetails.confidence<80)||
+                evidenceDetails?.words?.some(word=>word.suspicious);
+            const message=lowConfidence?'Low confidence. Verify highlighted words against the PDF image.'
+                :textSource?(evidenceDetails?.method==='ocr'?'OCR text. Verify spelling against the PDF image.':'Verify text against the PDF image.')
+                :result==='match'?'Value matches the selected source.':result==='different'?'Value differs from the selected source.':'Select a PDF region to verify the value.';
+            evidenceStatus.textContent=uiText(message);
+            evidenceStatus.dataset.state=lowConfidence?'warning':textSource?'verify':result||'unknown';
+            paintEvidenceWarnings();
+        };
+        const selectEvidence=(selection,fill=false)=>{
+            if(!activeFieldEditor)return;
+            if(!evidenceBeforeSelection)evidenceBeforeSelection={value:fieldEditorDefinition.value,selection:activeSelection,source:fieldEditorSourceText.textContent};
+            const unit=unitSelect.value||selection.unit||activeSelection?.unit;
+            if(unit&&selection.bbox)selection={...selection,unit,bbox:{...selection.bbox,sourceUnit:unit}};
+            activeSelection=selection;
+            evidenceDetails=selection.details||null;
+            if(fill)fieldEditorDefinition.value=selection.value;
+            fieldEditorSourceText.textContent=`Page ${selection.page}: ${selection.value||'Region selected'}`;
+            if(selection.bbox)showSourcePreview(selection.page,selection.bbox);
+            unitSelect.hidden=!numericField(activeFieldEditor);
+            updateEvidenceStatus();scheduleManualDraft(true);
+        };
+        const regionCallback=(fill,forceOcr=false)=>async(box,page)=>{
+            const field=activeFieldEditor,version=++evidenceVersion,viewer=pdfEvidenceViewer(),before=fieldEditorDefinition.value;
+            if(!field)return;
+            selectEvidence({bbox:box,page,value:''});
+            evidenceStatus.textContent=uiText('Reading selected region…');evidenceStatus.dataset.state='unknown';
+            try{
+                const details=await viewer?.readSourceEvidence?.(page,box,{forceOcr});
+                if(version!==evidenceVersion||activeFieldEditor!==field)return;
+                const value=details?.text;
+                if(value)selectEvidence({bbox:box,page,value,details},fill&&fieldEditorDefinition.value===before);
+                else evidenceStatus.textContent='No text recognized. Adjust the region or enter the value manually.';
+            }catch{if(version===evidenceVersion)evidenceStatus.textContent='Could not read this region. Try adjusting it.';}
+        };
+        // Names of the row to look for; a source label can hold just the number.
+        const termLabels=card=>String(termDisplayName(card.termInput.value)).split(' / ');
+        const showLocated=(found,viewer,page)=>{
+            const sure=found.status==='match'&&found.page===page;
+            if(sure)selectEvidence({page:found.page,bbox:found.bbox,value:found.text,unit:found.unit});
+            else{
+                const seen=new Set();
+                showEvidenceMatches([found.expected,...found.matches].filter(match=>match?.bbox&&!seen.has(JSON.stringify(match.bbox))&&seen.add(JSON.stringify(match.bbox))),viewer);
+                evidenceStatus.textContent=found.message;evidenceStatus.dataset.state=found.status==='match'?'match':'warning';
+            }
+            const target=found.expected||found;
+            if(target.bbox&&found.status!=='ambiguous')viewer.highlightSource?.({page:target.page,bbox:target.bbox}).catch(console.error);
+        };
+        const showEvidenceMatches=(matches,viewer)=>{
+            evidenceMatches.replaceChildren();
+            evidenceStatus.textContent=matches.length?`${matches.length} matching locations. Select the correct row and period.`:'No matching values found.';
+            if(matches.failedPages?.length)evidenceStatus.textContent+=` ${uiText('Pages that could not be read')}: ${matches.failedPages.join(', ')}.`;
+            for(const match of matches){
+                const choice=evidenceButton(`Page ${match.page} · ${match.text} · ${match.context||''}`);
+                choice.onclick=async()=>{selectEvidence({page:match.page,bbox:match.bbox,value:match.text,unit:match.unit});await viewer.adjustSourceArea?.(match.page,match.bbox,regionCallback(true));};
+                evidenceMatches.append(choice);
+            }
+        };
+        findEvidence.onclick=async()=>{
+            const field=activeFieldEditor,viewer=pdfEvidenceViewer(),version=++evidenceVersion;if(!field||!viewer?.findSourceCandidates)return;
+            findEvidence.disabled=true;cancelEvidence.hidden=false;evidenceMatches.replaceChildren();evidenceStatus.textContent='Searching PDF…';
+            try{
+                const page=Number(field.pageInput.value)||viewer.pdfViewer?.currentPageNumber||1;
+                const matches=await viewer.findSourceCandidates({page,value:fieldEditorDefinition.value,sourceLabel:field.sourceLabel,labels:termLabels(field),unit:unitSelect.value||null,allPages:allPagesInput.checked,onProgress:p=>{if(version===evidenceVersion)evidenceStatus.textContent=`Scanning page ${p}…`;}});
+                if(version!==evidenceVersion||activeFieldEditor!==field)return;
+                showEvidenceMatches(matches,viewer);
+            }catch{if(version===evidenceVersion)evidenceStatus.textContent='PDF search failed. Select a region manually.';}
+            finally{findEvidence.disabled=false;cancelEvidence.hidden=true;}
+        };
+        cancelEvidence.onclick=()=>{++evidenceVersion;pdfEvidenceViewer()?.cancelEvidenceSearch?.();findEvidence.disabled=false;cancelEvidence.hidden=true;evidenceStatus.textContent=uiText('Search cancelled.');};
+        drawEvidence.onclick=()=>{const viewer=pdfEvidenceViewer(),field=activeFieldEditor;if(!field||!viewer?.selectSourceArea)return; ++evidenceVersion;viewer.selectSourceArea(Number(field.pageInput.value)||viewer.pdfViewer?.currentPageNumber||1,regionCallback(true)).catch(console.error);};
+        unitSelect.onchange=()=>{
+            const field=activeFieldEditor,box=activeSelection?.bbox||field?.sourceBbox;
+            if(field&&box)selectEvidence({page:activeSelection?.page||Number(field.pageInput.value),bbox:box,value:activeSelection?.value||field.sourceLabel||'',unit:unitSelect.value||'VND'});
+            else updateEvidenceStatus();
+        };
+        const preserveFieldEditorDraft=()=>{if(!activeFieldEditor)return;const field=activeFieldEditor;const old=field.valueInput.value;field.valueInput.value=fieldEditorDefinition.value;if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(activeSelection.value);}else if(old!==field.valueInput.value)field.sourceBbox=null;field.autoGrow?.();if(old!==field.valueInput.value||activeSelection)field.changed?.();};
+        const closeFieldEditor=()=>{preserveFieldEditorDraft();activeFieldEditor=null;activeSelection=null;evidenceDetails=null;++evidenceVersion;++previewVersion;sourcePreview.hidden=true;previewImage.replaceChildren();pdfEvidenceViewer()?.setTextSelectionHandler?.(null);pdfEvidenceViewer()?.clearSourceHighlight?.();if(fieldEditorDialog.open)fieldEditorDialog.close();};
         fieldEditorClose.onclick=closeFieldEditor;fieldEditorCancel.onclick=closeFieldEditor;
-        fieldEditorDialog.addEventListener('click',event=>{if(event.target===fieldEditorDialog)closeFieldEditor();});
+        fieldEditorDiscard.onclick=async()=>{if(!task)return;fieldEditorDiscard.disabled=true;try{await flushManualDraft();await request(`/tasks/${task.id}/result-draft`,{method:'DELETE'});clearLocalDraft(task.id);draftRevision=0;draftFingerprint=null;pendingDraft=null;activeFieldEditor=null;closeFieldEditor();await refresh();}catch(error){fieldEditorError.textContent=error.message||'Unable to discard changes.';fieldEditorError.hidden=false;}finally{fieldEditorDiscard.disabled=false;}};
         fieldEditorSave.onclick=async()=>{
             const field=activeFieldEditor;
-            const term=fieldEditorTerm.value.trim();
-            if(!field||readonly)return;
-            if(!term){fieldEditorError.textContent='Term is required.';fieldEditorError.hidden=false;fieldEditorTerm.focus();return;}
-            const previous={term:field.termInput.value,value:field.valueInput.value,sourceBbox:field.sourceBbox};
+            const term=field?.termInput.value.trim();
+            if(!field||readonly)return false;
+            if(!term){fieldEditorError.textContent='Term is required.';fieldEditorError.hidden=false;fieldEditorTerm.focus();return false;}
+            const previous={term:field.termInput.value,value:field.valueInput.value,page:field.pageInput.value,sourceBbox:field.sourceBbox,sourceLabel:field.sourceLabel,confirmed:field.confirmed};
             field.termInput.value=term;field.valueInput.value=fieldEditorDefinition.value;
-            if(previous.value!==field.valueInput.value)field.sourceBbox=null;
+            if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(activeSelection.value);}
+            else if(previous.value!==field.valueInput.value)field.sourceBbox=null;
+            field.confirmed=Boolean(field.valueInput.value.trim()&&field.pageInput.value);scheduleManualDraft(false);
             fieldEditorError.hidden=true;fieldEditorSave.disabled=true;fieldEditorSave.textContent='Saving…';
             try{
                 await save(false,false,false);
-                task.labels=JSON.parse(editor.value).map(label=>({label_name:label.labelName,label_value:label.labelValue,source_page:label.sourcePage,confidence:label.confidence,source_label:label.sourceLabel||null,source_bbox:label.sourceBbox||null}));
-                cards.forEach(card=>{card.dirty=false;card.saved=true;card.confirmed=false;card.saveState.dataset.state='saved';card.paintState?.();});
+                task.labels=JSON.parse(editor.value).map(label=>({label_name:label.labelName,label_value:label.labelValue,source_page:label.sourcePage,confidence:label.confidence,source_label:label.sourceLabel||null,source_bbox:label.sourceBbox||null,reviewed:label.reviewed||false}));
+                task.hasStoredLabels=true;task.hasUnstoredManualValues=false;task.result_draft=null;
+                cards.forEach(card=>{card.dirty=false;card.saved=Boolean(card.valueInput.value||card.pageInput.value);card.paintState?.();});paintReviewProgress();
                 const taskRow=tasks.find(row=>String(row.id)===String(task.id));if(taskRow)taskRow.status=task.status;syncDocumentSidebar();
                 if(toolbarSaveButton){toolbarSaveButton.disabled=true;toolbarSaveButton.classList.remove('is-dirty');}
                 if(manualSaveButton){manualSaveButton.disabled=true;manualSaveButton.classList.remove('is-dirty');setButtonLabel(manualSaveButton,'Save');}
-                closeFieldEditor();
+                activeFieldEditor=null;closeFieldEditor();
                 notice('Result updated and saved.');
+                return true;
             }catch(error){
-                field.termInput.value=previous.term;field.valueInput.value=previous.value;field.sourceBbox=previous.sourceBbox;
+                field.termInput.value=previous.term;field.valueInput.value=previous.value;field.pageInput.value=previous.page;field.sourceBbox=previous.sourceBbox;field.confirmed=previous.confirmed;field.setSource?.(previous.sourceLabel);
                 field.autoGrow?.();field.paintState?.();fieldEditorError.textContent=error.message||'Unable to save this result.';fieldEditorError.hidden=false;
+                return false;
             }finally{fieldEditorSave.disabled=false;fieldEditorSave.textContent='Save';}
         };
-        fieldEditorDialog.addEventListener('close',()=>{activeFieldEditor=null;fieldEditorError.hidden=true;});
+        fieldEditorNext.onclick=async()=>{
+            const next=cards[cards.indexOf(activeFieldEditor)+1];
+            fieldEditorNext.disabled=true;
+            try{if(await fieldEditorSave.onclick())next?.openFieldEditor?.();}finally{fieldEditorNext.disabled=false;}
+        };
+        fieldEditorDefinition.addEventListener('input',()=>{unitSelect.hidden=!numericField(activeFieldEditor);updateEvidenceStatus();scheduleManualDraft(true);});
+        fieldEditorDialog.addEventListener('keydown',event=>{
+            if(event.key==='Enter'&&event.ctrlKey){event.preventDefault();if(fieldEditorNext.hidden)fieldEditorSave.click();else fieldEditorNext.click();return;}
+            if(event.key==='Escape'){
+                event.preventDefault();
+                if(pdfEvidenceViewer()?.cancelSourceSelection?.()){
+                    ++evidenceVersion;activeSelection=evidenceBeforeSelection?.selection||null;
+                    if(activeFieldEditor){fieldEditorDefinition.value=evidenceBeforeSelection?.value??activeFieldEditor.valueInput.value;fieldEditorSourceText.textContent=evidenceBeforeSelection?.source||activeFieldEditor.sourceLabel||'Select text in the PDF to fill Definition.';}
+                    evidenceBeforeSelection=null;
+                    updateEvidenceStatus();scheduleManualDraft(true);return;
+                }
+                closeFieldEditor();return;
+            }
+            if(event.key==='Tab'&&!event.shiftKey&&event.target===fieldEditorDefinition){
+                const field=activeFieldEditor,next=cards[cards.indexOf(field)+1];
+                if(field&&next){event.preventDefault();closeFieldEditor();next.valueInput.focus();}return;
+            }
+            if(event.key==='Enter'&&!event.shiftKey&&event.target===fieldEditorDefinition){
+                event.preventDefault();const field=activeFieldEditor;if(!field)return;
+                preserveFieldEditorDraft();activeFieldEditor=null;closeFieldEditor();
+                if(field.confirm?.())cards[cards.indexOf(field)+1]?.valueInput.focus();
+            }
+        });
+        fieldEditorDialog.addEventListener('close',()=>{preserveFieldEditorDraft();activeFieldEditor=null;activeSelection=null;++evidenceVersion;pdfEvidenceViewer()?.setTextSelectionHandler?.(null);pdfEvidenceViewer()?.clearSourceHighlight?.();fieldEditorError.hidden=true;});
+        const reviewProgress=document.createElement('p');reviewProgress.className='annotation-review-progress';reviewProgress.setAttribute('role','status');
+        if(isManualLabeler&&heading)heading.after(reviewProgress);
+        const paintReviewProgress=()=>{
+            const keys=new Set(Object.keys(task?.indicator_names||{}));
+            const relevant=cards.filter(card=>card.valueInput.value.trim()&&card.pageInput.value&&(!keys.size||keys.has(card.termInput.value)));
+            const total=Object.keys(task?.indicator_names||{}).length||cards.length;
+            reviewProgress.textContent=`${relevant.filter(card=>card.confirmed).length}/${total} ${uiText('confirmed')}`;
+        };
+        // Compare every amount with its PDF cell. Reports only; never edits values.
+        const verifyButton=document.createElement('button');verifyButton.type='button';verifyButton.className='annotation-verify-button';verifyButton.textContent=uiText('Check amounts against the PDF');
+        const verifySummary=document.createElement('p');verifySummary.className='annotation-verify-summary';verifySummary.setAttribute('role','status');verifySummary.hidden=true;
+        const verifyBar=document.createElement('div');verifyBar.className='annotation-verify';verifyBar.append(verifyButton,verifySummary);
+        if(labeler&&heading)(isManualLabeler?reviewProgress:heading).after(verifyBar);
+        let verifyRun=0;
+        verifyButton.onclick=async()=>{
+            const viewer=pdfEvidenceViewer(),run=++verifyRun;if(!viewer?.locateAmount||!viewer.pdfDocument)return;
+            const targets=cards.filter(card=>Number(card.pageInput.value)&&card.termInput.value.trim().toLowerCase()!=='report_year'&&viewer.compareFinancialValues(card.valueInput.value,card.valueInput.value)==='match');
+            const current=()=>run===verifyRun;
+            let wrong=0,failed=0;verifyButton.disabled=true;verifySummary.hidden=false;
+            try{
+                for(const [index,card] of targets.entries()){
+                    verifySummary.textContent=`${uiText('Checking')} ${index+1}/${targets.length}…`;
+                    try{
+                        const value=card.valueInput.value,found=await viewer.locateAmount({page:Number(card.pageInput.value),value,labels:[card.sourceLabel,...termLabels(card)]});
+                        if(!current())return;
+                        if(card.valueInput.value!==value)continue;
+                        const good=found.status==='match'&&found.page===found.requestedPage;if(!good)wrong++;
+                        card.showCheck(found.message,good?'match':'warning');
+                    }catch(error){if(!current())return;console.error(error);failed++;card.showCheck(uiText('Could not check this value.'),'warning');}
+                }
+                const key=card=>card.termInput.value.trim().toLowerCase();
+                const broken=viewer.brokenTotals(Object.fromEntries(cards.map(card=>[key(card),card.valueInput.value])));
+                verifySummary.textContent=`${targets.length-wrong-failed}/${targets.length} ${uiText('amounts match the PDF')}.`+
+                    broken.map(([total,...parts])=>` ${uiText('Total does not add up')}: ${termDisplayName(total)} (${parts.map(termDisplayName).join(', ')}).`).join('');
+                verifySummary.dataset.state=wrong||failed||broken.length?'warning':'match';
+            }finally{if(current())verifyButton.disabled=false;}
+        };
         const clearCards=()=>{
+            verifyRun++;verifyButton.disabled=false;verifySummary.hidden=true;
             cards.length=0;
-            if(heading){const keep=[...panel.children].filter(c=>c===heading||c.classList.contains('annotation-panel-save')||c.contains(heading)||$$('h2,h3',c).some(h=>['Document Information','Document Info','Thông tin tài liệu'].includes(text(h))));[...panel.children].filter(c=>!keep.includes(c)).forEach(c=>c.remove());}
+            if(heading){const keep=[...panel.children].filter(c=>c===heading||c===reviewProgress||c===verifyBar||c.classList.contains('annotation-panel-save')||c.contains(heading)||$$('h2,h3',c).some(h=>['Document Information','Document Info','Thông tin tài liệu'].includes(text(h))));[...panel.children].filter(c=>!keep.includes(c)).forEach(c=>c.remove());}
             else panel.replaceChildren();
         };
+        let task;
+        const termDisplayName=value=>task?.indicator_names?.[String(value||'').trim().toLowerCase().replace(/[\s-]+/g,'_')]||value||'New field';
         function addLabel(row={labelName:'',labelValue:'',sourceLabel:'',sourcePage:null,sourceBbox:null,confidence:null}){
             const card=document.createElement('article');card.className='annotation-field-card annotation-field-card--legacy';
             const parts=splitLabelValue(row.labelValue,row.sourceLabel);
             const top=document.createElement('div');top.className='annotation-field-card__top';
-            const friendlyLabels={company_name:'Company name',industry:'Industry',report_period:'Reporting period',report_year:'Reporting year',revenue:'Revenue',total_assets:'Total assets',equity:'Equity',cfo:'Operating cash flow',cfi:'Investing cash flow',cff:'Financing cash flow',net_cash_flow:'Net cash flow'};
             const key=String(row.labelName||'').trim().toLowerCase();
             const labelBlock=document.createElement('span');labelBlock.className='annotation-field-name';
-            const friendly=document.createElement('strong');friendly.textContent=friendlyLabels[key]||row.labelName||'New field';
+            const friendly=document.createElement('strong');friendly.textContent=termDisplayName(row.labelName);
             const technical=document.createElement('small');technical.textContent=row.labelName||'field_key';labelBlock.append(friendly,technical);
             const termInput=document.createElement('input');termInput.type='text';termInput.value=row.labelName||'';termInput.maxLength=150;termInput.setAttribute('aria-label','Field name');termInput.className='annotation-term-input';termInput.disabled=readonly;termInput.hidden=true;
             const stateBadge=document.createElement('span');stateBadge.className='annotation-status';
             const editButton=document.createElement('button');editButton.type='button';editButton.className='annotation-icon-button';editButton.title=readonly?'Unlock to edit':'Edit field';editButton.disabled=readonly;editButton.innerHTML='<span class="material-symbols-outlined">edit</span>';
             const confirmButton=document.createElement('button');confirmButton.type='button';confirmButton.className='annotation-icon-button annotation-icon-button--confirm';confirmButton.title='Confirm (Enter)';confirmButton.disabled=readonly;confirmButton.innerHTML='<span class="material-symbols-outlined">check</span>';
             top.append(labelBlock,termInput,stateBadge,editButton,confirmButton);
-            const valueInput=document.createElement('textarea');valueInput.value=parts.editableValue;valueInput.placeholder='Enter value...';valueInput.maxLength=20000;valueInput.rows=1;valueInput.setAttribute('aria-label','Field value');valueInput.setAttribute('aria-haspopup','dialog');valueInput.title=readonly?'Read-only result':'Click to edit this result';valueInput.className='annotation-definition-input';valueInput.readOnly=true;
+            const aiRunComplete=task?.manual_ai?.status==='COMPLETED'||task?.ai_job?.status==='COMPLETED';
+            const aiMissing=row.aiMissing||(aiRunComplete&&!parts.editableValue.trim()&&!row.sourcePage&&Object.hasOwn(task?.indicator_names||{},key));
+            const valueInput=document.createElement('textarea');valueInput.value=parts.editableValue;valueInput.placeholder=aiMissing?'Không tìm thấy giá trị tương ứng':'Enter value...';valueInput.maxLength=20000;valueInput.rows=1;valueInput.setAttribute('aria-label','Field value');valueInput.setAttribute('aria-haspopup','dialog');valueInput.title=readonly?'Read-only result':'Click to edit this result';valueInput.className='annotation-definition-input';if(aiMissing)valueInput.classList.add('annotation-definition-input--missing');valueInput.readOnly=true;
             const valueTools=document.createElement('div');valueTools.className='annotation-definition-tools';
             const expandButton=document.createElement('button');expandButton.type='button';expandButton.className='annotation-definition-expand';expandButton.innerHTML='<span class="material-symbols-outlined">open_in_full</span><span>Expand</span>';expandButton.title='Expand the definition';
             valueTools.append(expandButton);
@@ -1902,37 +2134,135 @@
             const warning=document.createElement('span');warning.className='annotation-warning';warning.hidden=!suspicious;warning.title='Check this value against the source document.';warning.innerHTML='<span class="material-symbols-outlined">warning</span>';
             meta.append(pageButton,markSourceButton,pageInput,confidence,warning);
             const sourceLabel=document.createElement('div');sourceLabel.className='annotation-source-label';sourceLabel.hidden=!parts.sourceLabel;sourceLabel.innerHTML='<strong>Source label</strong><span></span>';sourceLabel.querySelector('span').textContent=parts.sourceLabel||'';
-            const hasSavedValue=Boolean(row.labelName||row.labelValue||row.sourcePage);
+            const hasSavedValue=Boolean(row.labelValue||row.sourcePage);
             const saveState=document.createElement('span');saveState.className='annotation-save-state';
             const unwrapBbox=value=>{let box=value;if(typeof box==='string'){try{box=JSON.parse(box);}catch{return null;}}if(box&&typeof box==='object'&&typeof box.value==='string'&&box.x==null&&box.left==null){try{box=JSON.parse(box.value);}catch{return null;}}return box&&typeof box==='object'&&!Array.isArray(box)?box:null;};
-            const cardState={termInput,valueInput,pageInput,editButton,confirmButton,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:false};
-            const paintState=()=>{const state=readonly?'Read-only':cardState.confirmed?'Approved':cardState.dirty?'Edited':cardState.saved?'Pending review':'Empty';stateBadge.textContent=state;stateBadge.dataset.state=readonly?'readonly':cardState.confirmed?'confirmed':cardState.dirty?'edited':'pending';saveState.textContent=readonly?'Read-only':cardState.dirty?'Unsaved':cardState.saved?'Saved':'Empty';pageButton.textContent=pageInput.value?`Page ${pageInput.value}`:'No source page';pageButton.disabled=!pageInput.value;};
+            const cardState={termInput,valueInput,pageInput,editButton,confirmButton,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:Boolean(row.reviewed)};
+            cardState.setSource=value=>{cardState.sourceLabel=value||'';sourceLabel.querySelector('span').textContent=cardState.sourceLabel;sourceLabel.hidden=!cardState.sourceLabel;};
+            const check=document.createElement('p');check.className='annotation-check';check.hidden=true;
+            cardState.showCheck=(message,state)=>{check.textContent=message;check.dataset.state=state;check.hidden=!message;};
+            const paintState=()=>{const state=readonly?'Read-only':cardState.confirmed?'Confirmed':cardState.dirty?'Edited':cardState.saved?'Pending review':'Empty';stateBadge.textContent=state;stateBadge.dataset.state=readonly?'readonly':cardState.confirmed?'confirmed':cardState.dirty?'edited':'pending';saveState.textContent=readonly?'Read-only':cardState.dirty?'Unsaved':cardState.saved?'Saved':'Empty';pageButton.textContent=pageInput.value?`Page ${pageInput.value}`:'No source page';pageButton.disabled=!pageInput.value;};
             cardState.paintState=paintState;
-            const changed=()=>{if(readonly)return;cardState.dirty=true;cardState.confirmed=false;saveState.dataset.state='dirty';paintState();queueAutoSave(cardState);};
+            const changed=()=>{if(readonly)return;cardState.showCheck('');cardState.dirty=true;cardState.confirmed=false;saveState.dataset.state='dirty';paintState();paintReviewProgress();scheduleManualDraft(false);queueAutoSave(cardState);};
+            cardState.changed=changed;
+            cardState.confirm=()=>{if(readonly||!valueInput.value.trim()||!pageInput.value)return false;changed();cardState.confirmed=true;paintState();paintReviewProgress();scheduleManualDraft(false);return true;};
             const renderValueMeta=()=>{chips.replaceChildren(...valueInput.value.split(';').map(item=>item.trim()).filter(Boolean).slice(0,12).map(item=>{const chip=document.createElement('span');chip.textContent=item;return chip;}));};
             const autoGrow=()=>{valueInput.style.height='auto';const maxHeight=card.classList.contains('is-expanded')?Math.max(360,valueInput.scrollHeight):360;valueInput.style.height=`${Math.max(140,Math.min(valueInput.scrollHeight,maxHeight))}px`;valueInput.style.overflowY=valueInput.scrollHeight>maxHeight?'auto':'hidden';renderValueMeta();};
             cardState.paintState=paintState;cardState.autoGrow=autoGrow;
-            const openFieldEditor=()=>{if(readonly||valueInput.disabled)return;activeFieldEditor=cardState;fieldEditorTerm.value=termInput.value;fieldEditorDefinition.value=valueInput.value;fieldEditorError.hidden=true;if(!fieldEditorDialog.open)fieldEditorDialog.showModal();fieldEditorTerm.focus();};
+            const openFieldEditor=()=>{
+                if(readonly||valueInput.disabled)return;
+                if(activeFieldEditor&&activeFieldEditor!==cardState)preserveFieldEditorDraft();
+                activeFieldEditor=cardState;activeSelection=null;evidenceBeforeSelection=null;evidenceDetails=null;const version=++evidenceVersion;
+                unitSelect.value=cardState.sourceBbox?.sourceUnit||'';allPagesInput.checked=false;evidenceMatches.replaceChildren();
+                fieldEditorTerm.value=termDisplayName(termInput.value);fieldEditorDefinition.value=valueInput.value;
+                unitSelect.hidden=!numericField(cardState);
+                fieldEditorNext.hidden=!cards[cards.indexOf(cardState)+1];
+                showSourcePreview(null,null);
+                fieldEditorSourceText.textContent=cardState.sourceLabel||'Select text in the PDF to fill Definition.';
+                fieldEditorError.hidden=true;updateEvidenceStatus();
+                if(!fieldEditorDialog.open)fieldEditorDialog.show();
+                const viewer=pdfEvidenceViewer(),page=Number(pageInput.value);
+                viewer?.setTextSelectionHandler?.(selection=>{if(activeFieldEditor!==cardState)return;regionCallback(true)(selection.bbox,selection.page);});
+                if(page&&cardState.sourceBbox) {
+                    showSourcePreview(page,cardState.sourceBbox);
+                    viewer?.adjustSourceArea?.(page,cardState.sourceBbox,regionCallback(true)).catch(console.error);
+                    viewer?.readSourceEvidence?.(page,cardState.sourceBbox).then(details=>{
+                        if(version!==evidenceVersion||activeFieldEditor!==cardState)return;
+                        evidenceDetails=details;updateEvidenceStatus();
+                    }).catch(()=>{if(version===evidenceVersion){evidenceStatus.textContent=uiText('Source preview unavailable. Verify against the PDF image.');evidenceStatus.dataset.state='warning';}});
+                }
+                else if(page&&viewer?.locateAmount&&viewer.compareFinancialValues(valueInput.value,valueInput.value)==='match'){
+                    evidenceStatus.textContent=uiText('Searching PDF…');
+                    viewer.locateAmount({page,value:valueInput.value,labels:[cardState.sourceLabel,...termLabels(cardState)]}).then(found=>{
+                        if(version===evidenceVersion&&activeFieldEditor===cardState)showLocated(found,viewer,page);
+                    }).catch(()=>{if(version===evidenceVersion)evidenceStatus.textContent=uiText('PDF search failed. Select a region manually.');});
+                }
+                else if(page&&/\d/.test(valueInput.value)&&viewer?.findSourceCandidates){
+                    evidenceStatus.textContent=uiText('Searching PDF…');
+                    viewer.findSourceCandidates({page,value:valueInput.value,sourceLabel:cardState.sourceLabel}).then(matches=>{
+                        if(version!==evidenceVersion||activeFieldEditor!==cardState)return;
+                        if(matches.length===1){
+                            const match=matches[0];selectEvidence({page:match.page,bbox:match.bbox,value:match.text,unit:match.unit});
+                            viewer.highlightSource?.({page:match.page,bbox:match.bbox}).catch(console.error);
+                        }else showEvidenceMatches(matches,viewer);
+                    }).catch(()=>{if(version===evidenceVersion)evidenceStatus.textContent=uiText('PDF search failed. Select a region manually.');});
+                }
+                fieldEditorDefinition.focus();
+            };
+            cardState.openFieldEditor=openFieldEditor;
             valueInput.addEventListener('click',openFieldEditor);labelBlock.title=readonly?'Read-only result':'Click to edit this result';labelBlock.addEventListener('click',openFieldEditor);
             expandButton.onclick=()=>{card.classList.toggle('is-expanded');const expanded=card.classList.contains('is-expanded');expandButton.querySelector('span:last-child').textContent=expanded?'Collapse':'Expand';expandButton.querySelector('.material-symbols-outlined').textContent=expanded?'close_fullscreen':'open_in_full';autoGrow();};
-            const jumpToSource=()=>{const raw=Number(pageInput.value);if(!Number.isFinite(raw))return;const max=pdfPageCount||Number(pageInput.max)||9999;const page=Math.min(max,Math.max(1,Math.trunc(raw)));pageInput.value=String(page);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(viewer?.highlightSource)viewer.highlightSource({page,bbox:cardState.sourceBbox,value:valueInput.value,sourceLabel:cardState.sourceLabel}).catch(console.error);else viewer?.goToPage(page);};
-            markSourceButton.onclick=()=>{const rawPage=Number(pageInput.value);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(readonly||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase())||!viewer?.selectSourceArea)return;const targetPage=Number.isInteger(rawPage)&&rawPage>=1?rawPage:(viewer.pdfViewer?.currentPageNumber||1);viewer.selectSourceArea(targetPage,(box,selectedPage)=>{cardState.sourceBbox=box;if(Number.isInteger(selectedPage)&&selectedPage>=1)pageInput.value=String(selectedPage);changed();},{value:valueInput.value,sourceLabel:cardState.sourceLabel,autoDetect:true}).catch(console.error);};
+            const jumpToSource=()=>{const raw=Number(pageInput.value);if(!Number.isFinite(raw))return;const max=pdfPageCount||Number(pageInput.max)||9999;const page=Math.min(max,Math.max(1,Math.trunc(raw)));pageInput.value=String(page);const viewer=window.AAIRPdfViewer?.get($('#pdfViewer'));if(viewer?.highlightSource)viewer.highlightSource({page,bbox:cardState.sourceBbox,value:valueInput.value,sourceLabel:cardState.sourceLabel,labels:termLabels(cardState)}).catch(console.error);else viewer?.goToPage(page);};
+            markSourceButton.onclick=()=>{
+                const rawPage=Number(pageInput.value),viewer=pdfEvidenceViewer();
+                if(readonly||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase())||!viewer?.selectSourceArea)return;
+                const targetPage=Number.isInteger(rawPage)&&rawPage>=1?rawPage:(viewer.pdfViewer?.currentPageNumber||1);
+                let selectionVersion=0;
+                viewer.selectSourceArea(targetPage,async(box,selectedPage)=>{
+                    const version=++selectionVersion;cardState.sourceBbox=box;if(selectedPage>=1)pageInput.value=String(selectedPage);changed();
+                    try{const source=await viewer.readSourceArea?.(selectedPage,box);if(source&&version===selectionVersion){cardState.setSource(source);changed();}}catch{/* Keep the marked region if OCR fails. */}
+                },{value:valueInput.value,sourceLabel:cardState.sourceLabel,labels:termLabels(cardState),autoDetect:true,onCandidates:matches=>{
+                    openFieldEditor();showEvidenceMatches(matches,viewer);
+                }}).catch(console.error);
+            };
             const original={term:termInput.value,value:valueInput.value,page:pageInput.value};
-            editButton.onclick=()=>{if(readonly)return;if(card.classList.contains('is-editing')){termInput.value=original.term;valueInput.value=original.value;pageInput.value=original.page;valueInput.readOnly=true;pageInput.readOnly=true;cardState.dirty=false;card.classList.remove('is-editing');labelBlock.hidden=false;termInput.hidden=true;pageInput.hidden=true;paintState();return;}card.classList.add('is-editing');labelBlock.hidden=true;termInput.hidden=false;termInput.disabled=readonly;valueInput.readOnly=false;pageInput.readOnly=true;pageInput.hidden=false;termInput.focus();};
-            confirmButton.onclick=()=>{if(readonly)return;cardState.confirmed=true;changed();paintState();};
+            editButton.onclick=()=>{if(readonly)return;if(card.classList.contains('is-editing')){termInput.value=original.term;friendly.textContent=termDisplayName(original.term);technical.textContent=original.term||'field_key';valueInput.value=original.value;pageInput.value=original.page;valueInput.readOnly=true;pageInput.readOnly=true;cardState.dirty=false;card.classList.remove('is-editing');labelBlock.hidden=false;termInput.hidden=true;pageInput.hidden=true;paintState();return;}card.classList.add('is-editing');labelBlock.hidden=true;termInput.hidden=false;termInput.disabled=readonly;valueInput.readOnly=false;pageInput.readOnly=true;pageInput.hidden=false;termInput.focus();};
+            confirmButton.onclick=()=>{cardState.confirm();};
             const definitionLabel=document.createElement('label');definitionLabel.className='annotation-legacy-label';definitionLabel.textContent='Definition';
             pageButton.onclick=jumpToSource;pageInput.addEventListener('click',jumpToSource);pageInput.addEventListener('change',()=>{jumpToSource();changed();});pageInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();jumpToSource();changed();}});
-            termInput.addEventListener('input',changed);valueInput.addEventListener('input',()=>{cardState.sourceBbox=null;autoGrow();changed();});
-            valueInput.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.shiftKey){event.preventDefault();openFieldEditor();}if(event.key==='Tab'&&!event.shiftKey){const index=cards.indexOf(cardState);const next=cards[index+1];if(next){event.preventDefault();next.valueInput.focus();}}});
-            card.append(top,definitionLabel,valueInput,meta,sourceLabel);paintState();cards.push(cardState);panel.append(card);autoGrow();return valueInput;
+            termInput.addEventListener('input',()=>{friendly.textContent=termDisplayName(termInput.value);technical.textContent=termInput.value||'field_key';changed();});valueInput.addEventListener('input',()=>{cardState.sourceBbox=null;autoGrow();changed();});
+            valueInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();if(!cardState.confirm())openFieldEditor();else cards[cards.indexOf(cardState)+1]?.valueInput.focus();}if(event.key===' '&&!event.shiftKey){event.preventDefault();openFieldEditor();}if(event.key==='Tab'&&!event.shiftKey){const next=cards[cards.indexOf(cardState)+1];if(next){event.preventDefault();next.valueInput.focus();}}});
+            card.append(top,definitionLabel,valueInput,check,meta,sourceLabel);paintState();cards.push(cardState);panel.append(card);autoGrow();paintReviewProgress();return valueInput;
         }
         const editor={
-            get value(){return JSON.stringify(cards.map(c=>{const label={labelName:c.termInput.value.trim(),labelValue:c.valueInput.value,sourcePage:c.pageInput.value?Number(c.pageInput.value):null,confidence:c.confidence};if(c.sourceLabel)label.sourceLabel=c.sourceLabel;if(c.sourceBbox)label.sourceBbox=c.sourceBbox;return label;}).filter(c=>c.labelName||c.labelValue));},
+            get value(){return JSON.stringify(cards.map(c=>{const label={labelName:c.termInput.value.trim(),labelValue:c.valueInput.value,sourcePage:c.pageInput.value?Number(c.pageInput.value):null,confidence:c.confidence};if(c.sourceLabel)label.sourceLabel=c.sourceLabel;if(c.sourceBbox)label.sourceBbox=c.sourceBbox;if(c.confirmed)label.reviewed=true;return label;}).filter(c=>c.labelName||c.labelValue));},
             set value(value){clearCards();const rows=JSON.parse(value);rows.forEach(addLabel);if(!rows.length&&labeler&&!readonly)addLabel();const saveDock=panel.querySelector('.annotation-panel-save');if(saveDock)panel.append(saveDock);},
             get readOnly(){return readonly;},
             set readOnly(value){readonly=value;cards.forEach(c=>{c.termInput.disabled=readonly;c.valueInput.readOnly=true;c.valueInput.disabled=false;c.valueInput.title=readonly?'Read-only result':'Click to edit this result';c.editButton.disabled=readonly;c.confirmButton.disabled=readonly;c.pageInput.disabled=false;c.pageInput.readOnly=true;const mark=c.pageInput.parentElement?.querySelector('.annotation-source-mark');if(mark)mark.hidden=readonly;c.paintState?.();});},
             focus(){cards[0]?.valueInput.focus();},
         };
+        let draftTimer=null,pendingDraft=null,draftChain=Promise.resolve(),draftFingerprint=null;
+        const draftKey=id=>`aair.manualDraft.${user.id}.${id}`;
+        const readLocalDraft=id=>{try{return JSON.parse(localStorage.getItem(draftKey(id))||'null');}catch{return null;}};
+        const storeLocalDraft=(id,value)=>{try{localStorage.setItem(draftKey(id),JSON.stringify(value));}catch{/* Storage may be unavailable. */}};
+        const clearLocalDraft=id=>{try{localStorage.removeItem(draftKey(id));}catch{/* Storage may be unavailable. */}};
+        scheduleManualDraft=(inDialog=false)=>{
+            if(!labeler||readonly||!task||!['PENDING','IN_PROGRESS','REJECTED'].includes(task.status))return;
+            const values=JSON.parse(editor.value);
+            if(inDialog&&activeFieldEditor){
+                const card=activeFieldEditor;
+                const index=cards.slice(0,cards.indexOf(card)).filter(c=>c.termInput.value.trim()||c.valueInput.value).length;
+                if(values[index]){values[index].labelValue=fieldEditorDefinition.value;values[index].reviewed=false;if(activeSelection){values[index].sourcePage=activeSelection.page;values[index].sourceBbox=activeSelection.bbox;values[index].sourceLabel=activeSelection.value||'';}else if(values[index].labelValue!==card.valueInput.value)values[index].sourceBbox=null;}
+            }
+            pendingDraft={taskId:task.id,labels:values};
+            storeLocalDraft(task.id,{revision:draftRevision,labels:values});
+            clearTimeout(draftTimer);
+            draftTimer=setTimeout(()=>{flushManualDraft().catch(()=>{});},500);
+        };
+        flushManualDraft=async(keepalive=false)=>{
+            clearTimeout(draftTimer);draftTimer=null;
+            const draft=pendingDraft;pendingDraft=null;
+            if(!draft)return draftChain;
+            const fingerprint=JSON.stringify(draft.labels);
+            const operation=draftChain.catch(()=>{}).then(async()=>{
+                if(fingerprint===draftFingerprint)return;
+                const draftPath=isManualLabeler?'manual-draft':'result-draft';
+                const result=await request(`/tasks/${draft.taskId}/${draftPath}`,{method:'PUT',keepalive,json:{revision:draftRevision,labels:draft.labels}});
+                draftRevision=Number(result.revision);draftFingerprint=fingerprint;
+                const local=readLocalDraft(draft.taskId);
+                if(local&&JSON.stringify(local.labels)===fingerprint)clearLocalDraft(draft.taskId);
+                else if(local)storeLocalDraft(draft.taskId,{...local,revision:draftRevision});
+            });
+            draftChain=operation.catch(error=>{
+                const local=readLocalDraft(draft.taskId);
+                if(!pendingDraft&&String(task?.id)===String(draft.taskId)&&(!local||JSON.stringify(local.labels)===fingerprint))pendingDraft=draft;
+                if(error.status!==409&&pendingDraft){clearTimeout(draftTimer);draftTimer=setTimeout(()=>flushManualDraft().catch(()=>{}),5000);}
+                notice(error.message||'Unable to save draft.',true);throw error;
+            });
+            return draftChain;
+        };
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)flushManualDraft(true).catch(()=>{});});
+        window.addEventListener('pagehide',()=>{flushManualDraft(true).catch(()=>{});});
         editor.value='[]';
         reviewBodies.slice(1).forEach(body=>body.replaceChildren());
         // Other extraction/status panels stay unavailable until an inference API exists.
@@ -1979,15 +2309,16 @@
             buttons(/Save|Submit|Nộp bài|Approve|Analyze/).forEach(b=>unavailable(b,'No task assigned.'));
             notice(id?'Task not found or access denied.':'No task assigned.',Boolean(id));return;
         }
-        let task, workTimer, completionGuard, loadSequence=0, submitTaskButton=null, updateRunAiState=()=>{};
-        const isClosedManualTask=()=>isManualLabeler&&String(task?.session_status||'').toUpperCase()==='CLOSED';
+        let workTimer, completionGuard, loadSequence=0, submitTaskButton=null, updateRunAiState=()=>{};
+        const isClosedManualTask=()=>isLabeler&&String(task?.session_status||'').toUpperCase()==='CLOSED';
         const hasManualAi=()=>isManualLabeler&&Boolean(task?.manual_ai);
         const manualAiLocked=()=>hasManualAi()&&(task.manual_ai.status!=='COMPLETED'||task.session_status!=='ACTIVE');
+        const aiJobLocked=()=>Boolean(task?.ai_job&&task.ai_job.status!=='COMPLETED');
         let manualAiPoll=null;
         const renderManualAiStatus=()=>{
             panel.querySelector('[data-manual-ai-status]')?.remove();
-            if(!hasManualAi())return;
-            const status=task.manual_ai.status;
+            if(!hasManualAi()&&!task?.ai_job)return;
+            const status=task.manual_ai?.status||task.ai_job.status;
             const message=status==='FAILED'?'AI processing failed. Contact your manager.':status!=='COMPLETED'?'AI is processing this document.':task.session_status==='DRAFT'?'Waiting for the manager to start the session.':'AI result is ready for review.';
             const banner=document.createElement('p');banner.dataset.manualAiStatus='';banner.className='manual-ai-status';banner.setAttribute('role','status');banner.textContent=uiText(message);
             if(heading)heading.after(banner);else panel.prepend(banner);
@@ -1999,14 +2330,23 @@
         if(docHeading){while(docHeading.nextSibling)docHeading.nextSibling.remove();docInfo=document.createElement('p');docHeading.after(docInfo);docHeading.textContent='Document Info';}
         if(heading)heading.textContent='Extracted Information';
         const renderTask=()=>{
-            editor.readOnly=!labeler||isClosedManualTask()||manualAiLocked()||(!isManualLabeler&&['SUBMITTED','APPROVED'].includes(task.status));
-            editor.value=JSON.stringify(task.labels.map(l=>({labelName:l.label_name,labelValue:l.label_value,sourcePage:l.source_page,sourceLabel:l.source_label||l.sourceLabel||'',sourceBbox:l.source_bbox||l.sourceBbox||null,confidence:l.confidence})),null,2);
+            editor.readOnly=!labeler||isClosedManualTask()||manualAiLocked()||aiJobLocked()||['SUBMITTED','APPROVED'].includes(task.status);
+            editor.value=JSON.stringify(task.labels.map(l=>({labelName:l.label_name,labelValue:l.label_value,sourcePage:l.source_page,sourceLabel:l.source_label||l.sourceLabel||'',sourceBbox:l.source_bbox||l.sourceBbox||null,confidence:l.confidence,reviewed:l.reviewed||false})),null,2);
+            if(isManualLabeler&&hasManualAi()){
+                const saveButton=$('#taskSaveButton');
+                if(saveButton){
+                    const hasValues=cards.some(card=>card.valueInput.value.trim()&&Number(card.pageInput.value)>=1);
+                    const needsSave=task.hasUnstoredManualValues||Boolean(task.result_draft);
+                    saveButton.disabled=readonly||!hasValues||!needsSave;
+                    saveButton.title=needsSave?'Save the reviewed values, even if they are unchanged.':'Results are saved.';
+                }
+            }
             renderManualAiStatus();
             cards.forEach(card=>{const mark=card.pageInput.parentElement?.querySelector('.annotation-source-mark');if(mark)mark.hidden=readonly||['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());});
             document.title=`${task.document_title} — ${task.status}`;
             if(submitTaskButton){
-                const terminal=isClosedManualTask()||manualAiLocked()||['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());
-                const label=isClosedManualTask()||manualAiLocked()?'Read-only':String(task.status||'').toUpperCase()==='APPROVED'?'Approved':terminal?'Submitted':'Submit Task';
+                const terminal=isClosedManualTask()||manualAiLocked()||aiJobLocked()||['SUBMITTED','APPROVED'].includes(String(task.status||'').toUpperCase());
+                const label=isClosedManualTask()||manualAiLocked()||aiJobLocked()?'Read-only':String(task.status||'').toUpperCase()==='APPROVED'?'Approved':terminal?'Submitted':'Submit Task';
                 submitTaskButton.disabled=terminal;
                 submitTaskButton.dataset.terminalState=String(terminal);
                 submitTaskButton.setAttribute('aria-disabled',String(terminal));
@@ -2014,21 +2354,86 @@
                 const buttonLabel=submitTaskButton.querySelector('.task-button-label');
                 if(buttonLabel)buttonLabel.textContent=label;else submitTaskButton.textContent=label;
             }
-            if(isClosedManualTask()||manualAiLocked()){
+            if(isClosedManualTask()||manualAiLocked()||aiJobLocked()){
                 const saveButton=$('#taskSaveButton');if(saveButton)saveButton.disabled=true;
             }
             updateRunAiState();
         };
-        const refresh=async()=>{task=await request(`/tasks/${task.id}`);const row=tasks.find(item=>String(item.id)===String(task.id));if(row)row.status=task.status;syncDocumentSidebar();renderTask();};
+        function mergeManualCriteria(current){
+            if(!isManualLabeler||current.manual_ai?.status!=='COMPLETED'||!['PENDING','IN_PROGRESS','REJECTED'].includes(current.status))return;
+            const names=current.indicator_names||{};
+            const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+            const aliases=new Map();
+            for(const [key,name] of Object.entries(names)){
+                aliases.set(normalize(key),key);
+                String(name).split(' / ').forEach(part=>aliases.set(normalize(part),key));
+            }
+            const keyOf=value=>aliases.get(normalize(value))||normalize(value);
+            const existing=new Map((current.labels||[]).map(label=>[keyOf(label.label_name),label]));
+            const shared=new Map((current.manual_ai.labels||[]).map(item=>[keyOf(item.labelName),{
+                label_name:item.labelName,label_value:item.rawValue,source_page:item.sourcePage,
+                source_label:item.sourceLabel,confidence:item.confidence
+            }]));
+            const merged=[];
+            for(const key of Object.keys(names)){
+                const normalized=keyOf(key);
+                const label=existing.get(normalized)||shared.get(normalized);
+                merged.push(label?{...label,label_name:key}:{label_name:key,label_value:'',source_page:null,confidence:null,aiMissing:true});
+                existing.delete(normalized);shared.delete(normalized);
+            }
+            for(const [key,label] of shared){if(key)merged.push(existing.get(key)||label);existing.delete(key);}
+            current.labels=[...merged,...existing.values()];
+            const stored=new Map((current.storedLabels||[]).map(label=>[keyOf(label.label_name),label]));
+            current.hasUnstoredManualValues=current.labels.some(label=>{
+                if(!String(label.label_value??'').trim()||!label.source_page)return false;
+                const previous=stored.get(keyOf(label.label_name));
+                return !previous||String(previous.label_value??'')!==String(label.label_value??'')||Number(previous.source_page)!==Number(label.source_page);
+            });
+        }
+        function mergeMissingAiCriteria(current){
+            if(!isLabeler||isManualLabeler||current.ai_job?.status!=='COMPLETED')return;
+            const names=current.indicator_names||{};
+            const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+            const aliases=new Map();
+            for(const [key,name] of Object.entries(names)){
+                aliases.set(normalize(key),key);
+                String(name).split(' / ').forEach(part=>aliases.set(normalize(part),key));
+            }
+            const keyOf=value=>aliases.get(normalize(value))||normalize(value);
+            const existing=new Map((current.labels||[]).map(label=>[keyOf(label.label_name),label]));
+            for(const key of Object.keys(names)){
+                if(!existing.has(keyOf(key)))current.labels.push({label_name:key,label_value:'',source_page:null,confidence:null,aiMissing:true});
+            }
+        }
+        const refresh=async()=>{task=await request(`/tasks/${task.id}`);task.storedLabels=task.labels||[];task.hasStoredLabels=Boolean(task.labels?.length);mergeManualCriteria(task);mergeMissingAiCriteria(task);const row=tasks.find(item=>String(item.id)===String(task.id));if(row)row.status=task.status;syncDocumentSidebar();renderTask();};
         async function loadTask(row){
             const sequence=++loadSequence;
+            if(activeFieldEditor)closeFieldEditor();
             if(manualAiPoll)clearTimeout(manualAiPoll);manualAiPoll=null;
-            if(task&&task.id!==row.id)await flushAutoSave();
+            if(task&&task.id!==row.id){await flushManualDraft();}
             if(workTimer)await workTimer.stop('MANUAL');
             const loadedTask=await request(`/tasks/${row.id}`);
             if(sequence!==loadSequence)return;
             task=loadedTask;
-            if(hasManualAi()&&task.manual_ai.status==='COMPLETED'&&!task.labels?.length){
+            task.storedLabels=task.labels||[];
+            task.hasStoredLabels=Boolean(task.labels?.length);
+            if(isManualLabeler&&!task.result_draft&&task.manual_draft)task.result_draft=task.manual_draft;
+            draftRevision=Number(task.result_draft?.revision||task.manual_draft?.revision||0);draftFingerprint=null;
+            if(labeler&&['PENDING','IN_PROGRESS','REJECTED'].includes(task.status)){
+                const local=readLocalDraft(task.id);
+                const restore=local&&Array.isArray(local.labels)&&(local.revision===draftRevision||window.confirm('A local draft differs from the server. Restore the local draft?'));
+                if(restore){
+                    task.result_draft={revision:draftRevision,labels:local.labels};
+                    pendingDraft={taskId:task.id,labels:local.labels};
+                    draftTimer=setTimeout(()=>flushManualDraft().catch(()=>{}),500);
+                }
+            }
+            if(labeler&&task.result_draft){
+                task.labels=task.result_draft.labels.map(l=>({label_name:l.labelName,label_value:l.labelValue,source_page:l.sourcePage,source_label:l.sourceLabel,source_bbox:l.sourceBbox,confidence:l.confidence,reviewed:l.reviewed}));
+            }
+            mergeManualCriteria(task);
+            mergeMissingAiCriteria(task);
+            if(hasManualAi()&&!task.result_draft&&task.manual_ai.status==='COMPLETED'&&!task.labels?.length){
                 task.labels=(task.manual_ai.labels||[]).map(item=>({label_name:item.labelName,label_value:item.rawValue,source_page:item.sourcePage,source_label:item.sourceLabel,confidence:item.confidence}));
             }
             if(labeler&&!hasManualAi()&&!isClosedManualTask()&&!task.labels?.length){
@@ -2042,13 +2447,19 @@
             row.status=task.status;
             syncDocumentSidebar();
             const persistedDotState=readDocumentSaveState(task.id);
-            setDocumentSaveState(task.id,persistedDotState!=='none'?persistedDotState:(task.labels?.length?'saved':'none'));
+            setDocumentSaveState(task.id,hasManualAi()&&task.manual_ai.status==='COMPLETED'
+                ?(!task.hasUnstoredManualValues&&task.hasStoredLabels&&!task.result_draft?'saved':'ai-pending')
+                :(persistedDotState!=='none'?persistedDotState:(task.labels?.length?'saved':'none')));
             try { history.replaceState(null,'',`?id=${row.id}`); } catch { /* Embedded preview or fixture URL. */ }
             if(title)title.textContent=row.session_name||task.document_title;
             if(type)type.textContent=task.task_type;
             if(docInfo)docInfo.textContent=task.document_title;
             renderTask();
             const pollManualAi=()=>{
+                if(task?.ai_job&&['PENDING','RUNNING'].includes(task.ai_job.status)){
+                    manualAiPoll=setTimeout(async()=>{if(sequence!==loadSequence)return;try{const latest=await request(`/tasks/${row.id}`,{suppressAuthRedirect:true});if(latest.ai_job?.status!==task.ai_job.status){await loadTask(row);return;}}catch{/* Retry on the next poll. */}if(sequence===loadSequence)pollManualAi();},5000);
+                    return;
+                }
                 if(!hasManualAi()||isClosedManualTask()||(task.manual_ai.status==='COMPLETED'&&task.session_status==='ACTIVE'))return;
                 manualAiPoll=setTimeout(async()=>{
                     if(sequence!==loadSequence)return;
@@ -2111,6 +2522,11 @@
         if(window.AAIR.SessionCompletion&&submitTaskButton){
             completionGuard=AAIR.SessionCompletion.create({
                 button:submitTaskButton,
+                formatDetail:value=>{
+                    const match=String(value).match(/^([A-Z0-9_]+)(.*)$/);
+                    return match&&task?.indicator_names?.[match[1].toLowerCase()]
+                        ?task.indicator_names[match[1].toLowerCase()]+match[2]:value;
+                },
                 loadStatus:()=>request(`/session-completion${task?.session_id?`?sessionId=${task.session_id}`:''}`),
                 findItem:documentStatus=>documentButtons.get(Number(documentStatus.id)),
                 blockedTitle:status=>{const documents=Array.isArray(status.documents)?status.documents:[],total=documents.length||tasks.filter(item=>String(item.session_id)===String(task?.session_id)).length,done=documents.filter(item=>item.status==='done'||['SUBMITTED','APPROVED','COMPLETED'].includes(String(item.status||'').toUpperCase())).length;return total?`Save all ${total} documents (${done}/${total} saved)`:`${(status.missingItems||[]).length} documents are incomplete`;},
@@ -2132,13 +2548,13 @@
         }
         window.addEventListener('pagehide',()=>{if(manualAiPoll)clearTimeout(manualAiPoll);window.AAIRPdfViewer?.clear($('#pdfViewer'));});
         const runAiButton=buttons(/Run AI|Chạy AI/)[0];
-        if(runAiButton && ['AI_LABELER','MANUAL_LABELER'].includes(user.role)){ runAiButton.setAttribute('aria-label','Run AI');
+        if(runAiButton && user.role==='AI_LABELER'){ runAiButton.setAttribute('aria-label','Run AI');
             // Manual labelers can explicitly run the background Gemini extraction.
             // Keep the model fixed so this action does not depend on assistance_mode
             // or expose a model choice that is not supported by the manual workflow.
             if(normalizedRole==='MANUAL_LABELER' && modelSelect)modelSelect.value='Gemini';
             updateRunAiState=()=>{
-                runAiButton.hidden=hasManualAi();
+                runAiButton.hidden=hasManualAi()||task?.session_id!=null;
                 const blocked=isClosedManualTask()||hasManualAi()||['SUBMITTED','APPROVED'].includes(String(task?.status||'').toUpperCase());
                 runAiButton.disabled=blocked||!modelSelect?.value;
                 runAiButton.style.opacity=runAiButton.disabled?'0.5':'';
@@ -2157,7 +2573,10 @@
                     const provider=normalizedRole==='MANUAL_LABELER'?'Gemini':modelSelect.value;
                     const result=await runAiJob(task.id,{provider,prompt:prompt||null},job=>{const label=runAiButton.querySelector('.task-button-label');if(label)label.textContent=job.status==='PENDING'?'AI queued…':'AI running…';});
                     const saved=(await request(`/tasks/${task.id}/ai-results`)).filter(row=>String(row.run_id)===String(result.runId));
-                    editor.value=JSON.stringify(saved.map(row=>({labelName:row.indicator_name,labelValue:row.indicator_value,sourcePage:row.source_page,sourceLabel:row.source_label||null,sourceBbox:row.source_bbox||null,confidence:row.confidence})),null,2);editor.readOnly=false;
+                    task.ai_job={...task.ai_job,status:'COMPLETED'};
+                    task.labels=saved.map(row=>({label_name:row.indicator_name,label_value:row.indicator_value,source_page:row.source_page,source_label:row.source_label||null,source_bbox:row.source_bbox||null,confidence:row.confidence}));
+                    mergeMissingAiCriteria(task);
+                    editor.value=JSON.stringify(task.labels.map(row=>({labelName:row.label_name,labelValue:row.label_value,sourcePage:row.source_page,sourceLabel:row.source_label,sourceBbox:row.source_bbox,confidence:row.confidence,aiMissing:row.aiMissing})),null,2);editor.readOnly=false;
                     setDocumentSaveState(task.id,'ai-pending');
                     cards.forEach(card=>{card.dirty=true;card.saveState.dataset.state='dirty';card.saveState.textContent='Unsaved';});
                     if(toolbarSaveButton){toolbarSaveButton.disabled=false;toolbarSaveButton.classList.add('is-dirty');}
@@ -2168,6 +2587,10 @@
         }else if(runAiButton)unavailable(runAiButton,'Only AI Labelers can run AI models.');
         function labels(){
             let data;try{data=JSON.parse(editor.value);}catch{throw new Error('Labels must be valid JSON.');}
+            if(isLabeler&&(task?.manual_ai?.status==='COMPLETED'||task?.ai_job?.status==='COMPLETED')){
+                const criteriaKeys=new Set(Object.keys(task.indicator_names||{}));
+                data=data.filter(label=>!criteriaKeys.has(label.labelName)||String(label.labelValue??'').trim()!=='');
+            }
             if(!Array.isArray(data)||data.length>500||data.some(l=>!l||typeof l.labelName!=='string'||!l.labelName.trim()||l.labelName.length>150||!(l.labelValue==null||typeof l.labelValue==='string')||(l.labelValue?.length||0)>20000||!Number.isInteger(l.sourcePage)||l.sourcePage<1||(pdfPageCount&&l.sourcePage>pdfPageCount)||!(l.confidence==null||typeof l.confidence==='number'&&l.confidence>=0&&l.confidence<=1)))throw new Error(`Each field requires a name, value, source page from 1${pdfPageCount?`-${pdfPageCount}`:''} and confidence between 0 and 1 (or null); up to 500 fields.`);
             return data;
         }
@@ -2175,10 +2598,13 @@
         const toolbarSaveButton=$('#taskSaveButton');
         const setButtonLabel=(button,label)=>{const target=button?.querySelector('.task-button-label');if(target)target.textContent=label;else if(button)button.textContent=label;};
         const save=async(showNotice=true,track=true,refreshAfter=true)=>{
-            if(isClosedManualTask()||manualAiLocked())throw new Error('This task is read-only.');
+            if(isClosedManualTask()||manualAiLocked()||aiJobLocked())throw new Error('This task is read-only.');
             const data=labels();
+            if(labeler)await flushManualDraft();
             if(['PENDING','REJECTED'].includes(task.status)){await request(`/tasks/${task.id}/start`,{method:'POST'});task.status='IN_PROGRESS';}
-            await request(`/tasks/${task.id}/labels`,{method:'PUT',json:{labels:data}});if(refreshAfter)await refresh();
+            await request(`/tasks/${task.id}/labels`,{method:'PUT',json:{labels:data}});
+            if(labeler){draftRevision=0;draftFingerprint=null;clearLocalDraft(task.id);}
+            if(refreshAfter)await refresh();
             if(completionGuard)await completionGuard.refresh();
             if(track&&workTimer)await workTimer.stop('SAVE',true);
             if(showNotice)notice('Data saved successfully.');
@@ -2186,7 +2612,7 @@
         if(labeler && panel && !aiContent){
             manualSaveButton=toolbarSaveButton||document.createElement('button');
             if(!toolbarSaveButton){const saveWrap=document.createElement('div');saveWrap.className='annotation-panel-save';manualSaveButton.type='button';manualSaveButton.textContent='Save';manualSaveButton.className='annotation-save-button';manualSaveButton.setAttribute('aria-label','Save');saveWrap.append(manualSaveButton);panel.append(saveWrap);}
-            manualSaveButton.onclick=async()=>{if(manualSaveButton.disabled||isClosedManualTask())return;manualSaveButton.disabled=true;manualSaveButton.classList.remove('is-dirty');setButtonLabel(manualSaveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');cards.forEach(card=>{card.dirty=false;card.saved=true;card.saveState.dataset.state='saved';card.saveState.textContent='Saved';});}catch(error){manualSaveButton.disabled=isClosedManualTask();manualSaveButton.classList.add('is-dirty');setButtonLabel(manualSaveButton,'Save');throw error;}setButtonLabel(manualSaveButton,'Save');};
+            manualSaveButton.onclick=async()=>{if(manualSaveButton.disabled||isClosedManualTask())return;manualSaveButton.disabled=true;manualSaveButton.classList.remove('is-dirty');setButtonLabel(manualSaveButton,'Saving…');try{await save();setDocumentSaveState(task.id,'saved');cards.forEach(card=>{card.dirty=false;card.saved=Boolean(card.valueInput.value||card.pageInput.value);card.paintState?.();});}catch(error){manualSaveButton.disabled=isClosedManualTask();manualSaveButton.classList.add('is-dirty');setButtonLabel(manualSaveButton,'Save');throw error;}setButtonLabel(manualSaveButton,'Save');};
         }
         let autoSaveTimer=null,autoSavePromise=Promise.resolve();
         const setSaveState=(state,message)=>cards.filter(card=>card.dirty).forEach(card=>{card.saveState.dataset.state=state;card.saveState.textContent=message;});
@@ -2207,10 +2633,10 @@
         queueAutoSave=()=>{
             if(autoSaveTimer)clearTimeout(autoSaveTimer);
             if(manualSaveButton){manualSaveButton.disabled=false;manualSaveButton.classList.add('is-dirty');return;}
-            if(aiContent){if(toolbarSaveButton){toolbarSaveButton.disabled=false;toolbarSaveButton.classList.add('is-dirty');}return;}
+            if(labeler){if(toolbarSaveButton){toolbarSaveButton.disabled=false;toolbarSaveButton.classList.add('is-dirty');}return;}
             autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;autoSavePromise=autoSavePromise.then(performAutoSave,performAutoSave);},1000);
         };
-        bind(submitTaskButton,async()=>{if(isClosedManualTask()||manualAiLocked())throw new Error('This task is read-only.');if(!labels().length)throw new Error('Add at least one field before submitting.');await flushAutoSave();if(['PENDING','REJECTED'].includes(task.status))await save(false,false,false);if(completionGuard&&!await completionGuard.ensure('Unable to submit the task'))return;await request(`/tasks/${task.id}/submit`,{method:'POST'});if(workTimer)await workTimer.stop('SUBMIT');await refresh();if(completionGuard)await completionGuard.refresh();notice('Task submitted successfully.');});
+        bind(submitTaskButton,async()=>{if(isClosedManualTask()||manualAiLocked()||aiJobLocked())throw new Error('This task is read-only.');if(!labels().length)throw new Error('Add at least one field before submitting.');await flushAutoSave();if(['PENDING','REJECTED'].includes(task.status))await save(false,false,false);if(completionGuard&&!await completionGuard.ensure('Unable to submit the task'))return;await request(`/tasks/${task.id}/submit`,{method:'POST'});if(workTimer)await workTimer.stop('SUBMIT');await refresh();if(completionGuard)await completionGuard.refresh();notice('Task submitted successfully.');});
         if(labeler){
             const saveDock=panel.querySelector('.annotation-panel-save');
             if(saveDock) panel.append(saveDock);
@@ -2411,6 +2837,17 @@
             return window.AAIRTerminologyDashboardPage({request,user});
         }
         const greeting=document.querySelector('header h2[data-greeting]');if(greeting){const currentGreeting=window.AAIRGreeting?.getGreeting?.(new Date())||window.AAIRLanguage?.t('Good Morning,')||'Good Morning,';greeting.textContent=`${currentGreeting} ${user.username}`;}
+        if(user.role==='AI_LABELER' && document.body.classList.contains('ai-labeling-dashboard')){
+            bind($('#refreshDashboard'),()=>location.reload());
+            try { window.AAIRSessionHistory.render(await request('/tasks?type=AI'),'AI'); }
+            catch(error){
+                for(const selector of ['#manualWorkList','#manualSessionList']){
+                    const container=$(selector);if(container){const message=document.createElement('p');message.className='manual-empty';message.textContent=uiText('Unable to load tasks. Please refresh to try again.');container.replaceChildren(message);}
+                }
+                throw error;
+            }
+            return;
+        }
         if(user.role==='MANUAL_LABELER' && document.body.classList.contains('manual-labeling-dashboard')){
             const continueButton=$('#continueLastSession');
             if(continueButton)continueButton.disabled=true;

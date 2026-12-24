@@ -56,7 +56,7 @@ async function setup(role,overrides={},locale='en') {
     w.eval(read('main/JavaScript/language.js'))
   }
   if(read(file).includes('JavaScript/greeting.js'))w.eval(read('main/JavaScript/greeting.js'))
-  if(role==='MANUAL_LABELER')w.eval(read('main/JavaScript/sessionHistory.js'))
+  if(['MANUAL_LABELER','AI_LABELER'].includes(role))w.eval(read('main/JavaScript/sessionHistory.js'))
   w.eval(read('main/JavaScript/workspaceShell.js'))
   if(role==='RESULT_ANALYST')w.eval(read('main/JavaScript/resultAnalysisDashboard.js'))
   if(role==='TERMINOLOGY')w.eval(read('main/JavaScript/terminologyDashboard.js'))
@@ -161,23 +161,56 @@ test('Manual dashboard groups history, filters documents and excludes closed wor
     assert.deepEqual([...d.querySelectorAll('#manualSessionList tbody tr td:first-child')].map(n=>n.textContent),['Current','<script>bad</script>'])
     assert.equal(d.querySelector('#manualSessionList script'),null)
     const opener=d.querySelector('#manualSessionList button');opener.click()
-    assert.equal(dialog.open,true);assert.equal(d.querySelector('#manualSessionTitle').textContent,'Current')
+    assert.equal(dialog.open,true);assert.equal(d.querySelector('#manualSessionTitle').textContent,'Session: Current')
     const filter=key=>d.querySelector(`[data-filter="${key}"]`).click()
-    filter('done');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=13')
-    filter('todo');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=12')
+    filter('SUBMITTED');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=13')
+    filter('IN_PROGRESS');assert.equal(d.querySelector('[data-history-documents] tbody a').getAttribute('href'),'Task.html?id=12')
+    assert.equal(d.querySelector('[data-history-documents] tbody a').textContent,'Continue')
+    assert.equal(d.querySelector('[data-history-filters] [data-filter="IN_PROGRESS"]').getAttribute('aria-pressed'),'true')
     d.querySelector('[data-close-history]').click();assert.equal(dialog.open,false)
     assert.equal(d.activeElement,opener)
   } finally {c.w.close()}
 })
 
-test('AI Labeler metrics use the latest AI session',async()=>{
+test('History reflects saved work, rejection reasons and status-specific actions',async()=>{
+  const rows=[
+    {id:21,document_id:1,document_title:'Saved',session_id:4,session_name:'Report',session_status:'ACTIVE',assignee:'labeler',status:'PENDING',has_saved_work:true,task_type:'MANUAL',last_activity_at:'2026-12-01T09:00:00'},
+    {id:22,document_id:2,document_title:'Returned',session_id:4,session_name:'Report',session_status:'ACTIVE',status:'REJECTED',rejection_reason:'<b>Check source</b>',task_type:'MANUAL'},
+    {id:23,document_id:3,document_title:'New',session_id:4,session_name:'Report',session_status:'ACTIVE',status:'PENDING',task_type:'MANUAL'},
+    {id:24,document_id:4,document_title:'Done',session_id:5,session_name:'Closed',session_status:'CLOSED',status:'APPROVED',task_type:'MANUAL'},
+  ]
+  const c=await setup('MANUAL_LABELER',{'/tasks':rows})
+  try {
+    const d=c.w.document, dialog=d.querySelector('#manualSessionDialog')
+    dialog.showModal=function(){this.open=true}
+    const buttons=[...d.querySelectorAll('#manualSessionList button')]
+    buttons.find(b=>b.closest('tr').textContent.includes('Report')).click()
+    assert.equal(dialog.querySelector('progress').max,3)
+    assert.ok(dialog.textContent.includes('labeler'))
+    assert.equal(dialog.querySelector('[data-filter="IN_PROGRESS"]').textContent,'In progress 1')
+    assert.equal(dialog.querySelector('[data-filter="APPROVED"]').classList.contains('is-zero'),true)
+    dialog.querySelector('[data-filter="REJECTED"]').click()
+    assert.equal(dialog.querySelector('[data-history-documents] a').textContent,'Revise')
+    assert.ok(dialog.querySelector('.manual-rejection-reason').textContent.includes('<b>Check source</b>'))
+    assert.equal(dialog.querySelector('.manual-rejection-reason b'),null)
+    dialog.querySelector('[data-filter="PENDING"]').click()
+    assert.equal(dialog.querySelector('[data-history-documents] a').textContent,'Start')
+    assert.ok(dialog.querySelector('[data-history-documents]').textContent.includes('Not edited yet'))
+  } finally {c.w.close()}
+})
+
+test('AI Labeler overview includes every assigned session and opens its document history',async()=>{
   const c=await setup('AI_LABELER')
   try {
-    assert.deepEqual(cardValues(c,'.ai-kpi-card','.ai-kpi-card__value'),['1','0','1','0'])
-    assert.deepEqual(cardValues(c,'.ai-kpi-card','.ai-kpi-card__label'),['Daily Tasks','Pending Review','Approved','Urgent Tasks'])
-    const progress=[...c.w.document.querySelectorAll('.ai-session-card__progress-head')]
-    assert.ok(progress.length)
-    assert.ok(progress.every(node=>node.textContent.includes('No section progress data')),'Missing section counts must not show a fabricated 0/0 progress')
+    assert.deepEqual(['#assignedSessionsValue','#pendingTasksValue','#submittedTasksValue','#completedTasksValue'].map(c.text),['3','3','1','2'])
+    const d=c.w.document
+    assert.equal(d.querySelectorAll('#manualSessionList tbody tr').length,3)
+    const dialog=d.querySelector('#manualSessionDialog')
+    dialog.showModal=function(){this.open=true}
+    d.querySelector('#manualSessionList button').click()
+    assert.equal(dialog.open,true)
+    assert.equal(dialog.querySelectorAll('[data-history-documents] tbody tr').length,2)
+    assert.equal(c.calls.some(call=>call.method),false,'Viewing history must not start AI')
   } finally {c.w.close()}
 })
 
@@ -244,7 +277,7 @@ test('all eight dashboards show zero for empty data and no fabricated accuracy o
   for(const role of Object.keys(roles)){
     const c=await setup(role,{'/dashboard':role==='ADMIN'?{'Tài khoản':0,'Đang hoạt động':0,'Nhật ký':0}:{Terms:0,Categories:0,'In Use':0},'/tasks':[],'/terms':[],'/audit-logs':[],'/review-cases':[]})
     try {
-      const selectors={ADMIN:['[data-dashboard-metric="accounts"]','[data-dashboard-metric="activeAccounts"]','[data-dashboard-metric="auditEvents"]','[data-security-count]'],MANAGER:['[data-manager-stat="total"]'],USER:['#userTotalTasks'],MANUAL_LABELER:['#assignedSessionsValue','#pendingTasksValue','#submittedTasksValue','#completedTasksValue'],AI_LABELER:['.ai-kpi-card__value'],REVIEWER:['.review-dashboard-kpi h3'],RESULT_ANALYST:['#metricTotalTasks','#metricSubmitted','#metricApproved','#metricOverdue'],TERMINOLOGY:['#terminologyTotalTerms','#terminologyCategoryCount','#terminologyUpdatedCount','#terminologyInactiveCount']}
+      const selectors={ADMIN:['[data-dashboard-metric="accounts"]','[data-dashboard-metric="activeAccounts"]','[data-dashboard-metric="auditEvents"]','[data-security-count]'],MANAGER:['[data-manager-stat="total"]'],USER:['#userTotalTasks'],MANUAL_LABELER:['#assignedSessionsValue','#pendingTasksValue','#submittedTasksValue','#completedTasksValue'],AI_LABELER:['#assignedSessionsValue','#pendingTasksValue','#submittedTasksValue','#completedTasksValue'],REVIEWER:['.review-dashboard-kpi h3'],RESULT_ANALYST:['#metricTotalTasks','#metricSubmitted','#metricApproved','#metricOverdue'],TERMINOLOGY:['#terminologyTotalTerms','#terminologyCategoryCount','#terminologyUpdatedCount','#terminologyInactiveCount']}
       selectors[role].forEach(selector=>assert.equal(c.text(selector),'0',`${role}: ${selector}`))
       if(role==='MANUAL_LABELER')assert.equal(c.text('#overallProgressValue'),'0%')
       if(role==='REVIEWER')assert.deepEqual(cardValues(c,'.review-dashboard-kpi','h3'),['0','0','0','—','—'])

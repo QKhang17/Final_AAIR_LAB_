@@ -39,6 +39,11 @@ spring:
           time_zone: Asia/Ho_Chi_Minh
 
 app:
+  result-drafts:
+    directory: ${RESULT_DRAFT_DIRECTORY:./intermediate-results}
+  manual-result-history:
+    directory: ${MANUAL_RESULT_HISTORY_DIRECTORY:}
+    delay-ms: ${MANUAL_RESULT_HISTORY_DELAY_MS:5000}
   mail:
     from: ${MAIL_FROM:${spring.mail.username:}}
   storage:
@@ -52,7 +57,7 @@ app:
       secret-key: ${S3_SECRET_KEY:}
       path-style-access: ${S3_PATH_STYLE_ACCESS:true}
   cors:
-    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173,http://localhost:5174}
   jwt:
     # Khi triển khai production, bắt buộc phải cung cấp biến môi trường JWT_SECRET với khóa ngẫu nhiên tối thiểu 32 ký tự (256-bit).
     secret: ${JWT_SECRET:}

@@ -49,11 +49,17 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest
     ) {
         String address = httpRequest.getRemoteAddr();
-        if (!loginRateLimiter.tryAcquire(address, request.username())) {
+        if (!loginRateLimiter.isAllowed(address, request.username())) {
             throw new AuthException("RATE_LIMITED", HttpStatus.TOO_MANY_REQUESTS,
                     "Too many login attempts. Please try again later.");
         }
-        var session = authService.login(request);
+        LoginResponse session;
+        try {
+            session = authService.login(request);
+        } catch (AuthException error) {
+            loginRateLimiter.recordFailure(address, request.username());
+            throw error;
+        }
         loginRateLimiter.reset(request.username());
         ResponseCookie cookie = ResponseCookie.from(ACCESS_COOKIE, session.accessToken())
                 .httpOnly(true)

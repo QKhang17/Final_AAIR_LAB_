@@ -1,4 +1,8 @@
 export const ROLE_CONFIG = {
+  USER: {
+    label: 'User', shortLabel: 'User', route: '/user/basic', eyebrow: 'WORKSPACE',
+    description: 'View your assigned work.', accent: '#2563eb', actions: [],
+  },
   ADMIN: {
     label: 'System Administrator',
     shortLabel: 'Admin',

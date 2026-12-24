@@ -1,64 +1,47 @@
-import { createContext, useContext, useMemo, useState } from 'react'
-import { loginApi, logoutApi } from '../services/api'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { getCurrentUserApi, loginApi, logoutApi } from '../services/api'
 
 const AuthContext = createContext(null)
 
-function readStoredUser() {
-  try {
-    const raw = sessionStorage.getItem('aair_user') || localStorage.getItem('aair_user')
-    const token = sessionStorage.getItem('aair_access_token') || localStorage.getItem('aair_access_token')
-    if (token && !sessionStorage.getItem('aair_access_token')) sessionStorage.setItem('aair_access_token', token)
-    if (raw && !sessionStorage.getItem('aair_user')) sessionStorage.setItem('aair_user', raw)
-    return token && raw ? JSON.parse(raw) : null
-  } catch {
-    sessionStorage.removeItem('aair_user')
-    sessionStorage.removeItem('aair_access_token')
-    localStorage.removeItem('aair_user')
-    localStorage.removeItem('aair_access_token')
-    return null
+function clearLegacyStorage() {
+  for (const storage of [sessionStorage, localStorage]) {
+    storage.removeItem('aair_access_token')
+    storage.removeItem('aair_user')
   }
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(readStoredUser)
+  const [user, setUser] = useState(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let active = true
+    clearLegacyStorage()
+    getCurrentUserApi().then(response => { if (active) setUser(response.data) })
+      .catch(() => { if (active) setUser(null) })
+      .finally(() => { if (active) setReady(true) })
+    return () => { active = false }
+  }, [])
 
-  const value = useMemo(
-    () => ({
-      user,
-      isAuthenticated: Boolean(user),
-      async login(credentials) {
-        const response = await loginApi(credentials)
-        const session = response.data
+  const value = useMemo(() => ({
+    user,
+    isAuthenticated: Boolean(user),
+    async login(credentials) {
+      const response = await loginApi(credentials)
+      setUser(response.data.user)
+      return response.data.user
+    },
+    async logout() {
+      try { await logoutApi(); setUser(null); clearLegacyStorage(); return true }
+      catch { return false }
+    },
+  }), [user])
 
-        sessionStorage.setItem('aair_access_token', session.accessToken)
-        sessionStorage.setItem('aair_user', JSON.stringify(session.user))
-        localStorage.setItem('aair_access_token', session.accessToken)
-        localStorage.setItem('aair_user', JSON.stringify(session.user))
-        setUser(session.user)
-
-        return session.user
-      },
-      logout() {
-        logoutApi().catch(() => {})
-        sessionStorage.removeItem('aair_access_token')
-        sessionStorage.removeItem('aair_user')
-        localStorage.removeItem('aair_access_token')
-        localStorage.removeItem('aair_user')
-        setUser(null)
-      },
-    }),
-    [user],
-  )
-
+  if (!ready) return <div role="status">Loading workspace…</div>
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
   const context = useContext(AuthContext)
-
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-
+  if (!context) throw new Error('useAuth must be used within an AuthProvider')
   return context
 }
