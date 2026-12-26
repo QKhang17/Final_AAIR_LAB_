@@ -1,0 +1,13 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 403
+    }
+  ],
+  "ui": {
+    "path": "/login",
+    "error": "This account cannot access this API"
+  }
+}

@@ -98,6 +98,10 @@ CREATE TABLE IF NOT EXISTS manual_result_history_outbox (
     payload JSONB NOT NULL
 );
 
+-- Password reset: temporary passwords must be changed, and each change ends older sessions.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
+
 -- Repair legacy tasks with evidence of a saved label or draft.
 UPDATE annotation_tasks t SET status='IN_PROGRESS'
 WHERE t.status='PENDING' AND (

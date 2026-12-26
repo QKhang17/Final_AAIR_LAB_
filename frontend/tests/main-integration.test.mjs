@@ -306,6 +306,37 @@ test('amount check reports the wrong period, wrong page and broken totals withou
   } finally {c.dom.window.close()}
 })
 
+test('a region never replaces an amount with OCR noise or the previous period',async()=>{
+  const gross={...task,labels:[{label_name:'gross_profit',label_value:'9150383702',source_page:9,source_label:'Lợi nhuận gộp'}]}
+  const c=await setup('MANUAL_LABELER','Task.html',{'/tasks':[gross],'/tasks/31':gross})
+  try {
+    const d=c.w.document,viewer=c.pdfApps.get(d.querySelector('#pdfViewer')),bbox={x:.757,y:.28,w:.119,h:.019}
+    const digits=text=>/^\d+(?:\.\d{3})*$/.test(text)?text.replace(/\./g,''):null
+    viewer.compareFinancialValues=(a,b)=>!digits(a)||!digits(b)?'unknown':digits(a)===digits(b)?'match':'different'
+    viewer.readSourceEvidence=async()=>({text:'10.094.582.49,{',method:'ocr',confidence:90,words:[]})
+    const current={page:9,text:'9.150.383.762',unit:'VND',period:'current',bbox:{x:.6,y:.28,w:.119,h:.019}}
+    let amount=null
+    viewer.amountAt=async()=>amount
+    d.querySelector('textarea[aria-label="Field value"]').click();await c.settle()
+    const definition=d.querySelector('textarea[aria-label="Definition"]'),status=d.querySelector('.annotation-evidence-status')
+    const select=async()=>{viewer.textSelectionHandler({page:9,bbox});await c.settle()}
+    await select()
+    assert.equal(definition.value,'9150383702');assert.match(status.textContent,/not changed.*10\.094\.582\.49/)
+    amount={page:9,text:'10.094.582.494',unit:'VND',period:'prior',bbox,expected:current,message:'previous column'}
+    await select()
+    assert.equal(definition.value,'9150383702');assert.equal(status.textContent,'previous column')
+    const choices=d.querySelectorAll('.annotation-evidence-matches button');assert.equal(choices.length,2)
+    choices[0].click();await c.settle()
+    assert.equal(definition.value,'9.150.383.762')
+    d.querySelector('.annotation-editor-dialog__button--save').click();await c.settle()
+    const saved=c.calls.find(call=>call.path==='/tasks/31/labels'&&call.method==='PUT').json.labels[0]
+    assert.equal(saved.labelValue,'9.150.383.762');assert.equal(saved.sourceLabel,'Lợi nhuận gộp');assert.equal(saved.sourceBbox.x,.6)
+    viewer.readSourceEvidence=async()=>({text:'9.150.383.762 |',method:'ocr',confidence:90,words:[]});amount=null
+    d.querySelector('textarea[aria-label="Field value"]').click();await c.settle();definition.value='1';await select()
+    assert.equal(definition.value,'9.150.383.762')
+  } finally {c.dom.window.close()}
+})
+
 test('review progress and amount check are shown in Vietnamese',async()=>{
   const c=await setup('MANUAL_LABELER','Task.html',{},'','vi')
   try {
@@ -852,85 +883,72 @@ test('manager create session API error keeps modal open, preserves data, and per
     assert.equal(secondaryCalls.length,0,'No secondary API calls should occur on failure')
   } finally {c.dom.window.close()}
 })
-test('manager edit existing session members flow remains functional via PUT /api/sessions/{id}/members',async()=>{
-  const c=await setup('MANAGER','Session.html',{'/assignees':fixtures['/assignees'].map(user=>({...user,is_active:true,status:'AVAILABLE'}))})
+const editableSession={id:21,name:'API Session',description:'Old',session_type:'MANUAL',status:'ACTIVE',due_at:'2099-05-06T23:59:00',members:[
+  {id:4,username:'current_manual',role:'MANUAL_LABELER'},{id:7,username:'second_manual',role:'MANUAL_LABELER'},{id:8,username:'current_reviewer',role:'REVIEWER'},
+]}
+const editAssignees=[
+  {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
+  {id:6,username:'available_manual',role:'MANUAL_LABELER',is_active:true,status:'AVAILABLE'},
+  {id:3,username:'busy_elsewhere',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
+  {id:5,username:'available_reviewer',role:'REVIEWER',is_active:true,status:'AVAILABLE'},
+  {id:12,username:'inactive_user',role:'MANUAL_LABELER',is_active:false,status:'AVAILABLE'},
+]
+const sessionEdit=c=>{
+  const put=c.calls.find(call=>call.method==='PUT'&&call.path==='/sessions/21')
+  return put&&JSON.parse(JSON.stringify(put.json))
+}
+test('manager renames a session, extends it and replaces a member in one request',async()=>{
+  const c=await setup('MANAGER','Session.html',{'/assignees':editAssignees,'/sessions':[editableSession]})
   try {
-    const editBtn=[...c.w.document.querySelectorAll('button')].find(b=>b.textContent.trim()==='edit')
-    assert.ok(editBtn,'Edit button should exist for existing session')
-    editBtn.click();await c.settle()
-
-    const modal=c.w.document.querySelector('#modalOverlay')
-    assert.equal(modal.querySelector('h3').textContent,'Assign Users')
-    assert.equal(c.button('Save Members').textContent.trim(),'Save Members')
-
-    // Select reviewer01 (id 5) in member list
-    const reviewerCheckbox=c.w.document.querySelector('input[name="members"][value="5"]')
-    assert.ok(reviewerCheckbox,'Reviewer checkbox should exist in member list')
-    reviewerCheckbox.checked=true
-
-    c.button('Save Members').click();await c.settle()
-
-    const mutations=c.calls.filter(x=>x.method)
-    assert.ok(mutations.some(x=>x.path==='/sessions/21/members'&&x.method==='PUT'),'Must call PUT /sessions/21/members')
-    assert.ok(!mutations.some(x=>x.path==='/sessions'&&x.method==='POST'),'Must NOT call POST /sessions')
-    assert.ok(!mutations.some(x=>x.path.includes('/tasks')),'Must NOT call /tasks')
-  } finally {c.dom.window.close()}
-})
-test('Assign Users hides unavailable additions, preserves current members, and updates the selected count',async()=>{
-  const c=await setup('MANAGER','Session.html',{
-    '/assignees':[
-      {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
-      {id:6,username:'available_manual',role:'MANUAL_LABELER',is_active:true,status:'AVAILABLE'},
-      {id:3,username:'busy_elsewhere',role:'AI_LABELER',is_active:true,status:'BUSY'},
-      {id:5,username:'available_reviewer',role:'REVIEWER',is_active:true,status:'AVAILABLE'},
-      {id:12,username:'inactive_user',role:'MANUAL_LABELER',is_active:false,status:'AVAILABLE'},
-      {id:13,username:'unknown_status',role:'MANUAL_LABELER',is_active:true,status:null},
-    ],
-    '/sessions':[{...fixtures['/sessions'][0],members:[{id:4,username:'current_manual'},{id:88,username:'existing_reviewer',role:'REVIEWER'}]}],
-  })
-  try {
+    const messages=[];c.w.confirm=message=>{messages.push(message);return true}
     c.button('edit').click();await c.settle()
-    const checkbox=id=>c.w.document.querySelector(`input[name="members"][value="${id}"]`)
-    const counter=()=>[...c.w.document.querySelector('#sessionMemberAvailability').parentElement.querySelectorAll('span')].find(node=>/Selected$/.test(node.textContent))?.textContent
-    for(const id of [3,12,13])assert.equal(checkbox(id),null)
-    assert.equal(checkbox(4).checked,true,'The current session can make its own members BUSY')
-    assert.equal(checkbox(88).checked,true,'Existing members omitted from /assignees must not be silently removed')
-    assert.match(checkbox(4).parentElement.textContent,/Current member/)
-    assert.equal(counter(),'2 Selected')
-    checkbox(6).click();assert.equal(counter(),'3 Selected')
-    checkbox(6).click();assert.equal(counter(),'2 Selected')
-    checkbox(5).click();assert.equal(counter(),'3 Selected')
-    c.button('Save Members').click();await c.settle()
-    assert.deepEqual(c.errors(),[])
-    const put=c.calls.find(call=>call.method==='PUT'&&call.path==='/sessions/21/members')
-    assert.deepEqual(JSON.parse(JSON.stringify(put.json)),{userIds:[4,5,88]})
-    assert.equal(c.calls.some(call=>call.method==='POST'&&call.path==='/sessions'),false)
+    await new Promise(done=>setTimeout(done,30)) // The opening animation starts after 10 ms.
+    const doc=c.w.document,modal=doc.querySelector('#modalOverlay'),due=doc.querySelector('#sessionDueDate')
+    assert.equal(modal.querySelector('h3').textContent,'Edit Session')
+    assert.equal(due.value,'2099-05-06')
+    const options=id=>[...doc.querySelector(`#sessionReplacement${id}`).options].map(option=>option.value)
+    assert.deepEqual(options(4),['','6'],'Only available users with the same function are offered')
+    assert.deepEqual(options(8),['','5'])
+    const choose=(id,value)=>{const select=doc.querySelector(`#sessionReplacement${id}`);select.value=value;select.dispatchEvent(new c.w.Event('change',{bubbles:true}))}
+    choose(4,'6')
+    assert.equal(doc.querySelector('#sessionReplacement7').querySelector('[value="6"]').disabled,true,'One user cannot replace two members')
+    doc.querySelector('#sessionName').value=' Renamed ';due.value='2099-06-01'
+    c.button('Save Changes').click();await c.settle()
+    assert.deepEqual(c.errors(),[]);assert.equal(messages.length,1)
+    assert.deepEqual(sessionEdit(c),{name:'Renamed',description:'Old',dueAt:'2099-06-01T23:59:00',replacements:[{fromUserId:4,toUserId:6}]})
+    assert.equal(modal.classList.contains('opacity-0'),true,'The dialog closes after saving')
   } finally {c.dom.window.close()}
 })
 
-test('Assign Users refreshes availability before showing candidates',async()=>{
+test('an overdue session can be renamed without moving its due date, but not moved to another past day',async()=>{
+  const c=await setup('MANAGER','Session.html',{'/assignees':editAssignees,'/sessions':[{...editableSession,due_at:'2020-01-02T23:59:00'}]})
+  try {
+    c.w.confirm=()=>{throw new Error('Nothing to confirm without a replacement')}
+    c.button('edit').click();await c.settle()
+    const due=c.w.document.querySelector('#sessionDueDate');due.value='2020-01-03'
+    c.button('Save Changes').click();await c.settle()
+    assert.equal(sessionEdit(c),undefined);assert.match(c.w.document.querySelector('#modalOverlay').textContent,/due date cannot be in the past/)
+    due.value='2020-01-02'
+    c.button('Save Changes').click();await c.settle()
+    assert.deepEqual(sessionEdit(c),{name:'API Session',description:'Old',dueAt:null,replacements:[]})
+  } finally {c.dom.window.close()}
+})
+
+test('session editing refreshes availability before offering replacements',async()=>{
   let loads=0
   const c=await setup('MANAGER','Session.html',{
-    '/assignees':()=>{
-      loads++
-      return [
-        {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
-        {id:6,username:'newly_busy',role:'MANUAL_LABELER',is_active:true,status:loads===1?'AVAILABLE':'BUSY'},
-        {id:5,username:'newly_available',role:'REVIEWER',is_active:true,status:loads===1?'BUSY':'AVAILABLE'},
-      ]
-    },
+    '/sessions':[editableSession],
+    '/assignees':()=>{loads++;return editAssignees.map(user=>user.id===6?{...user,status:loads===1?'AVAILABLE':'BUSY'}:user)},
   })
   try {
     c.button('edit').click();await c.settle()
     assert.equal(loads,2)
-    assert.equal(c.w.document.querySelector('input[name="members"][value="6"]'),null)
-    assert.ok(c.w.document.querySelector('input[name="members"][value="5"]'))
-    assert.equal(c.w.document.querySelector('input[name="members"][value="4"]').checked,true)
-    assert.deepEqual(c.errors(),[])
+    const select=c.w.document.querySelector('#sessionReplacement4')
+    assert.equal(select.disabled,true);assert.equal(select.options[0].textContent,'No one with this role is available')
   } finally {c.dom.window.close()}
 })
 
-test('Assign Users does not open stale assignments when availability cannot be refreshed',async()=>{
+test('session editing does not open with stale availability',async()=>{
   let loads=0
   const c=await setup('MANAGER','Session.html',{
     '/assignees':()=>{if(++loads>1)throw new Error('Availability failed');return fixtures['/assignees']},
@@ -943,21 +961,35 @@ test('Assign Users does not open stale assignments when availability cannot be r
   } finally {c.dom.window.close()}
 })
 
-test('Assign Users refuses a newly selected unavailable user before sending member changes',async()=>{
-  const c=await setup('MANAGER','Session.html',{
-    '/assignees':[
-      {id:4,username:'current_manual',role:'MANUAL_LABELER',is_active:true,status:'BUSY'},
-      {id:3,username:'busy_elsewhere',role:'AI_LABELER',is_active:true,status:'BUSY'},
-    ],
-  })
+test('closed sessions can be exported but not edited',async()=>{
+  const c=await setup('MANAGER','Session.html',{'/sessions':[{...editableSession,name:'Q1/2025',status:'CLOSED'}]})
   try {
-    c.button('edit').click();await c.settle()
-    const checkbox=c.w.document.createElement('input');checkbox.type='checkbox';checkbox.name='members';checkbox.value='3';checkbox.checked=true
-    c.w.document.querySelector('#sessionMemberAvailability').parentElement.querySelector('div.max-h-48').append(checkbox)
-    c.button('Save Members').click();await c.settle()
-    assert.equal(c.calls.some(call=>call.method==='PUT'&&call.path==='/sessions/21/members'),false)
-    assert.deepEqual(c.errors(),['An assigned user is not available. Reopen Assign Users and try again.'])
-    assert.equal(c.w.document.querySelector('#modalOverlay').classList.contains('hidden'),false)
+    c.w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
+    let downloaded;c.w.HTMLAnchorElement.prototype.click=function(){downloaded=this.download}
+    assert.equal(c.button('edit'),undefined)
+    c.button('Export').click();c.button('Download Excel (.xlsx)').click();await c.settle()
+    assert.ok(c.calls.some(call=>call.path==='/sessions/21/export?format=xlsx&lang=en'&&call.blob))
+    assert.equal(downloaded,'Q1_2025.xlsx')
+    assert.equal(c.w.document.querySelector('.manual-ai-jobs-dialog'),null)
+  } finally {c.dom.window.close()}
+})
+
+test('a manager emails a new password after confirming, except for accounts that cannot receive one',async()=>{
+  const c=await setup('MANAGER','UserManagement.html',{'/users':[
+    {id:8,username:'api_user',email:'api@example.com',role:'REVIEWER',is_active:true},
+    {id:1,username:'test_user',email:'me@example.com',role:'MANAGER',is_active:true},
+    {id:9,username:'no_email',email:null,role:'REVIEWER',is_active:true},
+    {id:10,username:'locked',email:'l@example.com',role:'REVIEWER',is_active:false},
+    {id:11,username:'boss',email:'b@example.com',role:'ADMIN',is_active:true},
+  ]})
+  try {
+    let answer=false,message;c.w.confirm=value=>{message=value;return answer}
+    const button=name=>[...c.w.document.querySelectorAll('tbody tr')].find(row=>row.textContent.includes(name)).querySelector('[aria-label="Send new password"]')
+    for(const name of ['test_user','no_email','locked','boss'])assert.equal(button(name).disabled,true,name)
+    const reset=()=>c.calls.filter(call=>call.path==='/users/8/reset-password'&&call.method==='POST').length
+    button('api_user').click();await c.settle();assert.equal(reset(),0);assert.match(message,/api@example\.com/)
+    answer=true;button('api_user').click();await c.settle();assert.equal(reset(),1)
+    assert.match(c.w.document.querySelector('#apiNotice').textContent,/new password was sent/)
   } finally {c.dom.window.close()}
 })
 

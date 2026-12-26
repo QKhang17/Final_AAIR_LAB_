@@ -1,0 +1,261 @@
+[
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/permissions?role=MANAGER",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/MANAGER",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/documents",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/MANAGER",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/permissions/users/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/users/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/documents",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/users/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/profile/password",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/profile/password",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/documents",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/sessions",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/sessions/10/members",
+    "status": 409,
+    "expected": 409,
+    "pass": true
+  },
+  {
+    "method": "GET",
+    "path": "/tasks?sessionId=10",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/work-time/start",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/work-time/2/heartbeat",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "POST",
+    "path": "/work-time/2/stop",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/users/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/sessions/10",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/documents/8",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "method": "PUT",
+    "path": "/permissions/users/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  }
+]

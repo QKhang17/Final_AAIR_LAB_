@@ -55,27 +55,32 @@ export function repairOcrAmount(text) {
 
 // Rebuild visual rows from page OCR. Tesseract often splits a table into one
 // block per column, which separates each label from its amounts.
+/** Words ({x,y,w,h}) as rows from top to bottom. Tall marks, such as binding marks
+ *  or a stamp in the margin, must not pull several rows into one. */
+export function groupRows(words) {
+  const heights = words.map(word => word.h).sort((a, b) => a - b), usual = heights[Math.floor(heights.length / 2)] || 0;
+  const rows = [], center = word => word.y + word.h / 2, height = word => Math.min(word.h, usual * 1.6);
+  for (const word of words.filter(item => item.h <= usual * 2.2 || item.h < item.w).sort((a, b) => center(a) - center(b))) {
+    const row = rows.at(-1);
+    if (row && center(word) - row.middle <= Math.max(row.height, height(word)) * .5) {
+      row.words.push(word); row.middle += (center(word) - row.middle) / row.words.length; row.height = Math.max(row.height, height(word));
+    } else rows.push({ words: [word], middle: center(word), height: height(word) });
+  }
+  return rows;
+}
+
 export function ocrRows(tsv) {
   const words = String(tsv || '').split(/\r?\n/).slice(1).flatMap(row => {
     const c = row.split('\t'), confidence = Number(c[10]), text = c.slice(11).join(' ').trim();
     const [left, top, width, height] = c.slice(6, 10).map(Number);
     return c[0] === '5' && /[\p{L}\p{N}]/u.test(text) && confidence >= 0 && width > 0 && height > 0
-      ? [{ text, confidence, left, top, right: left + width, bottom: top + height, middle: top + height / 2 }] : [];
-  }).sort((a, b) => a.middle - b.middle);
-  const rows = [];
-  for (const word of words) {
-    const row = rows.at(-1), height = word.bottom - word.top;
-    if (row && word.middle - row.middle <= Math.max(row.height, height) * .5) {
-      row.words.push(word);
-      row.middle += (word.middle - row.middle) / row.words.length;
-      row.height = Math.max(row.height, height);
-    } else rows.push({ words: [word], middle: word.middle, height });
-  }
-  return rows.map(row => {
-    row.words.sort((a, b) => a.left - b.left);
+      ? [{ text, confidence, x: left, y: top, w: width, h: height }] : [];
+  });
+  return groupRows(words).map(row => {
+    row.words.sort((a, b) => a.x - b.x);
     return row.words.map((word, index) => ({
       text: word.text, confidence: word.confidence,
-      gap: index > 0 && word.left - row.words[index - 1].right > row.height * 2,
+      gap: index > 0 && word.x - row.words[index - 1].x - row.words[index - 1].w > row.height * 2,
     }));
   });
 }

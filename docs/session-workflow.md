@@ -5,8 +5,17 @@
 - Manager → User Management → Create User để cấp tài khoản theo vai trò. Hệ thống gửi thông tin đăng nhập đến email đã nhập. Cần cấu hình SMTP trước khi tạo.
 - Manager → Documents để tải PDF lên, sau đó Session → Create Session để chọn tài liệu, loại phiên, người phụ trách và hạn hoàn thành.
 - Trong danh sách Session, chọn AI results để xem trạng thái xử lý và thử lại tài liệu bị lỗi.
+- Trong danh sách Session, biểu tượng sửa mở Edit Session để đổi tên, mô tả, hạn hoàn thành và thay người khi phiên chưa đóng. Việc chưa duyệt (giá trị đã lưu, bản nháp, việc đã nộp) chuyển sang người mới; kết quả đã duyệt vẫn ghi tên người đã làm. Người bị thay được trả về trạng thái rảnh. Không thay được người gán nhãn khi AI đang xử lý tài liệu của họ.
+- Export trong danh sách Session tải kết quả đã duyệt ra Excel (tổng hợp và chi tiết) hoặc CSV. Phiên Manual lấy giá trị cuối của Reviewer, phiên AI lấy giá trị đã nộp và được Result Analyst hoàn tất. Tài liệu chưa duyệt vẫn được liệt kê nhưng để trống. Hệ thống không tự quy đổi đơn vị: giá trị kiểu "5 triệu" được giữ dạng chữ.
 - AI Labeler và Manual Labeler → Overview hiển thị công việc và Session history. Chọn View session để xem tài liệu và trạng thái của phiên cũ.
 - Trong Task, mở Edit Definition rồi bôi đen văn bản trên PDF. Nội dung được điền vào Definition và hiển thị cạnh nguồn để đối chiếu. Chọn Save để lưu kết quả, hoặc Bỏ thay đổi để xóa bản nháp.
+
+## Mật khẩu
+
+- Khi quên mật khẩu, người dùng nhờ Manager hoặc Admin bấm Send new password trong User Management. Hệ thống gửi mật khẩu tạm qua email; nếu gửi lỗi, mật khẩu cũ vẫn dùng được. Chỉ Admin cấp lại được cho tài khoản Admin.
+- Tài khoản mới tạo hoặc vừa được cấp lại phải đặt mật khẩu riêng ở lần đăng nhập đầu trước khi dùng các chức năng khác.
+- Mọi vai trò đổi mật khẩu tại menu tài khoản → Change password. Mỗi lần đổi hoặc cấp lại sẽ đăng xuất các phiên đăng nhập khác của tài khoản.
+- Liên kết đăng nhập trong email lấy từ địa chỉ đầu tiên của cấu hình `app.cors.allowed-origin`.
 
 ## Xử lý và lưu trữ
 

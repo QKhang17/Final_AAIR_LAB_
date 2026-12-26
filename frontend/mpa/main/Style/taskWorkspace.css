@@ -706,6 +706,10 @@ body.task-workspace-resizing iframe#pdfViewer {
 .annotation-verify-summary, .annotation-check { margin:0; font-size:13px; line-height:1.45; }
 .annotation-check { padding:6px 9px; border-radius:6px; background:#ecfdf3; color:#065f46; }
 .annotation-check[data-state="warning"] { background:#fef3c7; color:#78350f; }
+.ai-task-page .annotation-field-card--legacy .annotation-field-card__meta .annotation-page-chip { display:inline-flex!important; flex:none; order:3; white-space:nowrap; padding:3px 9px; border:0; border-radius:999px; color:#0b2cb1; background:#e6f2fe; font-size:11px; font-weight:700; }
+.ai-task-page .annotation-field-card--legacy .annotation-field-card__meta .annotation-page-input { width:76px; }
+.ai-task-page .annotation-field-card--legacy .annotation-field-card__meta .annotation-source-mark { flex:none; order:4; white-space:nowrap; }
+.annotation-use-value { display:block; margin-top:6px; border:1px solid #b45309; border-radius:6px; padding:5px 10px; background:#fff; color:#78350f; font-size:13px; font-weight:600; cursor:pointer; }
 .annotation-verify-summary[data-state="match"] { color:#087e57; }
 .annotation-verify-summary[data-state="warning"] { color:#92400e; font-weight:650; }
 .annotation-check[hidden], .annotation-verify-summary[hidden] { display:none!important; }

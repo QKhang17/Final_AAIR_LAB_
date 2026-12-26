@@ -1,0 +1,76 @@
+[
+  {
+    "name": "guest GET protected",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "CSRF missing on login",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "user login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "access cookie flags",
+    "pass": true,
+    "secureFlag": false
+  },
+  {
+    "name": "low role permission update",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "low role account update",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "CSRF missing on protected write",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "logout",
+    "status": 204,
+    "expected": 204,
+    "pass": true
+  },
+  {
+    "name": "revoked cookie rejected",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "manager login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "invalid PDF magic",
+    "status": 400,
+    "expected": 400,
+    "pass": true
+  },
+  {
+    "name": "valid logins before IP throttle",
+    "statuses": {
+      "200": 58,
+      "429": 1
+    },
+    "pass": false,
+    "expected": "successful logins should not exhaust a failed-attempt limit"
+  }
+]

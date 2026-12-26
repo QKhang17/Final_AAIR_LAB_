@@ -1,0 +1,1874 @@
+[
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "ADMIN",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 404
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 404
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 404
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANAGER",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "USER",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 404
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 404
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 404
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 404
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "MANUAL_LABELER",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 404
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 404
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 404
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 404
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 404
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 404
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 404
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "REVIEWER",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 200
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 403
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "RESULT_ANALYST",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/profile/password",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/permissions/{role}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/permissions/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/users",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/users/{id}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/documents",
+    "status": 500
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/documents/{id}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "template": "/documents/{id}",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/sessions",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "template": "/sessions/{id}",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/sessions/{id}/members",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PATCH",
+    "template": "/sessions/{id}/status",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/sessions/{id}/ai-jobs/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/sessions/{id}/manual-ai/{documentId}/retry",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/tasks",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/tasks/{id}/assignment",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/tasks/{id}/start",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/tasks/{id}/run-ai",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/tasks/{id}/labels",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/tasks/{id}/manual-draft",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/tasks/{id}/result-draft",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "template": "/tasks/{id}/result-draft",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/tasks/{id}/submit",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/tasks/{id}/review",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PATCH",
+    "template": "/tasks/{id}/sections/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/work-time/start",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/work-time/{id}/heartbeat",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/work-time/{id}/stop",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/review-cases",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/review-cases/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/review-cases/{id}/complete",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/analysis/tasks/{id}/fields/{fieldKey}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/analysis/complete",
+    "status": 403
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/terms",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/terms/{id}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "template": "/terms/{id}",
+    "status": 404
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "template": "/prompts",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "template": "/prompts/{id}",
+    "status": 400
+  },
+  {
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "template": "/prompts/{id}",
+    "status": 403
+  }
+]

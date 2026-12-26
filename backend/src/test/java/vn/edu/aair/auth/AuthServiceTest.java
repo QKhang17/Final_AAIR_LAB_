@@ -27,20 +27,24 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private AccountSecurity accountSecurity;
+
     private BCryptPasswordEncoder passwordEncoder;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder(4);
-        authService = new AuthService(userRepository, passwordEncoder, jwtService);
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, accountSecurity);
     }
 
     @Test
     void loginReturnsTokenAndRoleRouteForValidCredentials() {
         User user = activeUser("terminology01", "Term@123", "TERMINOLOGY");
         when(userRepository.findByUsernameIgnoreCase("terminology01")).thenReturn(Optional.of(user));
-        when(jwtService.generateToken(user)).thenReturn("signed-token");
+        when(accountSecurity.state(1L)).thenReturn(new AccountSecurity.State(3, false));
+        when(jwtService.generateToken(user, 3)).thenReturn("signed-token");
         when(jwtService.getExpirationMs()).thenReturn(28_800_000L);
 
         LoginResponse response = authService.login(new LoginRequest("terminology01", "Term@123"));
@@ -55,13 +59,23 @@ class AuthServiceTest {
     void loginReturnsAdminDashboardForAdminAccount() {
         User user = activeUser("admin01", "Admin@123", "ADMIN");
         when(userRepository.findByUsernameIgnoreCase("admin01")).thenReturn(Optional.of(user));
-        when(jwtService.generateToken(user)).thenReturn("signed-token");
+        when(accountSecurity.state(1L)).thenReturn(new AccountSecurity.State(3, false));
+        when(jwtService.generateToken(user, 3)).thenReturn("signed-token");
         when(jwtService.getExpirationMs()).thenReturn(28_800_000L);
 
         LoginResponse response = authService.login(new LoginRequest("admin01", "Admin@123"));
 
         assertEquals("ADMIN", response.user().role());
         assertEquals("/main/HTML/Admin/Dashboard.html", response.user().redirectPath());
+    }
+
+    @Test
+    void loginTellsTheClientThatATemporaryPasswordMustBeChanged() {
+        User user = activeUser("reviewer01", "Review@123", "REVIEWER");
+        when(userRepository.findByUsernameIgnoreCase("reviewer01")).thenReturn(Optional.of(user));
+        when(accountSecurity.state(1L)).thenReturn(new AccountSecurity.State(1, true));
+
+        assertTrue(authService.login(new LoginRequest("reviewer01", "Review@123")).user().mustChangePassword());
     }
 
     @Test

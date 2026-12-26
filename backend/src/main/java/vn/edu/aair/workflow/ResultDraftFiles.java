@@ -73,6 +73,17 @@ public class ResultDraftFiles {
         }
     }
 
+    /** Hands an unsaved draft to the user who takes over the task. */
+    public synchronized void move(long taskId, long fromUserId, long toUserId) {
+        Path source = file(taskId, fromUserId);
+        if (!Files.exists(source)) return;
+        try {
+            Files.move(source, file(taskId, toUserId), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException error) {
+            LOG.warn("Could not hand over the draft of task {}", taskId, error);
+        }
+    }
+
     /** Remove the private drafts of a task after its database deletion commits. */
     public synchronized void deleteTask(long taskId) {
         if(taskId<=0) throw new IllegalArgumentException("Invalid draft identity");

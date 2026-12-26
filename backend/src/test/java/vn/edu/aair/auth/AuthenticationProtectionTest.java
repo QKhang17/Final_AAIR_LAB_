@@ -1,15 +1,28 @@
 package vn.edu.aair.auth;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import vn.edu.aair.accounts.User;
+import vn.edu.aair.accounts.UserRepository;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,11 +87,68 @@ class AuthenticationProtectionTest {
         user.setRole("REVIEWER");
         user.setIsActive(true);
 
-        String first = service.generateToken(user);
-        String second = service.generateToken(user);
-        assertTrue(service.isTokenValid(first, user));
+        String first = service.generateToken(user, 0);
+        String second = service.generateToken(user, 0);
+        assertTrue(service.isTokenValid(first, user, 0));
         service.revoke(first);
-        assertFalse(service.isTokenValid(first, user));
-        assertTrue(service.isTokenValid(second, user));
+        assertFalse(service.isTokenValid(first, user, 0));
+        assertTrue(service.isTokenValid(second, user, 0));
+    }
+
+    @Test
+    void aPasswordChangeInvalidatesEveryOlderToken() {
+        var db = mock(JdbcTemplate.class);
+        when(db.queryForObject(startsWith("SELECT EXISTS"), eq(Boolean.class), anyString())).thenReturn(false);
+        String secret = "x".repeat(32);
+        var service = new JwtService(secret, 60_000, new JwtRevocationService(db));
+        var user = new User();
+        user.setUsername("reviewer");
+        user.setRole("REVIEWER");
+        user.setIsActive(true);
+
+        String before = service.generateToken(user, 0);
+        String after = service.generateToken(user, 1);
+        assertFalse(service.isTokenValid(before, user, 1));
+        assertTrue(service.isTokenValid(after, user, 1));
+
+        // Tokens from before the upgrade carry no version and stay valid until the first password change.
+        String legacy = Jwts.builder().id("legacy").subject("reviewer").claim("role", "REVIEWER")
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
+        assertTrue(service.isTokenValid(legacy, user, 0));
+        assertFalse(service.isTokenValid(legacy, user, 1));
+    }
+
+    @Test
+    void aTemporaryPasswordOnlyAllowsChangingIt() throws Exception {
+        var jwt = mock(JwtService.class);
+        var users = mock(UserRepository.class);
+        var security = mock(AccountSecurity.class);
+        var user = new User();
+        user.setId(7L);
+        user.setUsername("reviewer");
+        user.setRole("REVIEWER");
+        when(jwt.extractUsername("token")).thenReturn("reviewer");
+        when(users.findByUsernameIgnoreCase("reviewer")).thenReturn(Optional.of(user));
+        when(security.state(7L)).thenReturn(new AccountSecurity.State(1, true));
+        when(jwt.isTokenValid("token", user, 1)).thenReturn(true);
+        var filter = new JwtAuthenticationFilter(jwt, users, security, new ObjectMapper().findAndRegisterModules());
+
+        try {
+            for (var expected : Map.of("/api/tasks", 403, "/api/profile", 403, "/api/profile/password", 200, "/api/auth/me", 200).entrySet()) {
+                SecurityContextHolder.clearContext();
+                var request = new MockHttpServletRequest("GET", expected.getKey());
+                request.setServletPath(expected.getKey());
+                request.setCookies(new Cookie(AccessCookie.NAME, "token"));
+                var response = new MockHttpServletResponse();
+                var chain = new MockFilterChain();
+                filter.doFilter(request, response, chain);
+                assertEquals(expected.getValue(), response.getStatus(), expected.getKey());
+                assertEquals(expected.getValue() == 200, chain.getRequest() != null, expected.getKey());
+                if (expected.getValue() == 403) assertTrue(response.getContentAsString().contains("PASSWORD_CHANGE_REQUIRED"));
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }

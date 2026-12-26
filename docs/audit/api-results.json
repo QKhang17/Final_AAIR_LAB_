@@ -1,0 +1,3195 @@
+[
+  {
+    "name": "login",
+    "role": "ADMIN",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "USER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "AI_LABELER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "MANUAL_LABELER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "MANUAL_2",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "REVIEWER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "RESULT_ANALYST",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "login",
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/auth/logout",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/profile",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/profile/password",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/users",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/roles",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/permissions/ADMIN",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/permissions/users/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/users",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/users/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/documents",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/documents",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/documents/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "DELETE",
+    "path": "/documents/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/sessions",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "DELETE",
+    "path": "/sessions/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/sessions/999999/members",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PATCH",
+    "path": "/sessions/999999/status",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/sessions/999999/ai-jobs/999999/retry",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/sessions/999999/manual-ai/999999/retry",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/tasks",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/tasks/999999/assignment",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/tasks/999999/start",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/tasks/999999/run-ai",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/tasks/999999/labels",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/tasks/999999/manual-draft",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/tasks/999999/result-draft",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "DELETE",
+    "path": "/tasks/999999/result-draft",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/tasks/999999/submit",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/tasks/999999/review",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PATCH",
+    "path": "/tasks/999999/sections/REVENUE",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/work-time/start",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/work-time/999999/heartbeat",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/work-time/999999/stop",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/review-cases",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/review-cases/999999/fields/REVENUE",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/review-cases/999999/complete",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/analysis/tasks/999999/fields/REVENUE",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/analysis/complete",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/terms",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/terms",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/terms/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "DELETE",
+    "path": "/terms/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/prompts",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "PUT",
+    "path": "/prompts/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "DELETE",
+    "path": "/prompts/999999",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "guest protected endpoint",
+    "role": "GUEST",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 401,
+    "expected": 401,
+    "pass": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/users",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/roles",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/users",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/roles",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "USER",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "MANUAL_2",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/profile",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/account-roles",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/permissions/users/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/assignees",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/documents",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/documents/page",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/documents/999999/file",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/sessions/page",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/sessions/999999/manual-ai",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/sessions/999999/ai-jobs",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/tasks",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/tasks/999999",
+    "status": 404,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/tasks/999999/ai-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/tasks/999999/manual-results",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/session-completion",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/tasks/999999/ai-jobs/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/review-cases",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/review-cases/999999",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/term-audit-logs",
+    "status": 200,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/prompts/options",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/prompts/system-default",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "read access observation",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/statistics",
+    "status": 403,
+    "observation": true
+  },
+  {
+    "name": "restricted read",
+    "role": "USER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "USER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "expected": 403,
+    "pass": false
+  },
+  {
+    "name": "restricted read",
+    "role": "USER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "expected": 403,
+    "pass": false
+  },
+  {
+    "name": "restricted read",
+    "role": "MANUAL_LABELER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "expected": 403,
+    "pass": false
+  },
+  {
+    "name": "restricted read",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "expected": 403,
+    "pass": false
+  },
+  {
+    "name": "restricted read",
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 200,
+    "expected": 403,
+    "pass": false
+  },
+  {
+    "name": "restricted read",
+    "role": "RESULT_ANALYST",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/users",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/permissions?role=ADMIN",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "restricted read",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/audit-logs",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "name": "invalid login",
+    "role": "GUEST",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 401,
+    "expected": [
+      401,
+      429
+    ],
+    "pass": true
+  },
+  {
+    "name": "invalid term",
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "path": "/terms",
+    "status": 400,
+    "expected": 400,
+    "pass": true
+  },
+  {
+    "name": "invalid document page",
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/page?page=-1&size=0",
+    "status": 400,
+    "expected": [
+      200,
+      400
+    ],
+    "pass": true
+  },
+  {
+    "name": "create term",
+    "role": "TERMINOLOGY",
+    "method": "POST",
+    "path": "/terms",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "name": "update term",
+    "role": "TERMINOLOGY",
+    "method": "PUT",
+    "path": "/terms/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "reload terms",
+    "role": "TERMINOLOGY",
+    "method": "GET",
+    "path": "/terms",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "term persisted",
+    "role": "TERMINOLOGY",
+    "pass": true
+  },
+  {
+    "name": "delete term",
+    "role": "TERMINOLOGY",
+    "method": "DELETE",
+    "path": "/terms/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "create prompt",
+    "role": "AI_LABELER",
+    "method": "POST",
+    "path": "/prompts",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "name": "update prompt",
+    "role": "AI_LABELER",
+    "method": "PUT",
+    "path": "/prompts/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "reload prompts",
+    "role": "AI_LABELER",
+    "method": "GET",
+    "path": "/prompts",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "delete prompt",
+    "role": "AI_LABELER",
+    "method": "DELETE",
+    "path": "/prompts/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "create account with local SMTP sink",
+    "role": "ADMIN",
+    "method": "POST",
+    "path": "/users",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "name": "duplicate account rejected",
+    "role": "ADMIN",
+    "method": "POST",
+    "path": "/users",
+    "status": 409,
+    "expected": 409,
+    "pass": true
+  },
+  {
+    "name": "deactivate account",
+    "role": "ADMIN",
+    "method": "PUT",
+    "path": "/users/11",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "reload account list",
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/users",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "name": "account change persisted",
+    "role": "ADMIN",
+    "pass": true
+  }
+]

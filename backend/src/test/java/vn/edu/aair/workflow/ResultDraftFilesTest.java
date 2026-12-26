@@ -23,6 +23,15 @@ class ResultDraftFilesTest {
     }
 
     @Test
+    void handsADraftOverToTheNewAssignee() {
+        var files=new ResultDraftFiles(folder.toString(),new ObjectMapper());
+        files.write(31,4,7,List.of());
+        files.move(31,4,9); files.move(32,4,9);
+        assertNull(files.read(31,4)); assertNull(files.read(32,9));
+        assertEquals(7,((Number)files.read(31,9).get("revision")).intValue());
+    }
+
+    @Test
     void recoversUnsavedEditForSameUserAndTaskAndDeletesOnlyThatDraft() {
         var files = new ResultDraftFiles(folder.toString(), new ObjectMapper());
         var label = new WorkspaceRequests.DraftLabel("Revenue", "123", 5,

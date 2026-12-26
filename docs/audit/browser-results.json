@@ -1,0 +1,3991 @@
+{
+  "results": [
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/contactus.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/contactus.html",
+      "title": "Contact Us | KDAI Lab",
+      "controls": 10,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "homeMenuToggle",
+          "label": "Open navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "fullName",
+          "label": "Enter your name",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "emailAddress",
+          "label": "you@example.com",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "inquiryType",
+          "label": "Select an inquiry type\nGeneral\nResearch collaboration\nDatasets & benchmarks",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "subject",
+          "label": "What is your inquiry about?",
+          "disabled": false
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "messageBody",
+          "label": "Write your message or project abstract...",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "submitContactBtn",
+          "label": "Send message",
+          "disabled": false
+        }
+      ],
+      "forms": 1,
+      "body": "Skip to content\nOpen workspace\nEN\n\nCONTACT\n\nLet's connect with the lab.\n\nHave questions about our re"
+    },
+    {
+      "role": "GUEST",
+      "path": "/main/HTML/Home/contactus.html",
+      "check": "select and restore",
+      "label": "inquiryType",
+      "pass": true
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/home.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/home.html",
+      "title": "KDAI Lab | Human Expertise. Better AI Data.",
+      "controls": 4,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "homeMenuToggle",
+          "label": "Open navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOpen workspace\nEN\n\nKNOWLEDGE DISCOVERY & DATA-CENTRIC AI LAB\n\nExpert knowledge.\nBett"
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/privacy.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/privacy.html",
+      "title": "Privacy Policy | KDAI Lab",
+      "controls": 1,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Open workspace\nEN\nPrivacy Policy\n\nLearn how KDAI collects, uses, protects, and manages information w"
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/researchpaper.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/researchpaper.html",
+      "title": "Research & Publications | KDAI Lab",
+      "controls": 4,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "homeMenuToggle",
+          "label": "Open navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOpen workspace\nEN\n\nRESEARCH\n\nResearch & Publications\n\nThis page lists verified links"
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/researchtasks.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/researchtasks.html",
+      "title": "Research Studies | KDAI Lab",
+      "controls": 4,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "homeMenuToggle",
+          "label": "Open navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOpen workspace\nEN\n\nRESEARCH STUDIES\n\nOur research.\n\nResearch information is currentl"
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/service.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/service.html",
+      "title": "Terms of Service | KDAI Lab",
+      "controls": 2,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "print\nPrint Terms Document",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Open workspace\nEN\nTerms of Service\n\nPlease review these terms before accessing or using the KDAI Lab"
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/signIn.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/signIn.html",
+      "title": "Sign in | KDAI Lab",
+      "controls": 5,
+      "controlList": [
+        {
+          "tag": "INPUT",
+          "id": "username",
+          "label": "Enter your username",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "password",
+          "label": "Enter your password",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "passwordToggle",
+          "label": "Show password",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Sign in\n→",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 1,
+      "body": "KDAI Lab\nWelcome back\n\nSign in to your annotation workspace.\n\nUSERNAME\nPASSWORD\nShow\nSign in\n→\n\nNeed"
+    },
+    {
+      "role": "GUEST",
+      "path": "/main/HTML/Home/signIn.html",
+      "check": "safe UI click",
+      "label": "Show password",
+      "pass": true
+    },
+    {
+      "role": "GUEST",
+      "requestedPath": "/main/HTML/Home/team.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Home/team.html",
+      "title": "Team & Research | KDAI Lab",
+      "controls": 4,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "homeMenuToggle",
+          "label": "Open navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOpen workspace\nEN\n\nACADEMIC LEADERSHIP & RESEARCH TEAM\n\nTeam & Leadership\n\nMeet the "
+    },
+    {
+      "role": "ADMIN",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "ADMIN"
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 12,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminTimeFilter",
+          "label": "Time period",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "adminAuditSearch",
+          "label": "Search activities...",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminAuditUser",
+          "label": "Filter by user",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminAuditAction",
+          "label": "Filter by action",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View Full Audit",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nGood Morning, qa_admin\n\nSy"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/Dashboard.html",
+      "check": "search input and reset",
+      "label": "Search activities...",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/Dashboard.html",
+      "check": "select and restore",
+      "label": "adminTimeFilter",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/LogView.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/LogView.html",
+      "title": "Audit Log View",
+      "controls": 36,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "auditLogSearch",
+          "label": "Search ...",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nDOCUMENT\nRESULT_ANALYSIS\nREVIEW_CASE\nSESSION\nTASK",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nCOMPLETE\nCREATE\nRESOLVE_FIELD\nSAVE_LABELS\nSAVE_MANUAL_DRAFT\nSTART\nSTATUS_CLO",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "adminRefreshLog",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Previous page",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Next page",
+          "disabled": true
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nAudit logs\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nsearch\nResource:\nAll\nDOC"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/LogView.html",
+      "check": "search input and reset",
+      "label": "Search ...",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/LogView.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/ManagerManagement.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/ManagerManagement.html",
+      "title": "Manager Management",
+      "controls": 30,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Search users…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nADMIN\nAI_LABELER\nMANAGER\nMANUAL_LABELER\nRESULT_ANALYST\nREVIEWER\nTERMINOLOGY\n",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nACTIVE\nINACTIVE",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "add\nNew",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Activate user",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nUsers\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nsearch\nRole:\nAll\nADMIN\nAI_LAB"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/ManagerManagement.html",
+      "check": "search input and reset",
+      "label": "Search users…",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/ManagerManagement.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/ManagerManagement.html",
+      "check": "open create form",
+      "label": "New",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/PermissionManagement.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/PermissionManagement.html",
+      "title": "Permission Management",
+      "controls": 59,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "permissionToolbarSave",
+          "label": "save\nSave Changes",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "permissionRoleTab",
+          "label": "By role",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "permissionUserTab",
+          "label": "By user",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "permissionRoleSearch",
+          "label": "Search roles...",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "shield_person\nAdministrator\nManage security and system operations\ncheck_circle\n1",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "manage_accounts\nManager\nManage documents, sessions, and labeling progress\n1 memb",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "dictionary\nTerminology\nMaintain the shared terminology base\n1 members\nDefault pe",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "No access",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View only",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Full access",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all READ permissions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all WRITE permissions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all EXECUTE permissions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all DELETE permissions",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "expand_more\nSYSTEM ADMINISTRATION",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group System administration READ",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group System administration WRITE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group System administration EXECUTE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group System administration DELETE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Dashboard",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Dashboard",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for User Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read User Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Write User Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Execute User Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Delete User Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Permission Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Permission Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Write Permission Management",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Audit Logs",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Audit Logs",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "expand_more\nLABELING OPERATIONS",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group Labeling operations READ",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group Labeling operations WRITE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group Labeling operations EXECUTE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select group Labeling operations DELETE",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Documents",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Documents",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Write Documents",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Delete Documents",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Sessions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Sessions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Write Sessions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Execute Sessions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Delete Sessions",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Write Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Execute Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Select all permissions for Statistics",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Read Statistics",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Execute Statistics",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nPermissions\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nsave\nSave Changes\n\nSECU"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/PermissionManagement.html",
+      "check": "search input and reset",
+      "label": "Search roles...",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/SystemMonitoring.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/SystemMonitoring.html",
+      "title": "System Monitoring",
+      "controls": 7,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "refresh\nRefresh",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nSystem monitoring\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nGood Morning, qa_"
+    },
+    {
+      "role": "ADMIN",
+      "requestedPath": "/main/HTML/Admin/Task.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Admin/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 12,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminTimeFilter",
+          "label": "Time period",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "adminAuditSearch",
+          "label": "Search activities...",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminAuditUser",
+          "label": "Filter by user",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "adminAuditAction",
+          "label": "Filter by action",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View Full Audit",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nUsers\nPermissions\nAudit logs\nMore\nGood Morning, qa_admin\n\nSy"
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/Task.html",
+      "check": "search input and reset",
+      "label": "Search activities...",
+      "pass": true
+    },
+    {
+      "role": "ADMIN",
+      "path": "/main/HTML/Admin/Task.html",
+      "check": "select and restore",
+      "label": "adminTimeFilter",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "MANAGER"
+    },
+    {
+      "role": "MANAGER",
+      "requestedPath": "/main/HTML/Manager/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Manager/Dashboard.html",
+      "title": "Manager Dashboard",
+      "controls": 8,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "managerTimeFilter",
+          "label": "Time range",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "managerRefresh",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nDocuments\nSessions\nTeam\nMore\nGood Morning, qa_manager\nAll ti"
+    },
+    {
+      "role": "MANAGER",
+      "requestedPath": "/main/HTML/Manager/DocumentManagement.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Manager/DocumentManagement.html",
+      "title": "Document Management",
+      "controls": 13,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Search documents…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nPDF",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "uploadDocumentsButton",
+          "label": "upload_file\nUpload Document",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "saveDocumentsButton",
+          "label": "save\nSave",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Delete",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nDocuments\nQA\nEN\nOverview\nDocuments\nSessions\nTeam\nMore\nsearch\nCategory:\nAll\nPDF\nuploa"
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/DocumentManagement.html",
+      "check": "search input and reset",
+      "label": "Search documents…",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/DocumentManagement.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/DocumentManagement.html",
+      "check": "open file chooser",
+      "label": "Upload Document",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "requestedPath": "/main/HTML/Manager/Session.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Manager/Session.html",
+      "title": "Session",
+      "controls": 18,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "sessionSearch",
+          "label": "Search sessions…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nActive\nDraft\nClosed",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "add\nNew Session",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "AI results",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Close",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "delete",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Tasks",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "AI results",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "delete",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nSessions\nQA\nEN\nOverview\nDocuments\nSessions\nTeam\nMore\nfilter_list\nStatus:\nAll\nActive\n"
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/Session.html",
+      "check": "search input and reset",
+      "label": "Search sessions…",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/Session.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/Session.html",
+      "check": "open create form",
+      "label": "New Session",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "requestedPath": "/main/HTML/Manager/Statistics.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Manager/Statistics.html",
+      "title": "Statistics",
+      "controls": 14,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "statsSession",
+          "label": "All sessions\nqa_e2e_audit_ai\nqa_e2e_audit_manual",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "statsMode",
+          "label": "All modes\nManual\nAI-assisted",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "exportStatistics",
+          "label": "Export statistics",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "reviewLeft",
+          "label": "Select task\nqa_e2e_audit_report_updated · qa_manual_2 · #8\nqa_e2e_audit_report_u",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "reviewRight",
+          "label": "Select task\nqa_e2e_audit_report_updated · qa_manual_2 · #8\nqa_e2e_audit_report_u",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "reviewerSelect",
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "reviewDue",
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Create review case",
+          "disabled": false
+        }
+      ],
+      "forms": 1,
+      "body": "Skip to content\nStatistics\nQA\nEN\nOverview\nDocuments\nSessions\nTeam\nMore\n\nOPERATIONS\n\nStatistics\n\nCoor"
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/Statistics.html",
+      "check": "select and restore",
+      "label": "statsSession",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "requestedPath": "/main/HTML/Manager/UserManagement.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/Manager/UserManagement.html",
+      "title": "User Management",
+      "controls": 33,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Search..",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nAI_LABELER\nMANAGER\nMANUAL_LABELER\nRESULT_ANALYST\nREVIEWER\nTERMINOLOGY\nUSER",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All\nACTIVE\nINACTIVE",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "add\nNew User",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Deactivate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Activate user",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "chevron_left",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "1",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "chevron_right",
+          "disabled": true
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nTeam\nQA\nEN\nOverview\nDocuments\nSessions\nTeam\nMore\nfilter_list\nRole:\nAll\nAI_LABELER\nMA"
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/UserManagement.html",
+      "check": "search input and reset",
+      "label": "Search..",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/UserManagement.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "MANAGER",
+      "path": "/main/HTML/Manager/UserManagement.html",
+      "check": "open create form",
+      "label": "New User",
+      "pass": true
+    },
+    {
+      "role": "USER",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "USER"
+    },
+    {
+      "role": "USER",
+      "requestedPath": "/main/HTML/User/Basic/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/Basic/Dashboard.html",
+      "title": "User Dashboard | KDAI Lab",
+      "controls": 6,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nMy workspace\nQA\nEN\nMy workspace\nMore\nMy workspace\n\nRead-only overview of the tasks a"
+    },
+    {
+      "role": "AI_LABELER",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "AI_LABELER"
+    },
+    {
+      "role": "AI_LABELER",
+      "requestedPath": "/main/HTML/User/AILabeling/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/AILabeling/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 8,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "refreshDashboard",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View session",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nMy tasks\nAI extraction\nPrompts\nMore\nGood Morning, qa_ai_labe"
+    },
+    {
+      "role": "AI_LABELER",
+      "requestedPath": "/main/HTML/User/AILabeling/Prompt.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/AILabeling/Prompt.html",
+      "title": "Prompt Management",
+      "controls": 12,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Search ...",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "All",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "promptNewButton",
+          "label": "add\nNew Prompt",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "chevron_left",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "1",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "chevron_right",
+          "disabled": true
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nPrompts\nQA\nEN\nOverview\nMy tasks\nAI extraction\nPrompts\nMore\nsearch\nModel:\nAll\nadd\nNew"
+    },
+    {
+      "role": "AI_LABELER",
+      "path": "/main/HTML/User/AILabeling/Prompt.html",
+      "check": "search input and reset",
+      "label": "Search ...",
+      "pass": true
+    },
+    {
+      "role": "AI_LABELER",
+      "path": "/main/HTML/User/AILabeling/Prompt.html",
+      "check": "open create form",
+      "label": "New Prompt",
+      "pass": true
+    },
+    {
+      "role": "AI_LABELER",
+      "requestedPath": "/main/HTML/User/AILabeling/Task.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/AILabeling/Task.html",
+      "title": "qa_e2e_audit_report_updated — SUBMITTED",
+      "controls": 29,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open task documents",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": null,
+          "label": "Choose Model\nGemini\nClaude\nChatGPT\nGroq",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "runAiButton",
+          "label": "Run AI",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "taskSaveButton",
+          "label": "Save",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Submit Task",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "PDF document",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Results",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "aiPromptSelect",
+          "label": "System default prompt",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Field name",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Field name",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Field name",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Field name",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Field name",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nAI extraction\nQA\nEN\nOverview\nMy tasks\nAI extraction\nPrompts\nMore\nqa_e2e_audit_ai\n1/1"
+    },
+    {
+      "role": "AI_LABELER",
+      "path": "/main/HTML/User/AILabeling/Task.html",
+      "check": "select and restore",
+      "label": "select",
+      "pass": true
+    },
+    {
+      "role": "AI_LABELER",
+      "requestedPath": "/main/HTML/User/AILabeling/ViewAll.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/AILabeling/ViewAll.html",
+      "title": "View All Session",
+      "controls": 9,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "taskSearch",
+          "label": "Search tasks…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "taskSessionFilter",
+          "label": "All\nqa_e2e_audit_ai",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Clear filter: qa_e2e_audit_ai",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nMy tasks\nQA\nEN\nOverview\nMy tasks\nAI extraction\nPrompts\nMore\nsearch\nSession:\nAll\nqa_e"
+    },
+    {
+      "role": "AI_LABELER",
+      "path": "/main/HTML/User/AILabeling/ViewAll.html",
+      "check": "search input and reset",
+      "label": "Search tasks…",
+      "pass": true
+    },
+    {
+      "role": "AI_LABELER",
+      "path": "/main/HTML/User/AILabeling/ViewAll.html",
+      "check": "select and restore",
+      "label": "taskSessionFilter",
+      "pass": true
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "MANUAL_LABELER"
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "requestedPath": "/main/HTML/User/ManualLabeling/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualLabeling/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 9,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "continueLastSession",
+          "label": "No task in progress",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "refreshDashboard",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "View session",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nMy tasks\nWorking session\nMore\nGood Morning, qa_manual_labele"
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "path": "/main/HTML/User/ManualLabeling/navbar.html",
+      "check": "fragment",
+      "blocked": "HTML fragment, no standalone route"
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "requestedPath": "/main/HTML/User/ManualLabeling/Task.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualLabeling/Task.html",
+      "title": "qa_e2e_audit_report_updated — APPROVED",
+      "controls": 31,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open task documents",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "taskSaveButton",
+          "label": "Save",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Submit Task",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "PDF document",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Annotations",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Confirm (Enter)",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Go to the source page in the PDF",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Confirm (Enter)",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Go to the source page in the PDF",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Confirm (Enter)",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Go to the source page in the PDF",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Confirm (Enter)",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Go to the source page in the PDF",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Confirm (Enter)",
+          "disabled": true
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": null,
+          "label": "Field value",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Go to the source page in the PDF",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Source Page",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nWorking session\nQA\nEN\nOverview\nMy tasks\nWorking session\nMore\nqa_e2e_audit_manual\n1/1"
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "requestedPath": "/main/HTML/User/ManualLabeling/ViewAll.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualLabeling/ViewAll.html",
+      "title": "My Tasks",
+      "controls": 11,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "taskSearch",
+          "label": "Search tasks…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "taskSessionFilter",
+          "label": "All\nqa_e2e_audit_manual",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "taskStatusFilter",
+          "label": "All\nPending\nIn progress\nSubmitted\nApproved\nReturned",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "taskSortSelect",
+          "label": "Priority\nDue date\nStatus",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Clear filter: qa_e2e_audit_manual",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nMy tasks\nQA\nEN\nOverview\nMy tasks\nWorking session\nMore\nMy Tasks\nsearch\nSession:\nAll\nq"
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "path": "/main/HTML/User/ManualLabeling/ViewAll.html",
+      "check": "search input and reset",
+      "label": "Search tasks…",
+      "pass": true
+    },
+    {
+      "role": "MANUAL_LABELER",
+      "path": "/main/HTML/User/ManualLabeling/ViewAll.html",
+      "check": "select and restore",
+      "label": "taskSessionFilter",
+      "pass": true
+    },
+    {
+      "role": "REVIEWER",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "REVIEWER"
+    },
+    {
+      "role": "REVIEWER",
+      "requestedPath": "/main/HTML/User/ManualReview/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualReview/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 8,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Review metrics cover all time.",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "reviewDashboardRefresh",
+          "label": "Refresh",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nReview queue\nReview\nMore\nGood Morning, qa_reviewer\nAll Time\n"
+    },
+    {
+      "role": "REVIEWER",
+      "requestedPath": "/main/HTML/User/ManualReview/Task.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualReview/Task.html",
+      "title": "Review | KDAI Lab",
+      "controls": 37,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open task documents",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "saveReviewButton",
+          "label": "save\nSave Review",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "approveButton",
+          "label": "task_alt\nApprove Review",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "PDF document",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Results",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "differencesOnly",
+          "label": "",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result A",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "QA Company",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result B",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "QA Company",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit final result",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result A",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Manufacturing",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result B",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Manufacturing",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit final result",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result A",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Q1",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result B",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Q1",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit final result",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result A",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "2025",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result B",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "2025",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit final result",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result A",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "125000",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": null,
+          "label": "Choose result B",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "126000",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Edit final result",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nReview\nQA\nEN\nOverview\nReview queue\nReview\nMore\nReview Queue ›\nReview #2 · qa_e2e_aud"
+    },
+    {
+      "role": "REVIEWER",
+      "requestedPath": "/main/HTML/User/ManualReview/ViewAll.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ManualReview/ViewAll.html",
+      "title": "Review Queue",
+      "controls": 9,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "reviewQueueSearch",
+          "label": "Search tasks…",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "reviewQueueSession",
+          "label": "All\nqa_e2e_audit_manual",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "reviewQueueStatus",
+          "label": "All\nPending\nIn progress\nSubmitted\nApproved\nCompleted\nRejected",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nReview queue\nQA\nEN\nOverview\nReview queue\nReview\nMore\nsearch\nSession:\nAll\nqa_e2e_audi"
+    },
+    {
+      "role": "REVIEWER",
+      "path": "/main/HTML/User/ManualReview/ViewAll.html",
+      "check": "search input and reset",
+      "label": "Search tasks…",
+      "pass": true
+    },
+    {
+      "role": "REVIEWER",
+      "path": "/main/HTML/User/ManualReview/ViewAll.html",
+      "check": "select and restore",
+      "label": "reviewQueueSession",
+      "pass": true
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "RESULT_ANALYST"
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "requestedPath": "/main/HTML/User/ResultAnalysis/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ResultAnalysis/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 8,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "analystRangeSelect",
+          "label": "Time range",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "analystRefresh",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nTask list\nResult analysis\nMore\nGood Morning, qa_result_analy"
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "path": "/main/HTML/User/ResultAnalysis/Dashboard.html",
+      "check": "select and restore",
+      "label": "analystRangeSelect",
+      "pass": true
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "path": "/main/HTML/User/ResultAnalysis/navbar.html",
+      "check": "fragment",
+      "blocked": "HTML fragment, no standalone route"
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "requestedPath": "/main/HTML/User/ResultAnalysis/Task.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ResultAnalysis/Task.html",
+      "title": "AI Result Analysis",
+      "controls": 20,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open task documents",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "raTaskSelect",
+          "label": "qa_e2e_audit_report_updated · Task #9",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "raAnalyze",
+          "label": "Analyze differences between the two sources",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "raCompleteAnalysis",
+          "label": "task_alt\nComplete Analysis",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "PDF document",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Results",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "raModelA",
+          "label": "Select a result source\nGemini · AUDIT_FIXTURE · 8cf284e8\nGemini · AUDIT_FIXTURE ",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page 1 · Go to page",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "raModelB",
+          "label": "Select a result source\nGemini · AUDIT_FIXTURE · 8cf284e8\nGemini · AUDIT_FIXTURE ",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page 1 · Go to page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page — · Go to page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page — · Go to page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page — · Go to page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Page — · Go to page",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nResult analysis\nQA\nEN\nOverview\nTask list\nResult analysis\nMore\nSESSION\nqa_e2e_audit_a"
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "path": "/main/HTML/User/ResultAnalysis/Task.html",
+      "check": "select and restore",
+      "label": "raModelA",
+      "pass": true
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "requestedPath": "/main/HTML/User/ResultAnalysis/ViewAll.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/ResultAnalysis/ViewAll.html",
+      "title": "View All Session",
+      "controls": 10,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "taskSearch",
+          "label": "Search tasks...",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "sessionFilter",
+          "label": "All\nqa_e2e_audit_ai",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "statusFilter",
+          "label": "All\nActive\nDisabled\nSubmitted",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nTask list\nQA\nEN\nOverview\nTask list\nResult analysis\nMore\nsearch\nSession:\nAll\nqa_e2e_a"
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "path": "/main/HTML/User/ResultAnalysis/ViewAll.html",
+      "check": "search input and reset",
+      "label": "Search tasks...",
+      "pass": true
+    },
+    {
+      "role": "RESULT_ANALYST",
+      "path": "/main/HTML/User/ResultAnalysis/ViewAll.html",
+      "check": "select and restore",
+      "label": "sessionFilter",
+      "pass": true
+    },
+    {
+      "role": "TERMINOLOGY",
+      "check": "UI login",
+      "pass": true,
+      "observedRole": "TERMINOLOGY"
+    },
+    {
+      "role": "TERMINOLOGY",
+      "requestedPath": "/main/HTML/User/Terminology/BaseManagement.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/Terminology/BaseManagement.html",
+      "title": "Base Management",
+      "controls": 24,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "termImport",
+          "label": "upload_file\nImport CSV",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "termNew",
+          "label": "add\nNew term",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termSearch",
+          "label": "Search terms, abbreviations, or synonyms",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "termCategoryFilter",
+          "label": "Filter by category",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "termStatusFilter",
+          "label": "Filter by status",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "TERM ↕",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "CATEGORY ↕",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "STATUS ↕",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termName",
+          "label": "Example: Operating Income",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termAbbreviation",
+          "label": "Optional",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termCategory",
+          "label": "Choose or enter a category",
+          "disabled": false
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "termDefinition",
+          "label": "Enter the term definition",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termSynonymsInput",
+          "label": "Add synonym",
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "id": "termRelatedInput",
+          "label": "Add related term",
+          "disabled": false
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "termExample",
+          "label": "Enter an example",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "termStatus",
+          "label": "Active\nInactive",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "termCancel",
+          "label": "Cancel",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "termSave",
+          "label": "Save term",
+          "disabled": false
+        }
+      ],
+      "forms": 1,
+      "body": "Skip to content\nTerminology\nQA\nEN\nOverview\nTerminology\nMore\nTerminology Base\nupload_file\nImport CSV\n"
+    },
+    {
+      "role": "TERMINOLOGY",
+      "path": "/main/HTML/User/Terminology/BaseManagement.html",
+      "check": "search input and reset",
+      "label": "Search terms, abbreviations, or synonyms",
+      "pass": true
+    },
+    {
+      "role": "TERMINOLOGY",
+      "path": "/main/HTML/User/Terminology/BaseManagement.html",
+      "check": "select and restore",
+      "label": "termStatusFilter",
+      "pass": true
+    },
+    {
+      "role": "TERMINOLOGY",
+      "path": "/main/HTML/User/Terminology/BaseManagement.html",
+      "check": "open create form",
+      "label": "New term",
+      "pass": true
+    },
+    {
+      "role": "TERMINOLOGY",
+      "requestedPath": "/main/HTML/User/Terminology/Dashboard.html",
+      "check": "UI navigation",
+      "pass": true,
+      "path": "/main/HTML/User/Terminology/Dashboard.html",
+      "title": "Dashboard",
+      "controls": 10,
+      "controlList": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Expand sidebar",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Find a page",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Switch to dark theme",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Open account menu",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "Choose language",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "label": "More navigation",
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "id": "dashboardRange",
+          "label": "Time range",
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dashboardRefresh",
+          "label": "refresh\nRefresh",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "viewAllTerms",
+          "label": "View All\nchevron_right",
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": "viewTerminologyCategories",
+          "label": "View all categories",
+          "disabled": false
+        }
+      ],
+      "forms": 0,
+      "body": "Skip to content\nOverview\nQA\nEN\nOverview\nTerminology\nMore\nGood Morning, qa_terminology\nTime range\nAll"
+    }
+  ],
+  "events": [
+    {
+      "page": "GUEST/main/HTML/Home/service.html",
+      "type": "console",
+      "path": "/main/HTML/Home/service.html",
+      "line": 496,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    },
+    {
+      "page": "ADMIN/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "MANAGER/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "MANAGER/main/HTML/Manager/Statistics.html",
+      "type": "http",
+      "status": 404,
+      "path": "/favicon.ico"
+    },
+    {
+      "page": "MANAGER/main/HTML/Manager/Statistics.html",
+      "type": "console",
+      "path": "/favicon.ico",
+      "detail": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "page": "USER/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "USER/login",
+      "type": "console",
+      "path": "/main/HTML/User/Basic/Dashboard.html",
+      "line": 44,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    },
+    {
+      "page": "USER/main/HTML/User/Basic/Dashboard.html",
+      "type": "console",
+      "path": "/main/HTML/User/Basic/Dashboard.html",
+      "line": 44,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    },
+    {
+      "page": "AI_LABELER/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "MANUAL_LABELER/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "REVIEWER/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "RESULT_ANALYST/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "TERMINOLOGY/login",
+      "type": "write-request",
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "page": "TERMINOLOGY/login",
+      "type": "console",
+      "path": "/main/HTML/User/Terminology/Dashboard.html",
+      "line": 210,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    },
+    {
+      "page": "TERMINOLOGY/main/HTML/User/Terminology/BaseManagement.html",
+      "type": "console",
+      "path": "/main/HTML/User/Terminology/BaseManagement.html",
+      "line": 36,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    },
+    {
+      "page": "TERMINOLOGY/main/HTML/User/Terminology/Dashboard.html",
+      "type": "console",
+      "path": "/main/HTML/User/Terminology/Dashboard.html",
+      "line": 210,
+      "detail": "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'unsafe-hashes' 'sha256-Nqnn8clbgv+5l0PgxcTOldg8mkMKrFn4TvPL+rYUUGg=' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' 'sha256-FOpagc5Ukk4D/cLuu9mN+duka35CiymPNWMqekor8yI=' 'sha256-CxdxugkEw2pSiDZMWYBtDtXxPJPHmJ8BNcPJR0Qbxzc=' 'sha256-RHyafbqHSx2ghlI3T2yrd+lTw3vJe/9WhvSgXVWtM20=' 'sha256-8+nXj8mdXf+8HgZ84cX6hNOPOFUEg9peFXLzT"
+    }
+  ]
+}

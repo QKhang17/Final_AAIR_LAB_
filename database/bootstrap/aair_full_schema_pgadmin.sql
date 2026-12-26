@@ -719,6 +719,8 @@ CREATE TABLE public.users (
     created_by character varying(50) DEFAULT 'SYSTEM'::character varying NOT NULL,
     email character varying(254),
     status character varying(20) DEFAULT 'AVAILABLE'::character varying NOT NULL,
+    must_change_password boolean DEFAULT false NOT NULL,
+    session_version integer DEFAULT 0 NOT NULL,
     CONSTRAINT ck_users_role CHECK (role IN ('USER','ADMIN','MANAGER','AI_LABELER','MANUAL_LABELER','REVIEWER','RESULT_ANALYST','TERMINOLOGY')),
     CONSTRAINT ck_users_status CHECK (((status)::text = ANY ((ARRAY['AVAILABLE'::character varying, 'BUSY'::character varying])::text[])))
 );

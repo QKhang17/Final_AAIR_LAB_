@@ -31,7 +31,6 @@ public class WorkspaceController {
     private ApiResponse<?> ok(Object data) { return ApiResponse.success("Success",data); }
     @GetMapping("/dashboard") public ApiResponse<?> dashboard() { return ok(service.dashboard()); }
     @GetMapping("/profile") public ApiResponse<?> profile() { return ok(service.profile()); }
-    @PutMapping("/profile/password") public ApiResponse<?> password(@Valid @RequestBody Password r) { service.password(r);return ok(null); }
     @GetMapping("/users") public ApiResponse<?> users() { return ok(service.users()); }
     @GetMapping("/roles") public ApiResponse<?> roles() { return ok(service.permissionRoles()); }
     @GetMapping("/account-roles") public ApiResponse<?> accountRoles() { return ok(service.accountManagementRoles()); }
@@ -41,6 +40,7 @@ public class WorkspaceController {
     @PutMapping("/permissions/users/{id}") public ApiResponse<?> updateUserPermissions(@PathVariable long id,@Valid @RequestBody UpdateUserPermissions r) { return ok(service.updateUserPermissions(id,r)); }
     @PostMapping("/users") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> createUser(@Valid @RequestBody CreateUser r) { return ok(service.createUser(r)); }
     @PutMapping("/users/{id}") public ApiResponse<?> updateUser(@PathVariable long id,@Valid @RequestBody UpdateUser r) { return ok(service.updateUser(id,r)); }
+    @PostMapping("/users/{id}/reset-password") public ApiResponse<?> resetPassword(@PathVariable long id) { service.resetPassword(id);return ok(null); }
     @GetMapping("/audit-logs") public ApiResponse<?> logs(@RequestParam(defaultValue="0") int page) { return ok(service.logs(page)); }
     @GetMapping("/assignees") public ApiResponse<?> assignees() { return ok(service.assignees()); }
     @GetMapping("/documents") public ApiResponse<?> documents() { return ok(service.documents()); }
@@ -84,6 +84,15 @@ public class WorkspaceController {
             @RequestParam(required=false) String search) { return ok(service.sessionsPage(page,size,status,search)); }
     @PostMapping("/sessions") @ResponseStatus(HttpStatus.CREATED) public ApiResponse<?> session(@Valid @RequestBody Session r) { return ok(service.createSession(r)); }
     @DeleteMapping("/sessions/{id}") public ApiResponse<?> deleteSession(@PathVariable long id) { service.deleteSession(id);return ok(null); }
+    @PutMapping("/sessions/{id}") public ApiResponse<?> editSession(@PathVariable long id,@Valid @RequestBody SessionEdit r) { service.editSession(id,r);return ok(null); }
+    @GetMapping("/sessions/{id}/export") public ResponseEntity<Resource> exportSession(@PathVariable long id,
+            @RequestParam(defaultValue="xlsx") String format,
+            @RequestParam(defaultValue="vi") String lang) {
+        var file=service.exportSession(id,format,!"en".equalsIgnoreCase(lang));
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(file.name(),StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL,"no-store").header("X-Content-Type-Options","nosniff").body(new ByteArrayResource(file.content()));
+    }
     @PutMapping("/sessions/{id}/members") public ApiResponse<?> members(@PathVariable long id,@Valid @RequestBody Members r) { service.members(id,r);return ok(null); }
     @PatchMapping("/sessions/{id}/status") public ApiResponse<?> sessionStatus(@PathVariable long id,@Valid @RequestBody State r) { service.sessionState(id,r);return ok(null); }
     @GetMapping("/sessions/{id}/manual-ai") public ApiResponse<?> manualAiJobs(@PathVariable long id) { return ok(service.manualSessionAiJobs(id)); }

@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import vn.edu.aair.exception.AuthException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -22,26 +21,21 @@ import vn.edu.aair.accounts.UserResponse;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-    public static final String ACCESS_COOKIE = "AAIR_ACCESS";
-
     private final AuthService authService;
     private final LoginRateLimiter loginRateLimiter;
     private final JwtService jwtService;
-    private final boolean cookieSecure;
-    private final String cookieSameSite;
+    private final AccessCookie accessCookie;
 
     public AuthController(
             AuthService authService,
             LoginRateLimiter loginRateLimiter,
             JwtService jwtService,
-            @org.springframework.beans.factory.annotation.Value("${app.auth.cookie-secure:false}") boolean cookieSecure,
-            @org.springframework.beans.factory.annotation.Value("${app.auth.cookie-same-site:Lax}") String cookieSameSite
+            AccessCookie accessCookie
     ) {
         this.authService = authService;
         this.loginRateLimiter = loginRateLimiter;
         this.jwtService = jwtService;
-        this.cookieSecure = cookieSecure;
-        this.cookieSameSite = cookieSameSite;
+        this.accessCookie = accessCookie;
     }
 
     @PostMapping("/login")
@@ -61,15 +55,8 @@ public class AuthController {
             throw error;
         }
         loginRateLimiter.reset(request.username());
-        ResponseCookie cookie = ResponseCookie.from(ACCESS_COOKIE, session.accessToken())
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .sameSite(cookieSameSite)
-                .path("/")
-                .maxAge(session.expiresIn())
-                .build();
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .header(HttpHeaders.SET_COOKIE, accessCookie.issue(session.accessToken(), session.expiresIn()))
                 .body(ApiResponse.success("Signed in successfully", session));
     }
 
@@ -91,16 +78,13 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
-            @CookieValue(value = ACCESS_COOKIE, required = false) String accessCookie
+            @CookieValue(value = AccessCookie.NAME, required = false) String cookieToken
     ) {
-        String token = accessCookie;
+        String token = cookieToken;
         if (authorization != null && authorization.startsWith("Bearer ")) {
             token = authorization.substring("Bearer ".length());
         }
         if (token != null && !token.isBlank()) jwtService.revoke(token);
-        ResponseCookie cleared = ResponseCookie.from(ACCESS_COOKIE, "")
-                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
-                .path("/").maxAge(0).build();
-        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cleared.toString()).build();
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, accessCookie.clear()).build();
     }
 }

@@ -61,6 +61,11 @@ public class LocalSchemaCompatibilityInitializer {
                 "ALTER TABLE documents ADD COLUMN IF NOT EXISTS storage_key VARCHAR(255)",
                 "CREATE INDEX IF NOT EXISTS idx_documents_storage_key ON documents(storage_key) WHERE storage_key IS NOT NULL");
 
+        ensureColumn("users", "must_change_password",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE");
+        ensureColumn("users", "session_version",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0");
+
         ensureColumn("review_field_decisions", "final_source_page",
                 "ALTER TABLE review_field_decisions ADD COLUMN IF NOT EXISTS final_source_page INTEGER",
                 "ALTER TABLE review_field_decisions DROP CONSTRAINT IF EXISTS review_field_decisions_final_source_page_check",

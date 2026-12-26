@@ -7,6 +7,7 @@ window.AAIR = (() => {
         RESULT_ANALYST: 'User/ResultAnalysis', TERMINOLOGY: 'User/Terminology',
     };
     const loginPath = '/main/HTML/Home/signIn.html';
+    const changePasswordPath = '/main/HTML/Home/changePassword.html';
     function loginUrl() {
         const returnTo = `${location.pathname}${location.search}${location.hash}`;
         return `${loginPath}?returnTo=${encodeURIComponent(returnTo)}`;
@@ -76,6 +77,8 @@ window.AAIR = (() => {
             clearSession();
             location.replace(loginUrl());
         }
+        // The account still has the password from the email; the API refuses everything else until it is changed.
+        if (lastBody?.code === 'PASSWORD_CHANGE_REQUIRED') location.replace(changePasswordPath);
         const error = new Error(lastBody?.message || `Request failed (${lastResponse?.status || 0}).`);
         error.status = lastResponse?.status;
         error.code = lastBody?.code;
@@ -94,9 +97,10 @@ window.AAIR = (() => {
     }
     async function guard() {
         const user = await request('/auth/me');
+        if (user.mustChangePassword) { location.replace(changePasswordPath); return null; }
         const directory = `/main/HTML/${homes[user.role]}/`;
         if (!location.pathname.startsWith(directory)) { location.replace(home(user.role)); return null; }
         return user;
     }
-    return { request, assetUrl, home, homes, guard, logout, clearSession, saveSession };
+    return { request, assetUrl, home, homes, changePasswordPath, guard, logout, clearSession, saveSession };
 })();

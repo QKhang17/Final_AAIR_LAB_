@@ -27,7 +27,7 @@ Giao diện sử dụng trực tiếp các trang HTML/CSS hiện có trong `fron
 
 Backend kết nối tới PostgreSQL server; pgAdmin 4 chỉ là giao diện để quản trị server đó. Schema mới có thêm hàng đợi AI, trạng thái giới hạn đăng nhập dùng chung và danh sách JWT bị thu hồi dùng chung.
 
-Với database hiện có, trước khi chạy phiên bản mới hãy sao lưu rồi chạy các patch tương ứng trong `database/patches/`: `add_review_final_source_page.sql`, `add_shared_auth_state.sql`, `add_ai_extraction_jobs.sql`, `add_document_object_storage.sql` và `add_manual_session_ai.sql`. Không chạy các patch cũ trùng chức năng nếu database đã có schema mới.
+Với database hiện có, trước khi chạy phiên bản mới hãy sao lưu rồi chạy các patch tương ứng trong `database/patches/`: `add_review_final_source_page.sql`, `add_shared_auth_state.sql`, `add_ai_extraction_jobs.sql`, `add_document_object_storage.sql`, `add_manual_session_ai.sql` và `add_password_reset.sql`. Không chạy các patch cũ trùng chức năng nếu database đã có schema mới.
 
 Session MANUAL mới tự chạy Gemini khi được tạo. Cấu hình `GEMINI_API_KEY` ở backend. Manager xem trạng thái và chạy lại tài liệu lỗi trong **Quản lý session → Kết quả AI**. Session vẫn ở trạng thái DRAFT cho đến khi Manager bắt đầu.
 
@@ -74,7 +74,7 @@ Trong giao diện trình duyệt, access token được giữ trong cookie `Http
 |---|---|---|
 | Hồ sơ, dashboard | Mọi user đã đăng nhập | `GET /api/profile`, `PUT /api/profile/password`, `GET /api/dashboard` |
 | Người dùng, nhật ký | Admin | `GET/POST /api/users`, `PUT /api/users/{id}`, `GET /api/audit-logs` |
-| Tài liệu, phiên, phân công | Manager | `GET/POST /api/documents`, `GET/POST /api/sessions`, `PUT /api/sessions/{id}/members`, `PATCH /api/sessions/{id}/status`, `POST /api/tasks` |
+| Tài liệu, phiên, phân công | Manager | `GET/POST /api/documents`, `GET/POST /api/sessions`, `PUT /api/sessions/{id}`, `GET /api/sessions/{id}/export?format=xlsx\|csv`, `PUT /api/sessions/{id}/members`, `PATCH /api/sessions/{id}/status`, `POST /api/tasks` |
 | Nhãn | AI Labeler hoặc Manual Labeler được giao task | `GET /api/tasks`, `POST /api/tasks/{id}/start`, `PUT /api/tasks/{id}/labels`, `POST /api/tasks/{id}/submit` |
 | Trích xuất AI | AI Labeler, Manual Labeler hoặc Analyst có quyền với task | `POST /api/tasks/{id}/run-ai` trả job ID; theo dõi bằng `GET /api/tasks/{id}/ai-jobs/{jobId}` |
 | Kiểm duyệt | Reviewer trong phiên được phân công | `POST /api/tasks/{id}/review` |

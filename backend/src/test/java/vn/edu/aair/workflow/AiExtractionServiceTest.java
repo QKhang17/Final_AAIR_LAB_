@@ -77,6 +77,15 @@ class AiExtractionServiceTest {
     }
 
     @Test
+    void scannedPagesAreEnlargedAsTwoOverlappingHalves() throws Exception {
+        var pictures=AiExtractionService.pagePictures(reportWithLastPageImage(900,900),List.of(2,10,99));
+        assertEquals(List.of("2 top half","2 bottom half","10 top half","10 bottom half"),
+                pictures.stream().map(picture->picture.page()+" "+picture.part()).toList());
+        var image=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(pictures.getFirst().jpeg()));
+        assertEquals(1700,image.getWidth(),2);assertEquals(1210,image.getHeight(),2);
+    }
+
+    @Test
     void oneScannedPageRequiresPdfAttachmentButALogoDoesNot() throws Exception {
         var scanned=manualWorker().extractPdfText(reportWithLastPageImage(1000,1400));
         assertTrue(scanned.mostlyText());assertFalse(scanned.completeText());

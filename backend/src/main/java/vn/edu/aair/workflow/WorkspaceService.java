@@ -176,7 +176,7 @@ public class WorkspaceService {
                        ) OR EXISTS (
                            SELECT 1 FROM annotation_tasks at
                            JOIN annotation_sessions s ON s.id=at.session_id
-                           WHERE at.assigned_to=u.id AND s.status IN ('DRAFT','ACTIVE')
+                           WHERE at.assigned_to=u.id AND at.status<>'APPROVED' AND s.status IN ('DRAFT','ACTIVE')
                        ) THEN 'BUSY' ELSE status END AS status,
                        is_active FROM users u
                 WHERE is_active = true
@@ -194,10 +194,29 @@ public class WorkspaceService {
         state(count("SELECT COUNT(*) FROM users WHERE lower(email)=lower(?)", email) == 0,
                 "This email address is already in use. Enter a different one");
         String initialPassword = generateInitialPassword();
-        var row = one("INSERT INTO users(username,email,password,role,created_by) VALUES (?,?,?,?,?) RETURNING " + USER_COLUMNS,
+        var row = one("INSERT INTO users(username,email,password,role,created_by,must_change_password) VALUES (?,?,?,?,?,true) RETURNING " + USER_COLUMNS,
                 username, email, passwords.encode(initialPassword), requestedRole, a.username());
         accountMail.sendCredentials(email, username, initialPassword, requestedRole);
         audit(a, "CREATE", "USER", id(row,"id")); return row;
+    }
+    /** Emails a new temporary password and ends every session of the account. */
+    public void resetPassword(long userId) {
+        var a = actor(); require(a, "ADMIN", "MANAGER"); requirePermission(a, "USER_MANAGEMENT", "WRITE");
+        state(a.id() != userId, "Use Change password for your own account");
+        var target = one("SELECT id,username,email,role,is_active FROM users WHERE id=? FOR UPDATE", userId);
+        if ("ADMIN".equals(normalizeRole(String.valueOf(target.get("role"))))) require(a, "ADMIN");
+        state(Boolean.TRUE.equals(target.get("is_active")), "Activate the account before resetting its password");
+        String email = target.get("email") == null ? "" : String.valueOf(target.get("email")).trim();
+        state(!email.isBlank(), "This account has no email address to receive a new password");
+        String password = generateInitialPassword();
+        setPassword(userId, password, true);
+        audit(a, "RESET_PASSWORD", "USER", userId);
+        // A failed email rolls the change back, so the old password keeps working.
+        accountMail.sendPasswordReset(email, String.valueOf(target.get("username")), password);
+    }
+    private void setPassword(long userId, String password, boolean mustChange) {
+        db.update("UPDATE users SET password=?,must_change_password=?,session_version=session_version+1 WHERE id=?",
+                passwords.encode(password), mustChange, userId);
     }
     static String generateInitialPassword() {
         var value = new StringBuilder("Aa2@");
@@ -230,7 +249,8 @@ public class WorkspaceService {
         var a = actor(); var row = one("SELECT password FROM users WHERE id=? FOR UPDATE", a.id());
         valid(passwords.matches(r.currentPassword(), (String)row.get("password")), "The current password is incorrect");
         valid(r.newPassword().getBytes(StandardCharsets.UTF_8).length<=72,"The password exceeds 72 bytes");
-        db.update("UPDATE users SET password=? WHERE id=?", passwords.encode(r.newPassword()), a.id());
+        valid(!r.newPassword().equals(r.currentPassword()),"The new password must be different from the current password");
+        setPassword(a.id(), r.newPassword(), false);
         audit(a,"CHANGE_PASSWORD","USER",a.id());
     }
     public List<Map<String,Object>> logs(int page) {
@@ -624,12 +644,22 @@ public class WorkspaceService {
     private void assignSessionRoles(String sessionType, Session r) {
         if ("MANUAL".equalsIgnoreCase(sessionType)) {
             for (Long userId : r.manualLabelerIds()) {
-                db.update("UPDATE users SET role='MANUAL_LABELER' WHERE id=? AND role IN ('USER','AI_LABELER')", userId);
+                assignSessionRole(userId, "MANUAL_LABELER");
             }
-            db.update("UPDATE users SET role='REVIEWER' WHERE id=? AND role='USER'", r.reviewerId());
+            assignSessionRole(r.reviewerId(), "REVIEWER");
         } else {
-            db.update("UPDATE users SET role='AI_LABELER' WHERE id=? AND role IN ('USER','MANUAL_LABELER')", r.aiLabelerId());
-            db.update("UPDATE users SET role='RESULT_ANALYST' WHERE id=? AND role='USER'", r.analystId());
+            assignSessionRole(r.aiLabelerId(), "AI_LABELER");
+            assignSessionRole(r.analystId(), "RESULT_ANALYST");
+        }
+    }
+
+    private void assignSessionRole(Long userId, String role) {
+        switch (role) {
+            case "MANUAL_LABELER" -> db.update("UPDATE users SET role='MANUAL_LABELER' WHERE id=? AND role IN ('USER','AI_LABELER')", userId);
+            case "AI_LABELER" -> db.update("UPDATE users SET role='AI_LABELER' WHERE id=? AND role IN ('USER','MANUAL_LABELER')", userId);
+            case "REVIEWER" -> db.update("UPDATE users SET role='REVIEWER' WHERE id=? AND role='USER'", userId);
+            case "RESULT_ANALYST" -> db.update("UPDATE users SET role='RESULT_ANALYST' WHERE id=? AND role='USER'", userId);
+            default -> throw new IllegalArgumentException("Not a session role: " + role);
         }
     }
 
@@ -741,6 +771,168 @@ public class WorkspaceService {
         if (value instanceof java.time.ZonedDateTime zdt) return zdt.toLocalDateTime();
         if (value instanceof java.time.Instant instant) return LocalDateTime.ofInstant(instant, java.time.ZoneId.systemDefault());
         return LocalDateTime.parse(value.toString());
+    }
+
+    /** Renames a session, moves its due date and hands the open work of a member to another user, all or nothing. */
+    public void editSession(long sessionId, SessionEdit r) {
+        var a=actor();require(a,"MANAGER");requirePermission(a,"SESSIONS","WRITE");
+        var s=ownSession(a,sessionId);state(!"CLOSED".equals(s.get("status")),"This session is closed");
+        String description=r.description()==null||r.description().isBlank()?null:r.description().trim();
+        db.update("UPDATE annotation_sessions SET name=?,description=? WHERE id=?",r.name().trim(),description,sessionId);
+        if(r.dueAt()!=null) moveDueDate(sessionId,toLocalDateTime(s.get("due_at")),r.dueAt());
+        audit(a,"UPDATE","SESSION",sessionId,r.dueAt()==null?null:"Due date: "+s.get("due_at")+" → "+r.dueAt());
+        if(r.replacements()!=null && !r.replacements().isEmpty()) replaceMembers(a,s,r.replacements());
+    }
+
+    /** Work that had its own deadline keeps it; only deadlines copied from the session move. */
+    private void moveDueDate(long sessionId,LocalDateTime oldDue,LocalDateTime newDue) {
+        db.update("UPDATE annotation_sessions SET due_at=? WHERE id=?",newDue,sessionId);
+        db.update("UPDATE annotation_tasks SET due_at=? WHERE session_id=? AND status<>'APPROVED' AND due_at=?",newDue,sessionId,oldDue);
+        db.update("""
+                UPDATE review_cases rc SET due_at=? FROM annotation_tasks t
+                WHERE t.id=rc.left_task_id AND t.session_id=? AND rc.status<>'COMPLETED' AND rc.due_at=?
+                """,newDue,sessionId,oldDue);
+    }
+
+    private void replaceMembers(Actor a,Map<String,Object> session,List<Replacement> replacements) {
+        long sessionId=id(session,"id");
+        var members=new LinkedHashMap<Long,Map<String,Object>>();
+        for(var member:db.queryForList("SELECT u.id,u.username,u.role FROM users u JOIN session_members m ON m.user_id=u.id WHERE m.session_id=? ORDER BY u.id",sessionId))
+            members.put(id(member,"id"),member);
+        var incoming=new LinkedHashSet<Long>();
+        valid(replacements.stream().map(Replacement::fromUserId).distinct().count()==replacements.size(),"A member can be replaced only once");
+        for(var replacement:replacements) {
+            valid(members.containsKey(replacement.fromUserId()),"The replaced user is not a member of this session");
+            valid(!members.containsKey(replacement.toUserId()) && incoming.add(replacement.toUserId()),
+                    "A user cannot have multiple functions in the same session.");
+            validateAssignmentUser(replacement.toUserId(),String.valueOf(members.get(replacement.fromUserId()).get("role")));
+            validateUserAvailability(replacement.toUserId());
+        }
+        claimAssignedUsers(incoming);
+        for(var replacement:replacements) {
+            long from=replacement.fromUserId(),to=replacement.toUserId();
+            String role=String.valueOf(members.get(from).get("role"));
+            assignSessionRole(to,role);
+            switch(role) {
+                case "AI_LABELER","MANUAL_LABELER" -> handOverTasks(sessionId,from,to);
+                case "REVIEWER" -> handOverReviews(sessionId,from,to);
+                default -> db.update("UPDATE annotation_sessions SET analyst_id=? WHERE id=?",to,sessionId);
+            }
+            db.update("UPDATE session_members SET user_id=? WHERE session_id=? AND user_id=?",to,sessionId,from);
+            db.update("""
+                    UPDATE users SET status='AVAILABLE' WHERE id=? AND status='BUSY' AND NOT EXISTS (
+                        SELECT 1 FROM session_members m JOIN annotation_sessions s ON s.id=m.session_id
+                        WHERE m.user_id=users.id AND s.status<>'CLOSED')
+                    """,from);
+            String newName=String.valueOf(one("SELECT username FROM users WHERE id=?",to).get("username"));
+            audit(a,"REPLACE_MEMBER","SESSION",sessionId,role+": "+members.get(from).get("username")+" → "+newName);
+        }
+    }
+
+    /** Approved tasks keep the user who did them; everything still open moves with its values and drafts. */
+    private void handOverTasks(long sessionId,long from,long to) {
+        var taskIds=db.queryForList("SELECT id FROM annotation_tasks WHERE session_id=? AND assigned_to=? AND status<>'APPROVED' ORDER BY id FOR UPDATE",sessionId,from)
+                .stream().map(row->id(row,"id")).toList();
+        for(long taskId:taskIds) {
+            var jobs=db.queryForList("SELECT status FROM ai_extraction_jobs WHERE task_id=? AND status<>'COMPLETED' FOR UPDATE",taskId);
+            state(jobs.stream().noneMatch(job->"RUNNING".equals(job.get("status"))),
+                    "AI is still processing a document of this member. Try again when it has finished");
+            db.update("UPDATE ai_extraction_jobs SET requested_by=u.id,requested_username=u.username FROM users u WHERE u.id=? AND task_id=? AND ai_extraction_jobs.status<>'COMPLETED'",to,taskId);
+            db.update("UPDATE annotation_tasks SET assigned_to=? WHERE id=?",to,taskId);
+            db.update("UPDATE annotations SET created_by=? WHERE task_id=? AND created_by=?",to,taskId,from);
+            db.update("UPDATE manual_result_drafts SET user_id=? WHERE task_id=? AND user_id=?",to,taskId,from);
+            db.update("""
+                    UPDATE work_time_entries SET ended_at=GREATEST(started_at,last_heartbeat_at),stop_reason='STALE'
+                    WHERE task_id=? AND user_id=? AND ended_at IS NULL
+                    """,taskId,from);
+        }
+        if(draftFiles!=null && !taskIds.isEmpty()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    taskIds.forEach(taskId->draftFiles.move(taskId,from,to));
+                }
+            });
+        }
+    }
+
+    /** Completed cases move too, so the new reviewer sees the whole session; each decision keeps who made it. */
+    private void handOverReviews(long sessionId,long from,long to) {
+        db.update("""
+                UPDATE work_time_entries w SET ended_at=GREATEST(w.started_at,w.last_heartbeat_at),stop_reason='STALE'
+                FROM review_cases rc JOIN annotation_tasks t ON t.id=rc.left_task_id
+                WHERE w.review_case_id=rc.id AND t.session_id=? AND w.user_id=? AND w.ended_at IS NULL
+                """,sessionId,from);
+        db.update("""
+                UPDATE review_cases rc SET assigned_to=? FROM annotation_tasks t
+                WHERE t.id=rc.left_task_id AND t.session_id=? AND rc.assigned_to=?
+                """,to,sessionId,from);
+    }
+
+    public record ExportFile(String name,String contentType,byte[] content) {}
+
+    /** Exports the approved values of a session. Documents that are not approved are listed without values. */
+    @Transactional(readOnly=true)
+    public ExportFile exportSession(long sessionId,String format,boolean vietnamese) {
+        var a=actor();require(a,"MANAGER");requirePermission(a,"SESSIONS","READ");
+        valid(Set.of("xlsx","csv").contains(format),"The export format must be xlsx or csv");
+        var session=one("SELECT * FROM annotation_sessions WHERE id=?",sessionId);owns(a,session,"created_by");
+        var valuesByTask=new HashMap<Long,List<SessionExport.Value>>();
+        // Paired manual work: the reviewer's final value, not the value of either labeler.
+        collectValues(valuesByTask,db.queryForList("""
+                SELECT rc.left_task_id AS task_id,f.field_name AS label,f.final_value AS value,
+                       COALESCE(f.final_source_page,CASE WHEN f.selected_source='RIGHT' THEN f.right_source_page ELSE f.left_source_page END,rn.source_page) AS page,
+                       u.username AS approved_by,rc.completed_at AS approved_at
+                FROM review_cases rc
+                JOIN annotation_tasks t ON t.id=rc.left_task_id
+                JOIN review_field_decisions f ON f.review_case_id=rc.id
+                LEFT JOIN users u ON u.id=f.reviewed_by
+                LEFT JOIN LATERAL (
+                    SELECT n.source_page FROM annotations n
+                    WHERE n.task_id=rc.left_task_id AND upper(regexp_replace(btrim(n.label_name),'\\s+','_','g'))=f.field_key
+                    ORDER BY n.id DESC LIMIT 1) rn ON TRUE
+                WHERE t.session_id=? AND rc.status='COMPLETED' ORDER BY f.id
+                """,sessionId));
+        // AI work approved by the analyst, and single manual tasks approved without a pair.
+        collectValues(valuesByTask,db.queryForList("""
+                SELECT t.id AS task_id,n.label_name AS label,n.label_value AS value,n.source_page AS page,
+                       u.username AS approved_by,COALESCE(c.completed_at,rd.reviewed_at) AS approved_at
+                FROM annotation_tasks t
+                JOIN annotations n ON n.task_id=t.id
+                LEFT JOIN result_analysis_completions c ON c.task_id=t.id
+                LEFT JOIN review_decisions rd ON rd.task_id=t.id
+                LEFT JOIN users u ON u.id=COALESCE(c.completed_by,rd.reviewed_by)
+                WHERE t.session_id=? AND t.status='APPROVED' AND NOT EXISTS (
+                    SELECT 1 FROM review_cases rc WHERE rc.status='COMPLETED' AND t.id IN (rc.left_task_id,rc.right_task_id))
+                ORDER BY n.id
+                """,sessionId));
+        state(!valuesByTask.isEmpty(),"This session has no approved results to export yet");
+        var documents=new ArrayList<SessionExport.DocumentResult>();
+        var tasksByDocument=new LinkedHashMap<Long,List<Map<String,Object>>>();
+        for(var task:db.queryForList("""
+                SELECT t.id,t.document_id,d.title,d.original_name FROM annotation_tasks t
+                JOIN documents d ON d.id=t.document_id WHERE t.session_id=? ORDER BY d.title,d.id,t.id
+                """,sessionId))
+            tasksByDocument.computeIfAbsent(id(task,"document_id"),ignored->new ArrayList<>()).add(task);
+        for(var tasks:tasksByDocument.values()) {
+            String title=String.valueOf(tasks.getFirst().get("title")),file=String.valueOf(tasks.getFirst().get("original_name"));
+            var approved=tasks.stream().map(task->valuesByTask.get(id(task,"id"))).filter(Objects::nonNull).toList();
+            if(approved.isEmpty()) documents.add(new SessionExport.DocumentResult(title,file,false,List.of()));
+            approved.forEach(values->documents.add(new SessionExport.DocumentResult(title,file,true,values)));
+        }
+        var export=new SessionExport(documents,ExtractionCriteria.read(criteriaFile),vietnamese);
+        String name=String.valueOf(session.get("name")).replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]+","_").trim()+"."+format;
+        return "csv".equals(format)
+                ? new ExportFile(name,"text/csv;charset=UTF-8",export.csv())
+                : new ExportFile(name,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",export.workbook());
+    }
+
+    private void collectValues(Map<Long,List<SessionExport.Value>> target,List<Map<String,Object>> rows) {
+        for(var row:rows) {
+            Number page=(Number)row.get("page");
+            target.computeIfAbsent(id(row,"task_id"),ignored->new ArrayList<>()).add(new SessionExport.Value(
+                    String.valueOf(row.get("label")),(String)row.get("value"),page==null?null:page.intValue(),
+                    (String)row.get("approved_by"),toLocalDateTime(row.get("approved_at"))));
+        }
     }
 
     public void members(long sessionId, Members r) {

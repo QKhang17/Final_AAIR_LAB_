@@ -1,12 +1,12 @@
 // Finds which table cell a financial value came from. Text-layer words and OCR
 // words use the same path: rows, whole amounts, row labels, period columns.
-import { compareFinancialValues, detectFinancialUnit, financialNumber, unitFactors } from './source-evidence.mjs';
+import { compareFinancialValues, detectFinancialUnit, financialNumber, malformedAmount, unitFactors } from './source-evidence.mjs';
 import { nearEqualToken } from './source-ocr.mjs';
-import { repairOcrAmount } from './source-text.mjs';
+import { groupRows, repairOcrAmount } from './source-text.mjs';
 
 const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const labelWords = value => [...new Set(plain(value).replace(/\([^)]*[=+][^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(word => /[a-z]/.test(word) && word.length > 1))];
-const right = item => item.x + item.w, bottom = item => item.y + item.h, center = item => item.x + item.w / 2, middle = item => item.y + item.h / 2;
+const right = item => item.x + item.w, bottom = item => item.y + item.h, center = item => item.x + item.w / 2;
 const union = items => {
   const x = Math.min(...items.map(i => i.x)), y = Math.min(...items.map(i => i.y));
   return { x, y, w: Math.max(...items.map(right)) - x, h: Math.max(...items.map(bottom)) - y };
@@ -91,13 +91,7 @@ function headerCells(row) {
 
 /** Words are in pixels of a page of the given size. */
 export function readAmountTable(words, size) {
-  const rows = [];
-  for (const word of [...words].sort((a, b) => middle(a) - middle(b))) {
-    const row = rows.at(-1);
-    if (row && middle(word) - row.middle <= Math.max(row.height, word.h) * .5) {
-      row.words.push(word); row.middle += (middle(word) - row.middle) / row.words.length; row.height = Math.max(row.height, word.h);
-    } else rows.push({ words: [word], middle: middle(word), height: word.h });
-  }
+  const rows = groupRows(words);
   const headers = [];
   for (const row of rows) {
     row.words = joinAmounts(row.words.sort((a, b) => a.x - b.x));
@@ -129,7 +123,9 @@ function similarity(label, rowText) {
   if (!wanted.length || !found.length) return 0;
   const recall = wanted.filter(word => found.some(other => nearEqualToken(word, other))).length / wanted.length;
   const precision = found.filter(word => wanted.some(other => nearEqualToken(word, other))).length / found.length;
-  return recall * .7 + precision * .3;
+  // "Lợi nhuận gộp" names the row "Lợi nhuận gộp về bán hàng và cung cấp dịch vụ".
+  const opens = wanted.length > 2 && wanted.every((word, index) => found[index] && nearEqualToken(word, found[index]));
+  return Math.max(recall * .7 + precision * .3, opens ? .82 : 0);
 }
 function rowScore(table, index, labels) {
   const row = table.rows[index], near = offset => {
@@ -157,7 +153,7 @@ const negate = value => /^\s*[(\-−–]/.test(value) ? value.replace(/[()\-−�
  * scaled to VND) | sign | digits (nearly equal) | differs | ambiguous | missing
  */
 export function findAmount(table, { value, labels = [], unit = null } = {}) {
-  if (!financialNumber(value)) return { status: 'missing', matches: [] };
+  if (!financialNumber(value) && !malformedAmount(value)) return { status: 'missing', matches: [] };
   const names = labels.filter(label => labelWords(label).length), declared = unit || table.unit;
   const scores = new Map(table.rows.map((row, index) => [row, rowScore(table, index, names)]));
   const isYear = /^\s*(?:19|20)\d\d\s*$/.test(value);
@@ -179,27 +175,50 @@ export function findAmount(table, { value, labels = [], unit = null } = {}) {
   matches.sort((a, b) => b.score - a.score || a.amount.box.y - b.amount.box.y || a.amount.box.x - b.amount.box.x);
   const describe = (amount, candidate, label) => ({ text: amount.text, bbox: normalized(amount.box, table.size), unit: candidate, period: amount.period, context: amount.row.text, score: label });
   const listed = matches.map(match => describe(match.amount, match.unit, match.label));
-  const best = matches[0];
   const labelled = isYear ? null : table.rows.filter(row => row.amounts.some(a => a.real)).map(row => ({ row, score: scores.get(row) })).sort((a, b) => b.score - a.score)[0];
   const currentOf = row => { const real = row.amounts.filter(a => a.real); return real.find(a => a.period === 'current') || real.find(a => !a.period) || null; };
   const target = labelled?.score >= .8 ? currentOf(labelled.row) : null;
-  const clearRow = target && labelled.score >= .9 && best && best.label < .5 && labelled.row !== best.amount.row;
+  // The value can also stand in another row, such as the opening balance above the
+  // closing balance. The row that the label names decides.
+  const own = matches.find(match => match.amount.row === labelled?.row);
+  const clearRow = target && matches.length && !own && labelled.score >= .9 && matches[0].label < labelled.score - .05;
+  const best = target && own && labelled.score >= .9 && matches[0].label < labelled.score - .05 ? own : matches[0];
   if (best && !clearRow) {
-    const result = { ...listed[0], matches: listed };
+    const chosen = describe(best.amount, best.unit, best.label), result = { ...chosen, matches: listed };
     if (best.amount.period === 'prior') {
       const current = currentOf(best.amount.row);
       if (current && current.period === 'current' && compareFinancialValues(best.amount.text, current.text) !== 'match')
         return { ...result, status: 'prior', expected: describe(current, best.unit, best.label) };
     }
-    if (best.wrongUnit) return { ...result, status: 'unit', expected: { ...listed[0], unit: declared } };
+    if (best.wrongUnit) return { ...result, status: 'unit', expected: { ...chosen, unit: declared } };
     if (best.wrongSign) return { ...result, status: 'sign' };
     const rival = matches.find(match => match.amount.row !== best.amount.row);
     return { ...result, status: !isYear && best.label < .5 && rival && best.score - rival.score < .05 ? 'ambiguous' : 'match' };
   }
   if (!target) return { status: 'missing', matches: listed };
-  const expected = describe(target, declared || 'VND', labelled.score), a = digitsOf(value), b = digitsOf(target.text) + '0'.repeat(String(unitFactors[declared || 'VND']).length - 1);
-  const close = a.replace(/0+$/, '') === b.replace(/0+$/, '') || Math.min(a.length, b.length) >= 5 && editDistance(a, b) <= 2;
-  return { ...expected, status: close ? 'digits' : 'differs', expected, matches: listed };
+  const expected = describe(target, declared || 'VND', labelled.score), a = digitsOf(value);
+  const close = text => {
+    const b = digitsOf(text) + '0'.repeat(String(unitFactors[declared || 'VND']).length - 1);
+    return a.replace(/0+$/, '') === b.replace(/0+$/, '') || Math.min(a.length, b.length) >= 5 && editDistance(a, b) <= 2;
+  };
+  if (close(target.text)) return { ...expected, status: 'digits', expected, matches: listed };
+  // A misread copy of the previous period, next to the cell that was wanted.
+  const prior = target.period === 'current' && labelled.row.amounts.find(a => a.real && a.period === 'prior' && close(a.text));
+  if (prior) return { ...describe(prior, declared || 'VND', labelled.score), status: 'prior', expected, matches: listed };
+  return { ...expected, status: 'differs', expected, matches: listed };
+}
+/** The one amount inside a normalized region, with the current-period cell of its row when it is a prior one. */
+export function amountInRegion(table, region, toPage = box => box) {
+  const place = amount => ({ text: amount.text, period: amount.period, unit: table.unit || 'VND', context: amount.row.text, bbox: toPage(normalized(amount.box, table.size)) });
+  const inside = table.amounts.filter(amount => amount.real).map(amount => ({ amount, ...place(amount) })).filter(({ bbox }) => {
+    if (!bbox) return false;
+    const x = bbox.x + bbox.w / 2, y = bbox.y + bbox.h / 2;
+    return x > region.x && x < region.x + region.w && y > region.y && y < region.y + region.h;
+  });
+  if (inside.length !== 1) return null;
+  const { amount, ...found } = inside[0];
+  const current = amount.period === 'prior' && amount.row.amounts.find(other => other.real && other.period === 'current');
+  return current ? { ...found, expected: place(current) } : found;
 }
 function normalized(box, size) {
   const pad = box.h * .12, x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);

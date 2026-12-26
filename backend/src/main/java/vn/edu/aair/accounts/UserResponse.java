@@ -9,16 +9,18 @@ public record UserResponse(
         String role,
         Boolean isActive,
         LocalDateTime createdAt,
-        String redirectPath
+        String redirectPath,
+        boolean mustChangePassword
 ) {
-    public static UserResponse from(User user) {
+    public static UserResponse from(User user, boolean mustChangePassword) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getRole(),
                 user.getIsActive(),
                 user.getCreatedAt(),
-                routeFor(user.getRole())
+                routeFor(user.getRole()),
+                mustChangePassword
         );
     }
 

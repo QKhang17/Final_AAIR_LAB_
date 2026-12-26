@@ -28,6 +28,8 @@ export function financialNumber(text, unit = 'VND') {
   let token = matches[0][0].trim();
   const negative = token.includes('-') || (token.startsWith('(') && token.endsWith(')'));
   token = token.replace(/[()+-]/g, '');
+  // "10.094.582.49" lost a digit. It is not a fraction.
+  if (/([.,])\d{3}\1\d{1,2}$/.test(token)) return null;
   const parts = token.split(/[.,]/);
   let fraction = '';
   if (parts.length > 1 && !(parts.slice(1).every(part => part.length === 3))) {
@@ -37,6 +39,18 @@ export function financialNumber(text, unit = 'VND') {
   const digits = parts.join('') + fraction;
   if (!digits || digits.length > 40) return null;
   return { numerator: BigInt(digits) * unitFactors[unit] * (negative ? -1n : 1n), denominator: 10n ** BigInt(fraction.length) };
+}
+
+/** The amount as it should be stored: whole VND with a minus sign and no separators. */
+export function amountInVnd(text, unit = 'VND') {
+  const amount = financialNumber(text, unit);
+  return amount && amount.numerator % amount.denominator === 0n ? String(amount.numerator / amount.denominator) : text;
+}
+
+/** An amount that OCR broke, such as "10.094.582.49,{". It has no value, but its row can still be found. */
+export function malformedAmount(text) {
+  const raw = String(text ?? '').replace(/\s/g, ''), digits = raw.replace(/\D/g, '').length;
+  return !financialNumber(raw) && /\d[.,]\d{3}(?!\d)/.test(raw) && digits >= 5 && digits >= raw.length * .6 && !/[\p{L}/]{2}/u.test(raw);
 }
 
 export function compareFinancialValues(definition, source, sourceUnit = 'VND') {

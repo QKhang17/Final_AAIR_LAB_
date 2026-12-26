@@ -1,5 +1,6 @@
 package vn.edu.aair.workflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +35,7 @@ final class ExtractionChecks {
             Do not use the "Mã số" (code) or "Thuyết minh" (note) columns as amounts.
             source_page is the position of the page in the PDF, not the page number printed on it.
             """;
+    private static final int SECOND_READING_PAGES = 8;
     private static final Map<String, BigDecimal> UNITS = Map.of("VND", BigDecimal.ONE, "THOUSAND", BigDecimal.valueOf(1_000),
             "MILLION", BigDecimal.valueOf(1_000_000), "BILLION", BigDecimal.valueOf(1_000_000_000));
     private static final Pattern AMOUNT = Pattern.compile("[(\\-−–]?\\s*\\d+(?:[.,\\s\\u00a0]\\d+)*\\s*\\)?");
@@ -78,6 +80,56 @@ final class ExtractionChecks {
             for (var label : labels) if (total.names().contains(String.valueOf(label.get("labelName")))) doubt(label, "0.6", "breaks the total " + total.name());
         }
         return labels;
+    }
+
+    /** Amounts worth reading twice, from a limited number of pages. */
+    static List<Map<String, Object>> scannedAmounts(List<Map<String, Object>> labels) {
+        var amounts = labels.stream().filter(label -> label.get("sourcePage") instanceof Integer
+                && !String.valueOf(label.get("labelName")).startsWith("report_")
+                && amount(String.valueOf(label.get("rawValue"))) instanceof BigDecimal value
+                && value.abs().compareTo(BigDecimal.valueOf(1_000)) >= 0).toList();
+        var pages = amounts.stream().map(label -> (Integer) label.get("sourcePage")).distinct().sorted().limit(SECOND_READING_PAGES).toList();
+        return amounts.stream().filter(label -> pages.contains((Integer) label.get("sourcePage"))).toList();
+    }
+
+    static String secondReadingPrompt(List<Map<String, Object>> labels) {
+        var prompt = new StringBuilder("""
+                These pictures are enlarged scanned pages of a Vietnamese financial report.
+                For every key below, find its row on the given page and copy the amount in the current-period column
+                ("Năm nay", "Kỳ này", "Số cuối năm", "Số cuối kỳ" or the latest date), digit by digit, with its separators and parentheses.
+                Do not calculate, convert, round or correct anything. Use null when the row or a digit cannot be read.
+                Return one JSON object: {"key": {"value": "printed amount", "column_header": "printed header"}}
+
+                """);
+        for (var label : labels) prompt.append("- ").append(label.get("labelName")).append(": page ").append(label.get("sourcePage"))
+                .append(", row \"").append(String.valueOf(label.get("sourceLabel")).replaceAll("[\"\\s]+", " ").trim()).append("\"\n");
+        return prompt.toString();
+    }
+
+    /** The enlarged reading wins, but a value that was read in two ways must be reviewed by a person. */
+    static void applySecondReading(List<Map<String, Object>> labels, JsonNode answer) {
+        for (var label : labels) {
+            JsonNode item = answer.path(String.valueOf(label.get("labelName")));
+            String text = item.path("value").asText("").trim(), column = item.path("column_header").asText("");
+            BigDecimal second = item.path("value").isTextual() ? amount(text) : null;
+            if (second == null || second.signum() == 0 || isPrior(column, "")) continue;
+            BigDecimal value = amount(String.valueOf(label.get("rawValue"))), copied = amount(String.valueOf(label.get(PRINTED)));
+            BigDecimal factor = UNITS.get(String.valueOf(label.get(PRINTED_UNIT)).toUpperCase(java.util.Locale.ROOT));
+            if (factor == null) {
+                // Without a stated unit the two readings can only be compared when nothing was converted.
+                if (copied != null && copied.abs().compareTo(value.abs()) != 0) continue;
+                factor = BigDecimal.ONE;
+            }
+            BigDecimal corrected = second.abs().multiply(factor);
+            if (corrected.compareTo(value.abs()) == 0) continue;
+            // Keep the sign that the criteria ask for, such as a cost stored as a positive number.
+            boolean sameSign = copied == null || copied.signum() == value.signum();
+            if (sameSign ? second.signum() < 0 : value.signum() < 0) corrected = corrected.negate();
+            replaceValue(label, corrected.stripTrailingZeros().toPlainString());
+            label.put(PRINTED, text);
+            if (!column.isBlank()) label.put(COLUMN, column);
+            doubt(label, "0.5", "was read differently from the enlarged page");
+        }
     }
 
     private static void replaceValue(Map<String, Object> label, String corrected) {

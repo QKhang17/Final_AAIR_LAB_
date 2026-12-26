@@ -39,7 +39,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         const sameOriginPath = requestedPath && requestedPath.startsWith('/main/HTML/')
             ? requestedPath
             : null;
-        const destination = sameOriginPath || AAIR.home(result.user.role);
+        const destination = result.user.mustChangePassword
+            ? AAIR.changePasswordPath
+            : sameOriginPath || AAIR.home(result.user.role);
         AAIR.saveSession(null, result.user);
         location.assign(destination);
     } catch (reason) {

@@ -38,6 +38,8 @@ class LocalSchemaCompatibilityInitializerTest {
 
         verify(db).execute(contains("ADD COLUMN IF NOT EXISTS storage_key"));
         verify(db).execute(contains("ADD COLUMN IF NOT EXISTS final_source_page"));
+        verify(db).execute(contains("ADD COLUMN IF NOT EXISTS must_change_password"));
+        verify(db).execute(contains("ADD COLUMN IF NOT EXISTS session_version"));
         verify(db).execute(contains("CREATE TABLE IF NOT EXISTS ai_extraction_jobs"));
         verify(db).execute(contains("CREATE TABLE IF NOT EXISTS auth_login_attempt_windows"));
         verify(db).execute(contains("CREATE TABLE IF NOT EXISTS jwt_revocations"));

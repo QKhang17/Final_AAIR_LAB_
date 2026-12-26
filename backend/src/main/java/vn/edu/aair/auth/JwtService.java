@@ -18,6 +18,7 @@ import java.util.UUID;
 
 @Service
 public class JwtService {
+    private static final String SESSION_VERSION = "sv";
 
     private final SecretKey signingKey;
     private final long expirationMs;
@@ -33,13 +34,14 @@ public class JwtService {
         this.revocations = revocations;
     }
 
-    public String generateToken(User user) {
+    public String generateToken(User user, int sessionVersion) {
         Instant now = Instant.now();
 
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .subject(user.getUsername())
                 .claim("role", user.getRole())
+                .claim(SESSION_VERSION, sessionVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMs)))
                 .signWith(signingKey)
@@ -50,9 +52,12 @@ public class JwtService {
         return extractClaims(token).getSubject();
     }
 
-    public boolean isTokenValid(String token, User user) {
+    public boolean isTokenValid(String token, User user, int sessionVersion) {
         Claims claims = extractClaims(token);
+        // Tokens issued before session versions existed belong to version 0.
+        Integer tokenVersion = claims.get(SESSION_VERSION, Integer.class);
         return user.getUsername().equalsIgnoreCase(claims.getSubject())
+                && (tokenVersion == null ? 0 : tokenVersion) == sessionVersion
                 && claims.getExpiration().after(new Date())
                 && !revocations.isRevoked(fingerprint(token))
                 && Boolean.TRUE.equals(user.getIsActive());

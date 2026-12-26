@@ -34,6 +34,7 @@
     down: ['m6 9 6 6 6-6'],
     close: ['m6 6 12 12M6 18 18 6'],
     more: ['M5 12h.01M12 12h.01M19 12h.01'],
+    key: ['M15 7a5 5 0 1 1-4.6 7L8 16.4V19H5v-3l5.1-5.1A5 5 0 0 1 15 7ZM16 11h.01'],
     logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'],
     sun: ['M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
     moon: ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z'],
@@ -126,8 +127,9 @@
   const menuIdentity = node('div', 'aair-ws-menu-identity'); menuIdentity.append(node('b', 'aair-ws-menu-name', 'Account'), node('small', '', role.label));
   const guide = button('Guidelines', 'book', 'aair-ws-menu-item'); guide.append(node('span', '', 'Guidelines')); guide.setAttribute('role', 'menuitem'); guide.hidden = true;
   guide.dataset.wsGuidelines = '';
+  const password = node('a', 'aair-ws-menu-item'); password.href = '/main/HTML/Home/changePassword.html'; password.append(icon('key'), node('span', '', 'Change password')); password.setAttribute('role', 'menuitem');
   const logout = button('Log out', 'logout', 'aair-ws-menu-item'); logout.append(node('span', '', 'Log out')); logout.setAttribute('role', 'menuitem');
-  accountMenu.append(menuIdentity, guide, logout);
+  accountMenu.append(menuIdentity, guide, password, logout);
 
   const bottom = node('nav', 'aair-ws-bottom-nav'); bottom.setAttribute('aria-label', 'Mobile workspace navigation');
   role.pages.slice(0, 4).forEach(page => bottom.append(link(page, 'aair-ws-bottom-link')));
@@ -202,7 +204,7 @@
   account.addEventListener('click', () => {
     accountOpen = !accountOpen; accountMenu.hidden = !accountOpen; account.setAttribute('aria-expanded', String(accountOpen));
     guide.hidden = !window.AAIRGuidelineModal;
-    if (accountOpen) (guide.hidden ? logout : guide).focus();
+    if (accountOpen) (guide.hidden ? password : guide).focus();
   });
   guide.addEventListener('click', () => {
     closeAccount();

@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -23,6 +25,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -53,6 +58,7 @@ public class AiExtractionService {
             instead of relying on hidden text. Keep Vietnamese diacritics exactly as printed.
             Copy every digit of an amount: '.' and ',' are thousands separators, and parentheses mean a negative number.
             Read amounts from the row and period column they belong to. If a digit is unreadable, return null; never guess.
+            Never calculate a total or a difference from other amounts: copy the number printed in its own row, even if it does not add up.
             Use the PDF page number, starting at 1, as source_page.""";
     private static final java.util.regex.Pattern UNACCENTED_PHRASES = java.util.regex.Pattern.compile(
             "\\b(cong ty|bao cao|tai chinh|loi nhuan|tai san|chi phi|von chu so huu)\\b");
@@ -154,7 +160,9 @@ public class AiExtractionService {
         if (provider == null) throw WorkspaceService.error(HttpStatus.BAD_REQUEST, "Invalid AI provider");
         if (provider.apiKey() == null || provider.apiKey().isBlank())
             throw WorkspaceService.error(HttpStatus.CONFLICT, "No API key is configured for " + providerName);
-        labels = ExtractionChecks.apply(runSingle(providerName, provider, prompt, attachedPdf), pdfContent.text());
+        labels = runSingle(providerName, provider, prompt, attachedPdf);
+        if (attachedPdf != null && "Gemini".equals(providerName)) readAmountsAgain(provider, pdf, labels);
+        ExtractionChecks.apply(labels, pdfContent.text());
         if (labels.isEmpty())
             throw WorkspaceService.error(HttpStatus.BAD_GATEWAY, "AI could not extract any indicators from the document");
         result = new LinkedHashMap<>();
@@ -304,7 +312,9 @@ public class AiExtractionService {
             var content=extractPdfText(pdf);
             String input=content.completeText()?content.text():PDF_INSTRUCTIONS;
             String answer=callGemini(provider,withCriteria(defaultPrompt(),input),content.completeText()?null:pdf,1);
-            var labels=ExtractionChecks.apply(parseLabels(answer),content.text());
+            var labels=parseLabels(answer);
+            if(!content.completeText()) readAmountsAgain(provider,pdf,labels);
+            ExtractionChecks.apply(labels,content.text());
             if(labels.isEmpty()) throw WorkspaceService.error(HttpStatus.UNPROCESSABLE_ENTITY,"AI could not extract any indicators from the document");
             labels.forEach(label->{label.put("provider","Gemini");label.put("model",provider.model());});
             String serialized=json.writeValueAsString(labels);
@@ -590,6 +600,62 @@ public class AiExtractionService {
                 return String.valueOf(prompt.get("content"));
         }
         return defaultPrompt();
+    }
+
+    /**
+     * Small digits are easily misread when a model reads a whole scanned report at once.
+     * Read the amounts again from enlarged pictures of their pages. This step is optional:
+     * when it fails, the first reading is kept.
+     */
+    private void readAmountsAgain(Provider provider, byte[] pdf, List<Map<String, Object>> labels) {
+        var targets = ExtractionChecks.scannedAmounts(labels);
+        if (targets.isEmpty()) return;
+        try {
+            var body = json.createObjectNode();
+            var parts = body.putArray("contents").addObject().putArray("parts");
+            parts.addObject().put("text", ExtractionChecks.secondReadingPrompt(targets));
+            for (var picture : pagePictures(pdf, targets.stream().map(label -> (Integer) label.get("sourcePage")).distinct().sorted().toList())) {
+                parts.addObject().put("text", "PDF page " + picture.page() + ", " + picture.part());
+                var inline = parts.addObject().putObject("inline_data");
+                inline.put("mime_type", "image/jpeg");
+                inline.put("data", Base64.getEncoder().encodeToString(picture.jpeg()));
+            }
+            body.putObject("generationConfig").put("responseMimeType", "application/json");
+            var request = request("https://generativelanguage.googleapis.com/v1beta/models/" + encodePath(provider.model()) + ":generateContent", body)
+                    .header("x-goog-api-key", provider.apiKey()).build();
+            ExtractionChecks.applySecondReading(targets, json.readTree(extractGeminiText(send("Gemini", request, 1))));
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw WorkspaceService.error(HttpStatus.SERVICE_UNAVAILABLE, "The AI request was interrupted");
+        } catch (Exception error) {
+            LOG.warn("The second reading of scanned amounts was skipped: {}", error.toString());
+        }
+    }
+
+    record PagePicture(int page, String part, byte[] jpeg) {}
+
+    /** Every page as two overlapping halves, so that the digits stay large enough to read. */
+    static List<PagePicture> pagePictures(byte[] pdf, List<Integer> pages) throws IOException {
+        var pictures = new ArrayList<PagePicture>();
+        try (var document = Loader.loadPDF(pdf)) {
+            var renderer = new PDFRenderer(document);
+            for (int page : pages) {
+                if (page > document.getNumberOfPages()) continue;
+                var box = document.getPage(page - 1).getCropBox();
+                float scale = Math.min(200f / 72, 3000f / Math.max(box.getWidth(), box.getHeight()));
+                var image = renderer.renderImage(page - 1, scale, ImageType.RGB);
+                int half = image.getHeight() * 11 / 20;
+                pictures.add(new PagePicture(page, "top half", jpeg(image.getSubimage(0, 0, image.getWidth(), half))));
+                pictures.add(new PagePicture(page, "bottom half", jpeg(image.getSubimage(0, image.getHeight() - half, image.getWidth(), half))));
+            }
+        }
+        return pictures;
+    }
+
+    private static byte[] jpeg(BufferedImage image) throws IOException {
+        var output = new ByteArrayOutputStream();
+        if (!ImageIO.write(image, "jpg", output)) throw new IOException("No JPEG writer is available");
+        return output.toByteArray();
     }
 
     private String callProvider(String name, Provider provider, String prompt, byte[] pdf) {

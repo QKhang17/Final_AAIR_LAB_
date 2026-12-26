@@ -1,8 +1,8 @@
 import * as pdfjsLib from './pdf.min.mjs';
 import { normalizeBbox, findTextBbox } from './source-geometry.mjs';
 import { findOcrBbox } from './source-ocr.mjs';
-import { rotateBox, detectFinancialUnit, financialNumber, compareFinancialValues } from './source-evidence.mjs';
-import { textWords, ocrWords, readAmountTable, findAmount, brokenTotals } from './source-amounts.mjs';
+import { rotateBox, detectFinancialUnit, financialNumber, malformedAmount, amountInVnd, compareFinancialValues } from './source-evidence.mjs';
+import { textWords, ocrWords, readAmountTable, findAmount, amountInRegion, brokenTotals } from './source-amounts.mjs';
 import { prepareOcrPixels, flattenOcrPage, detectSkew, removeTableLines, pageBoxFromDeskewed } from './ocr-image.mjs';
 import { selectedTextWords, suspiciousWords, ocrWordsInRegion, ocrRows, repairOcrAmount } from './source-text.mjs';
 
@@ -111,6 +111,11 @@ async function recognizeSelectedRegion(canvas) {
     }
     return candidates.sort((a,b)=>b.score-a.score)[0]||{text:'',confidence:0,words:[]};
 }
+const overlaps = (cell, box) => {
+    const w = Math.min(cell.x + cell.w, box.x + box.w) - Math.max(cell.x, box.x), h = Math.min(cell.y + cell.h, box.y + box.h) - Math.max(cell.y, box.y);
+    return w > cell.w * .5 && h > cell.h * .5;
+};
+const isAmount = value => Boolean(financialNumber(value)) || malformedAmount(value);
 export const openDocument = data => loadingTask(data).promise;
 
 function element(tag, className, text) {
@@ -226,9 +231,11 @@ async function createApplication(host) {
         selectionCleanup?.(); selectionCleanup = null;
         showSourceStatus('');
     }
-    function mountSourceBox(pageNode, box) {
+    function mountSourceBox(pageNode, box, state) {
         highlighted?.remove();
         highlighted = element('div', 'pdf-source-highlight');
+        // Green: the cell holds the value. Red: the cell shows another value.
+        if (state) highlighted.dataset.state = state;
         const x = Math.max(0, box.x - .004), y = Math.max(0, box.y - .006);
         highlighted.style.left = `${x * 100}%`;
         highlighted.style.top = `${y * 100}%`;
@@ -236,10 +243,10 @@ async function createApplication(host) {
         highlighted.style.height = `${(Math.min(1, box.y + box.h + .006) - y) * 100}%`;
         pageNode.append(highlighted);
     }
-    function drawSourceBox(pageNode, box) {
+    function drawSourceBox(pageNode, box, state) {
         const page = Number(pageNode.dataset.pageNumber) || requestedPage;
-        activeHighlight = { page, box };
-        mountSourceBox(pageNode, box);
+        activeHighlight = { page, box, state };
+        mountSourceBox(pageNode, box, state);
         container.scrollTop = Math.max(0, pageNode.offsetTop + (box.y + box.h / 2) * pageNode.clientHeight - container.clientHeight / 2);
     }
     function enableResize(pageNode, initial, onSelect) {
@@ -308,12 +315,27 @@ async function createApplication(host) {
         if(box) box=toView(box);
         const savedBox = Boolean(box);
         if (!box) box = sourceMatchCache.get(searchKey) || null;
-        if (!box && financialNumber(value)) {
+        if (savedBox && isAmount(value)) {
+            // A saved box can be on the wrong cell, so compare it with the page.
+            showSourceStatus(localText('Checking the marked cell…', 'Đang kiểm tra ô đã khoanh…'));
+            const found = await locateAmount({ page: pageNumber, value, labels: [sourceLabel, ...labels], otherPages: false });
+            if (version !== highlightRequest) return { cancelled: true, box: null };
+            const inBox = item => { const cell = item.bbox && toView(item.bbox); return cell && overlaps(cell, box); };
+            if (found.status === 'match' || found.status === 'ambiguous') {
+                if (found.matches.some(item => inBox(item) && item.period !== 'prior')) return { cancelled: false, box, state: 'match', message: localText('Value matches the PDF.', 'Giá trị khớp với PDF.') };
+                if (found.status === 'match') return { cancelled: false, box: toView(found.bbox), state: 'match', message: found.message };
+            }
+            const target = found.expected || (found.bbox && found.status !== 'ambiguous' ? found : null);
+            if (target?.bbox) return { cancelled: false, box: toView(target.bbox), state: 'warning', message: found.message };
+            return { cancelled: false, box, message: localText('Saved area. The value could not be checked automatically; compare it with the image.', 'Vùng đã lưu. Không tự kiểm tra được giá trị, hãy đối chiếu với ảnh.') };
+        }
+        if (!box && isAmount(value)) {
             showSourceStatus(localText('Looking for the value on this page…', 'Đang tìm giá trị trên trang…'));
             const found = await locateAmount({ page: pageNumber, value, labels: [sourceLabel, ...labels] });
             if (version !== highlightRequest) return { cancelled: true, box: null };
             if (!found.bbox || found.status === 'ambiguous') return { cancelled: false, box: null, message: found.message };
-            return { cancelled: false, box: toView(found.bbox), page: found.page, message: found.message };
+            const target = found.expected?.bbox ? found.expected : found;
+            return { cancelled: false, box: toView(target.bbox), page: found.page, message: found.message, state: found.status === 'match' ? 'match' : 'warning' };
         }
         if (!box) {
             const text = await textContentForPage(pdfPage, pageNumber);
@@ -339,14 +361,14 @@ async function createApplication(host) {
         clearSourceHighlight();
         if (!pdfDocument || !Number.isInteger(Number(page)) || Number(page) < 1 || Number(page) > pdfDocument.numPages) return false;
         const version = highlightRequest;
-        let pageNumber = Number(page), foundMessage = '';
+        let pageNumber = Number(page), foundMessage = '', state;
         goToPage(pageNumber);
         let box = null;
         try {
             const located = await locateSourceBox(pageNumber, { bbox, value, sourceLabel, labels, version });
             if (located.cancelled) return false;
             foundMessage = located.message || '';
-            box = located.box;
+            box = located.box; state = located.state;
             if (located.page && located.page !== pageNumber) { pageNumber = located.page; goToPage(pageNumber); }
         } catch (error) {
             if (version !== highlightRequest) return false;
@@ -360,7 +382,7 @@ async function createApplication(host) {
             showSourceStatus(foundMessage || localText('No exact source area is recorded or searchable on this page.', 'Trang này chưa có tọa độ vùng nguồn và không tìm được chữ trong PDF.'));
             return false;
         }
-        drawSourceBox(pageNode, box);
+        drawSourceBox(pageNode, box, state);
         showSourceStatus(foundMessage || localText('Source location highlighted', 'Đã khoanh vùng nguồn dữ liệu'));
         return true;
     }
@@ -377,7 +399,7 @@ async function createApplication(host) {
         let autoBox = null;
         if (autoDetect && (String(value || '').trim() || String(sourceLabel || '').trim())) {
             try {
-                const found = financialNumber(value) ? await locateAmount({ page: targetPage, value, labels: [sourceLabel, ...labels], otherPages: false }) : null;
+                const found = isAmount(value) ? await locateAmount({ page: targetPage, value, labels: [sourceLabel, ...labels], otherPages: false }) : null;
                 const matches = !found ? await findSourceCandidates({ page: targetPage, value, sourceLabel })
                     : found.status === 'match' ? [found] : [...(found.expected ? [found.expected] : []), ...found.matches].map(match => ({ ...match, page: targetPage }));
                 if (version !== highlightRequest) return false;
@@ -566,18 +588,31 @@ async function createApplication(host) {
         const scanned=await scanPage(await pdfDocument.getPage(page),page);
         return {table:scanned.table||=readAmountTable(ocrWords(scanned.tsv),scanned),toPage:scanned.toPage};
     }
+    // The amount in a marked region, read with its row and column.
+    async function amountAt(page, bbox) {
+        const documentVersion=generation, pdfPage=await pdfDocument.getPage(page);
+        const region=toView(normalizeBbox(bbox,pdfPage.getViewport({scale:1,rotation:(pdfPage.rotate+pdfViewer.pagesRotation)%360})));
+        if(!region)return null;
+        let found=amountInRegion(await textTable(page),region);
+        if(!found){const {table,toPage}=await ocrTable(page);found=amountInRegion(table,region,toPage);}
+        if(!found||documentVersion!==generation)return null;
+        const place=item=>({...item,page,bbox:toStored(item.bbox)});
+        return {...place(found),...(found.expected&&{expected:place(found.expected),message:describeAmount({...found,status:'prior',page},page)})};
+    }
     // OCR can misread one digit on a full page. Read the cell again, enlarged,
     // before reporting that the saved value is wrong.
     async function confirmOcrCell(result, page, options, table, toPage) {
         const cell=result.expected&&toPage(result.expected.bbox);
-        if(!cell||!['digits','differs'].includes(result.status))return result;
-        const again=(await readSourceEvidence(page,toStored(cell),{forceOcr:true})).text.replace(/\s+(?=[.,)]|\d{3}\b)/g,'');
-        if(!financialNumber(again))return result;
+        if(!cell||!['digits','differs','prior'].includes(result.status))return result;
+        const again=(await readSourceEvidence(page,toStored(cell),{forceOcr:true})).text.replace(/\s+(?=[.,)]|\d{3}\b)/g,'')
+            .replace(/^[^\d(\-−]+|[^\d)]+$/g,'');
+        // Offer the cell as a correction only when two readings agree.
+        if(!financialNumber(again))return {...result,unconfirmed:true};
         const read=text=>text.replace(/[^\d(]/g,'');
         const amounts=table.amounts.map(amount=>amount.text===result.expected.text&&amount.row.text===result.expected.context?{...amount,text:again}:amount);
         if(read(again)===read(result.expected.text))return result;
         const second=findAmount({...table,amounts},options);
-        return second.status==='match'?second:result;
+        return second.status==='match'?second:{...result,secondReading:again,unconfirmed:true};
     }
     // Locate one amount: PDF text, then OCR, then the pages around it, because
     // the model sometimes returns the printed page number.
@@ -599,7 +634,7 @@ async function createApplication(host) {
             if(stale())return finish({status:'missing',matches:[]},page);
             if(fromOcr.status==='match'||fromText.status==='missing'){best=fromOcr;bestMap=scanned.toPage;}
         }
-        if(best.status!=='missing'||!otherPages)return finish(best,page,bestMap);
+        if(best.status!=='missing'||!otherPages||!financialNumber(value))return finish(best,page,bestMap);
         const near=Array.from({length:count},(_,i)=>i+1).filter(p=>p!==page).sort((a,b)=>Math.abs(a-page)-Math.abs(b-page));
         const accept=result=>['match','sign'].includes(result.status)&&result.score>=.6;
         for(const p of near){const result=findAmount(await textTable(p),options);if(stale())break;if(accept(result))return finish(result,p);}
@@ -619,16 +654,18 @@ async function createApplication(host) {
             prior:localText(`This value is in the previous period column. The current period shows ${seen}.`,`Số này nằm ở cột kỳ trước. Cột kỳ này ghi ${seen}.`),
             unit:localText(`Not converted to VND. The PDF uses ${units[result.expected?.unit]}.`,`Chưa quy đổi về VND. PDF ghi theo ${units[result.expected?.unit]}.`),
             sign:localText(`The sign differs. The PDF shows ${result.text}.`,`Khác dấu âm/dương. PDF ghi ${result.text}.`),
-            digits:localText(`Missing, extra or wrong digits. The PDF shows ${seen} (${units[result.unit]}).`,`Thiếu, thừa hoặc sai chữ số. PDF ghi ${seen} (${units[result.unit]}).`),
-            differs:localText(`Different from the row in the PDF, which shows ${seen} (${units[result.unit]}).`,`Khác với dòng này trong PDF, PDF ghi ${seen} (${units[result.unit]}).`),
+            digits:localText(`The Definition does not match: wrong, missing or extra digits. The PDF shows ${seen} (${units[result.unit]}).`,`Definition không khớp: sai, thiếu hoặc thừa chữ số. PDF ghi ${seen} (${units[result.unit]}).`),
+            differs:localText(`The Definition does not match this row. The PDF shows ${seen} (${units[result.unit]}).`,`Definition không khớp dòng này. PDF ghi ${seen} (${units[result.unit]}).`),
             ambiguous:localText('Several cells hold this value. Choose the correct one in the editor.','Nhiều ô có cùng giá trị này. Hãy chọn đúng ô trong cửa sổ chỉnh sửa.'),
             missing:localText('This value was not found in the PDF.','Không tìm thấy giá trị này trong PDF.'),
         };
-        return messages[result.status]+moved;
+        const doubt=result.secondReading?localText(` A second reading gave ${result.secondReading}. Check the image.`,` Đọc lại lần hai ra ${result.secondReading}. Hãy đối chiếu với ảnh.`):'';
+        return messages[result.status]+doubt+moved;
     }
     async function findSourceCandidates({page=1,value='',sourceLabel='',labels=[],unit=null,allPages=false,onProgress}={}) {
         if(!pdfDocument)return [];
         const version=++evidenceSearch, documentVersion=generation, results=[], failedPages=[];
+        let hint='';
         const first=Math.max(1,Math.min(pdfDocument.numPages,Number(page)||1));
         const pageList=allPages?[first,...Array.from({length:pdfDocument.numPages},(_,i)=>i+1).filter(p=>p!==first)]:[first];
         for(const p of pageList){
@@ -637,10 +674,14 @@ async function createApplication(host) {
             let found=[];
             try {
             const pdfPage=await pdfDocument.getPage(p), viewport=pdfPage.getViewport({scale:1,rotation:(pdfPage.rotate+pdfViewer.pagesRotation)%360});
-            if(financialNumber(value)){
+            if(isAmount(value)){
                 const options={value,labels:[sourceLabel,...labels],unit};
                 found=findAmount(await textTable(p),options).matches;
-                if(!found.length){const {table,toPage}=await ocrTable(p);found=findAmount(table,options).matches.map(item=>({...item,bbox:toPage(item.bbox)})).filter(item=>item.bbox);}
+                if(!found.length){const {table,toPage}=await ocrTable(p);const result=findAmount(table,options);
+                    // A broken number equals no cell, so offer the cell its row points to.
+                    found=(malformedAmount(value)&&result.expected?[result.expected]:result.matches).map(item=>({...item,bbox:toPage(item.bbox)})).filter(item=>item.bbox);
+                    if(malformedAmount(value)&&found.length)hint=describeAmount({...result,page:p},p);
+                }
             }else{
                 const content=await textContentForPage(pdfPage,p).catch(()=>({items:[]}));
                 let phraseBox=findTextBbox(content.items,value,viewport,pdfjsLib.Util.transform);
@@ -659,7 +700,7 @@ async function createApplication(host) {
             if(results.length>=30)break;
         }
         const ranked=results.slice(0,30).sort((a,b)=>b.score-a.score||Number(b.page===first)-Number(a.page===first)||a.page-b.page||a.bbox.y-b.bbox.y);
-        ranked.failedPages=failedPages;
+        ranked.failedPages=failedPages;ranked.message=hint;
         return ranked;
     }
     // All text on a page, as rows of words. Uses the PDF text when it is sound.
@@ -735,7 +776,7 @@ async function createApplication(host) {
         message.hidden = true;
         if (activeHighlight && activeHighlight.page === renderedPage && (!highlighted || !highlighted.isConnected)) {
             const node = pageNodeFor(renderedPage);
-            if (node) mountSourceBox(node, activeHighlight.box);
+            if (node) mountSourceBox(node, activeHighlight.box, activeHighlight.state);
         }
     });
     eventBus.on('pagechanging', ({ pageNumber: page }) => {
@@ -794,7 +835,7 @@ async function createApplication(host) {
             throw error;
         }
     }
-    return { load, clear, pdfViewer, get pdfDocument() { return pdfDocument; }, goToPage, highlightSource, selectSourceArea, adjustSourceArea, readSourceArea, readSourceEvidence, renderSourceRegion, readPageText, findSourceCandidates, locateAmount, brokenTotals, cancelEvidenceSearch() { evidenceSearch++; }, cancelSourceSelection() { if(!selectionCleanup&&!resizeCleanup)return false;clearSourceHighlight();return true; }, compareFinancialValues, clearSourceHighlight, openFind,
+    return { load, clear, pdfViewer, get pdfDocument() { return pdfDocument; }, goToPage, highlightSource, selectSourceArea, adjustSourceArea, readSourceArea, readSourceEvidence, renderSourceRegion, readPageText, findSourceCandidates, locateAmount, amountAt, isAmount, malformedAmount, amountInVnd, brokenTotals, cancelEvidenceSearch() { evidenceSearch++; }, cancelSourceSelection() { if(!selectionCleanup&&!resizeCleanup)return false;clearSourceHighlight();return true; }, compareFinancialValues, clearSourceHighlight, openFind,
         setTextSelectionHandler(handler) { textSelectionHandler = typeof handler === 'function' ? handler : null; },
         fitWidth() { fit = 'page-width'; applyFit(); }, fitPage() { fit = 'page-fit'; applyFit(); }, rotate() { const saved=activeHighlight?{page:activeHighlight.page,bbox:toStored(activeHighlight.box)}:null;clearSourceHighlight();ocrPages.clear();sourceMatchCache.clear();pdfViewer.pagesRotation=(pdfViewer.pagesRotation+90)%360;applyFit();if(saved)highlightSource(saved).catch(console.error); } };
 }

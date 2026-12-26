@@ -44,6 +44,40 @@ class ExtractionChecksTest {
     }
 
     @Test
+    void enlargedPagesCorrectMisreadDigitsAndLowerTheConfidence() throws Exception {
+        var financing = label("cff", "-1001504000", "(1.001.504.000)", "VND", "Năm nay", 11);
+        var net = label("net_cash_flow", "-2778721534", "", "", "", 11);
+        var cost = label("cost_of_goods_sold", "28614015913", "(28.614.015.913)", "VND", "Năm nay", 9);
+        var same = label("revenue", "37764399675", "37.764.399.675", "VND", "Năm nay", 9);
+        var prior = label("gross_profit", "9150383762", "9.150.383.762", "VND", "Năm nay", 9);
+        var missing = label("equity", "30571549531", "30.571.549.531", "VND", "Năm nay", 8);
+        var scaled = label("total_assets", "1235000000", "1.235", "MILLION", "Năm nay", 7);
+        var all = List.of(financing, net, cost, same, prior, missing, scaled);
+        assertEquals(all, ExtractionChecks.scannedAmounts(all));
+        ExtractionChecks.applySecondReading(all, new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"cff":{"value":"(1.003.430.000)","column_header":"Năm nay"},"net_cash_flow":{"value":"(3.257.605.852)"},
+                 "cost_of_goods_sold":{"value":"(28.614.015.918)"},"revenue":{"value":"37,764,399,675"},
+                 "gross_profit":{"value":"10.094.582.494","column_header":"Năm trước"},"equity":{"value":null},"total_assets":{"value":"1.234"}}"""));
+        assertEquals("-1003430000", financing.get("rawValue"));assertEquals("-1003430000 VND", financing.get("labelValue"));
+        assertEquals(new BigDecimal("0.5"), financing.get("confidence"));
+        assertEquals("-3257605852", net.get("rawValue"));
+        assertEquals("28614015918", cost.get("rawValue"));
+        assertEquals("1234000000", scaled.get("rawValue"));
+        for (var kept : List.of(same, prior, missing)) assertEquals(new BigDecimal("0.99"), kept.get("confidence"));
+        assertEquals("9150383762", prior.get("rawValue"));
+        assertTrue(ExtractionChecks.secondReadingPrompt(all).contains("- cff: page 11"));
+        assertFalse(ExtractionChecks.secondReadingPrompt(all).contains("1001504000"));
+    }
+
+    @Test
+    void onlyAmountsOnTheFirstEightPagesAreReadTwice() {
+        var labels = new ArrayList<Map<String, Object>>();
+        for (int page = 10; page >= 1; page--) labels.add(label("amount_" + page, "1000000", "", "", "", page));
+        labels.add(label("report_year", "2025", "", "", "", 1));labels.add(label("company_name", "ACME", "", "", "", 1));
+        assertEquals(8, ExtractionChecks.scannedAmounts(labels).size());
+    }
+
+    @Test
     void previousPeriodColumnsAreRecognized() {
         for (String column : List.of("Năm trước", "Số đầu năm", "01/01/2024", "31/12/2023", "Prior year")) assertTrue(ExtractionChecks.isPrior(column, "2024"), column);
         for (String column : List.of("Năm nay", "Số cuối năm", "31/12/2024", "2024", "", "Từ 01/01/2024 đến 31/12/2024")) assertFalse(ExtractionChecks.isPrior(column, "2024"), column);

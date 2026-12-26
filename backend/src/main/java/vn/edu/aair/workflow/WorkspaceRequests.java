@@ -67,6 +67,13 @@ public final class WorkspaceRequests {
         }
     }
     public record Members(@NotNull @Size(max=200) List<@NotNull @Positive Long> userIds) {}
+    /** @param dueAt the new due date, or null to keep the current one */
+    public record SessionEdit(@NotBlank(message="Session name is required")
+                              @Size(max=150, message="Session name must be at most 150 characters") String name,
+                              @Size(max=10000, message="Description must be at most 10,000 characters") String description,
+                              @Future(message="Due date must be in the future") LocalDateTime dueAt,
+                              @Size(max=3) List<@NotNull @Valid Replacement> replacements) {}
+    public record Replacement(@NotNull @Positive Long fromUserId, @NotNull @Positive Long toUserId) {}
     public record State(@NotBlank String status) {}
     public record ManualSwitch(@NotBlank @Size(max=500) String reason) {}
     public record Task(@NotNull @Positive Long documentId, @NotNull @Positive Long sessionId,

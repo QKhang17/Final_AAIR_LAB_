@@ -15,15 +15,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AccountSecurity accountSecurity;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            AccountSecurity accountSecurity
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.accountSecurity = accountSecurity;
     }
 
     @Transactional(readOnly = true)
@@ -47,17 +50,32 @@ public class AuthService {
             );
         }
 
-        String accessToken = jwtService.generateToken(user);
+        return issueSession(user);
+    }
+
+    /** Issues a token for the current session version, for example after the user changed the password. */
+    @Transactional(readOnly = true)
+    public LoginResponse renewSession(String username) {
+        return issueSession(activeUser(username));
+    }
+
+    private LoginResponse issueSession(User user) {
+        AccountSecurity.State state = accountSecurity.state(user.getId());
         return new LoginResponse(
-                accessToken,
+                jwtService.generateToken(user, state.sessionVersion()),
                 "Bearer",
                 jwtService.getExpirationMs() / 1000,
-                UserResponse.from(user)
+                UserResponse.from(user, state.mustChangePassword())
         );
     }
 
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser(String username) {
+        User user = activeUser(username);
+        return UserResponse.from(user, accountSecurity.state(user.getId()).mustChangePassword());
+    }
+
+    private User activeUser(String username) {
         User user = userRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new AuthException(
                         "USER_NOT_FOUND",
@@ -73,6 +91,6 @@ public class AuthService {
             );
         }
 
-        return UserResponse.from(user);
+        return user;
     }
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "actor": "GUEST",
+    "requested": "Admin/ManagerManagement",
+    "path": "/main/HTML/Home/signIn.html",
+    "role": null
+  },
+  {
+    "actor": "USER",
+    "requested": "/main/HTML/Admin/ManagerManagement.html",
+    "path": "/main/HTML/User/Basic/Dashboard.html",
+    "role": "USER"
+  },
+  {
+    "actor": "USER",
+    "requested": "/main/HTML/Manager/Session.html",
+    "path": "/main/HTML/User/Basic/Dashboard.html",
+    "role": "USER"
+  },
+  {
+    "actor": "USER",
+    "requested": "/main/HTML/User/ManualLabeling/Task.html?id=999999",
+    "path": "/main/HTML/User/Basic/Dashboard.html",
+    "role": "USER"
+  }
+]

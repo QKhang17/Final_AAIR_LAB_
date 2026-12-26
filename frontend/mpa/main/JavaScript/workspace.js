@@ -20,7 +20,7 @@
         throw new Error('AI extraction is still processing. Reopen the task later to check its results.');
     }
     const tableStyles = new WeakMap();
-    const taskSuccessNotices = new Set(['Data saved successfully.', 'Data saved successfully.', 'Task submitted successfully.', 'Task submitted successfully.']);
+    const taskSuccessNotices = new Set(['Data saved successfully.', 'Data saved successfully.', 'Task submitted successfully.', 'Task submitted successfully.', 'A new password was sent by email.']);
     let noticeTimer;
     let user;
     const uiText = value => window.AAIRLanguage?.t(value) || value;
@@ -175,7 +175,7 @@
     function action(label, callback) {
         const b = document.createElement('button'); b.className = 'p-1 mx-1 text-primary hover:underline';
         b.title = label; b.setAttribute('aria-label',label);
-        if (['edit_note','delete','visibility','edit','block','check_circle'].includes(label)) {
+        if (['edit_note','delete','visibility','edit','block','check_circle','lock_reset'].includes(label)) {
             const icon=document.createElement('span');icon.className='material-symbols-outlined text-[20px]';icon.textContent=label;b.append(icon);
         } else b.textContent=label;
         bind(b, callback); return b;
@@ -647,6 +647,13 @@
         const paginationContainer = usersTable?.nextElementSibling;
         const list = listTable(await request(endpoint), [['#',r=>r.__rowNumber],['Username',userIdentity],['Email','email'],['Role',r=>userRoleBadge(r.role)],['Status',r=>canManageUsers ? userStatusBadge(r) : status(r)],['Created',r=>userDate(r.created_at)],['Actions','$actions']], row => canManageUsers ? [
             (() => { const button = action('edit',()=>edit(row)); button.classList.add('users-action'); button.title = 'Edit user'; button.setAttribute('aria-label','Edit user'); return button; })(),
+            (() => { const button = action('lock_reset',async()=>{
+                if (!confirm(uiText('Send a new password to {email}? {user} will be signed out everywhere and must choose a new password.').replace('{email}',row.email).replace('{user}',row.username))) return;
+                await request(`/users/${row.id}/reset-password`,{method:'POST'});
+                notice('A new password was sent by email.');
+            }); button.classList.add('users-action'); button.title = 'Send new password'; button.setAttribute('aria-label','Send new password');
+            const reason = Number(row.id) === Number(user.id) ? 'Use Change password in the account menu for your own account' : !row.is_active ? 'Activate the account before resetting its password' : !row.email ? 'This account has no email address to receive a new password' : user.role !== 'ADMIN' && row.role === 'ADMIN' ? 'Only an Admin can edit this account.' : '';
+            if (reason) { button.disabled = true; button.title = reason; } return button; })(),
             (() => { const label = row.is_active ? 'Deactivate user' : 'Activate user'; const button = action(row.is_active?'block':'check_circle',async()=>{
                 if (!confirm(`${row.is_active?'Deactivate':'Activate'} user ${row.username}?`)) return;
                 await request(`/users/${row.id}`,{method:'PUT',json:{role:row.role,active:!row.is_active}}); await refresh();
@@ -775,6 +782,33 @@
         dialog.showModal();await refresh();
     }
 
+    function showSessionExport(session) {
+        const dialog=document.createElement('dialog');dialog.className='manual-ai-jobs-dialog';
+        const header=document.createElement('div');header.className='manual-ai-jobs-header';
+        const title=document.createElement('h2');title.textContent=`${uiText('Export results')} · ${session.name}`;
+        const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',uiText('Close'));
+        close.onclick=()=>dialog.close();header.append(title,close);
+        const content=document.createElement('div');content.className='manual-ai-jobs-content';
+        const hint=document.createElement('p');hint.textContent='Only approved results are exported. Documents that are not approved yet are listed without values.';
+        const error=document.createElement('p');error.setAttribute('role','alert');error.className='session-form-error';error.hidden=true;
+        const choices=document.createElement('div');choices.className='manual-ai-job-row';
+        for(const [format,label] of [['xlsx','Download Excel (.xlsx)'],['csv','Download CSV']]){
+            const button=document.createElement('button');button.type='button';button.textContent=label;
+            button.onclick=()=>run(button,async()=>{
+                error.hidden=true;
+                try{
+                    const lang=window.AAIRLanguage?.get()==='vi'?'vi':'en';
+                    const file=await request(`/sessions/${encodeURIComponent(session.id)}/export?format=${format}&lang=${lang}`,{blob:true});
+                    download(file,`${String(session.name).replace(/[\\/:*?"<>|]+/g,'_')}.${format}`);dialog.close();
+                }catch(reason){error.textContent=uiText(safeError(reason.message));error.hidden=false;}
+            });
+            choices.append(button);
+        }
+        content.append(hint,choices,error);dialog.append(header,content);
+        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+        document.body.append(dialog);dialog.showModal();
+    }
+
     async function sessionsPage() {
         // Use the assignment endpoint so availability is calculated from active sessions,
         // even when the users.status column has not been refreshed yet.
@@ -822,12 +856,10 @@
         const userSearchRow=memberList.previousElementSibling;
         userSearchRow?.remove();
         const userCountSpan=$$('span',userSection).find(s=>/Selected$/.test(text(s)));
-        const memberAvailabilityHint=document.createElement('p');
-        memberAvailabilityHint.id='sessionMemberAvailability';
-        memberAvailabilityHint.className='mb-3 text-sm text-on-surface-variant';
-        memberAvailabilityHint.hidden=true;
-        userSection.insertBefore(memberAvailabilityHint,memberList);
-        memberList.setAttribute('aria-describedby',memberAvailabilityHint.id);
+        // Shown while editing: one line per member, each with an optional replacement.
+        const replacementList=document.createElement('div');
+        replacementList.id='sessionReplacements';replacementList.className='space-y-4';replacementList.hidden=true;
+        userSection.insertBefore(replacementList,memberList);
 
         const manualAssignContainer=document.createElement('div');
         manualAssignContainer.id='manualAssignContainer';
@@ -906,19 +938,6 @@
         let currentAssignees=assignees;
         const roleOf=user=>String(user?.role||'').toUpperCase();
         const isUnavailable=user=>user?.is_active===false||String(user?.status||'UNKNOWN').toUpperCase()!=='AVAILABLE';
-        function renderMemberOptions(checkedIds=selected(memberList)){
-            const currentMembers=new Map((editing?.members||[]).map(member=>[String(member.id),member]));
-            const candidates=new Map(currentAssignees.map(candidate=>[String(candidate.id),candidate]));
-            currentMembers.forEach((member,id)=>{if(!candidates.has(id))candidates.set(id,member);});
-            const eligible=[...candidates.values()].filter(candidate=>currentMembers.has(String(candidate.id))||!isUnavailable(candidate));
-            checkList(memberList,eligible.map(candidate=>({id:candidate.id,name:`${candidate.username||`User ${candidate.id}`} — ${assignmentRoleLabel(candidate)} · ${currentMembers.has(String(candidate.id))?'Current member':'AVAILABLE'}`})),'members');
-            const checked=new Set(checkedIds.map(String));
-            $$('input',memberList).forEach(input=>input.checked=checked.has(input.value));
-            if(!eligible.length){const empty=document.createElement('p');empty.className='px-4 py-3 text-sm text-on-surface-variant';empty.textContent='No available users to add.';memberList.append(empty);}
-            memberAvailabilityHint.hidden=!editing;
-            memberAvailabilityHint.textContent='Only available users can be added. Current members remain listed.';
-            if(editing&&userCountSpan)userCountSpan.textContent=`${selected(memberList).length} Selected`;
-        }
         const selectableUser=user=>['USER','AI_LABELER','MANUAL_LABELER','REVIEWER','RESULT_ANALYST'].includes(roleOf(user));
         const canManual=user=>selectableUser(user)&&['USER','MANUAL_LABELER','AI_LABELER'].includes(roleOf(user));
         const canAi=user=>selectableUser(user)&&['USER','AI_LABELER','MANUAL_LABELER'].includes(roleOf(user));
@@ -975,6 +994,35 @@
             populateAiOptions();
         }
         window.renderAssignmentDropdowns=renderAssignmentDropdowns;
+
+        const candidatesFor=member=>({MANUAL_LABELER:manualLabelers,AI_LABELER:aiLabelers,REVIEWER:manualReviewers,RESULT_ANALYST:aiAnalysts})[roleOf(member)]||[];
+        const replacements=()=>$$('select',replacementList).filter(select=>select.value)
+            .map(select=>({fromUserId:Number(select.dataset.memberId),toUserId:Number(select.value)}));
+        function syncReplacements(){
+            const selects=$$('select',replacementList),chosen=selects.map(select=>select.value).filter(Boolean);
+            selects.forEach(select=>[...select.options].forEach(option=>{option.disabled=Boolean(option.value)&&option.value!==select.value&&chosen.includes(option.value);}));
+            if(userCountSpan)userCountSpan.textContent=`${selects.length} Selected`;
+        }
+        function renderReplacements(members){
+            const memberIds=new Set(members.map(member=>String(member.id)));
+            const hint=document.createElement('p');hint.className='text-sm text-on-surface-variant';
+            hint.textContent='Replacing a member hands over their unfinished work, including saved values and drafts. Approved results stay unchanged.';
+            replacementList.replaceChildren(hint,...members.map(member=>{
+                const row=document.createElement('div');row.className='space-y-1.5';
+                const label=document.createElement('label');label.className='block text-label-md text-on-surface-variant font-bold';
+                label.htmlFor=`sessionReplacement${member.id}`;
+                const role=document.createElement('span');role.textContent=assignmentRoleLabel(member);
+                label.append(role,`: ${member.username||`User ${member.id}`}`);
+                const select=document.createElement('select');select.id=label.htmlFor;select.dataset.memberId=member.id;select.className=m1Select.className;
+                select.append(new Option('Keep this member',''));
+                candidatesFor(member).filter(candidate=>!memberIds.has(String(candidate.id))&&!isUnavailable(candidate))
+                    .forEach(candidate=>select.append(new Option(`${uiText('Replace with')} ${candidate.username}`,String(candidate.id))));
+                if(select.options.length===1){select.disabled=true;select.options[0].textContent='No one with this role is available';}
+                select.addEventListener('change',()=>{clearSessionFieldError(select);syncReplacements();});
+                row.append(label,select);return row;
+            }));
+            syncReplacements();
+        }
 
         function syncAssignmentOptions(){
             const val1=m1Select.value;
@@ -1122,16 +1170,12 @@
         // Browsers open the calendar only from the small icon; open it from the whole field.
         dueDate.addEventListener('click',()=>{try{dueDate.showPicker?.();}catch{/* The date can still be typed. */}});
         // Sessions are due at 23:59 of the chosen day, so today is a valid default.
-        const setDueDateToToday=()=>{
-            const today=new Date();
-            const month=String(today.getMonth()+1).padStart(2,'0');
-            const day=String(today.getDate()).padStart(2,'0');
-            dueDate.min=dueDate.value=`${today.getFullYear()}-${month}-${day}`;
-        };
+        const dateInputValue=value=>`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+        const setDueDateToToday=()=>{dueDate.min=dueDate.value=dateInputValue(new Date());};
         const reset=()=>{
-            editing=null;name.value='';description.value='';setDueDateToToday();name.disabled=false;description.disabled=false;
+            editing=null;name.value='';description.value='';setDueDateToToday();
             $$('input',documentList).forEach(i=>i.checked=false);$$('input',memberList).forEach(i=>i.checked=false);
-            documentList.parentElement.hidden=false;typeList.parentElement.hidden=false;dueDate.parentElement.parentElement.hidden=false;
+            documentList.parentElement.hidden=false;typeList.parentElement.hidden=false;
             m1Select.value='';m2Select.value='';reviewerSelect.value='';
             aiLabelerSelect.value='';
             aiAnalystSelect.value='';
@@ -1139,24 +1183,25 @@
             previousType='MANUAL';
             syncSessionType();
             sessionFormNotice.hidden=true;sessionFormNotice.textContent='';
-            memberAvailabilityHint.hidden=true;
+            replacementList.hidden=true;
             $$('[data-field-error]',modal).forEach(error=>error.remove());
             $$('[aria-invalid="true"]',modal).forEach(field=>field.removeAttribute('aria-invalid'));
             save.textContent='Create Session';$('h3',modal).textContent='Create Session';
         };
         const edit=async row=>{
             await reloadAssignees({strict:true});
-            reset();editing=row;name.value=row.name;description.value=row.description||'';name.disabled=true;description.disabled=true;
-            documentList.parentElement.hidden=true;typeList.parentElement.hidden=true;dueDate.parentElement.parentElement.hidden=true;
-            manualAssignContainer.hidden=true;aiAssignContainer.hidden=true;if(userSearchRow)userSearchRow.hidden=false;memberList.hidden=false;
-            renderMemberOptions((row.members||[]).map(member=>member.id));save.textContent='Save Members';$('h3',modal).textContent='Assign Users';modalOpen();
+            reset();editing=row;name.value=row.name;description.value=row.description||'';
+            dueDate.value=row.due_at?dateInputValue(new Date(row.due_at)):'';editing.dueDateValue=dueDate.value;
+            documentList.parentElement.hidden=true;typeList.parentElement.hidden=true;
+            manualAssignContainer.hidden=true;aiAssignContainer.hidden=true;
+            replacementList.hidden=false;renderReplacements(row.members||[]);
+            save.textContent='Save Changes';$('h3',modal).textContent='Edit Session';modalOpen();
         };
         const reloadAssignees=async({strict=false}={})=>{
             try{
                 const fetchedRows=await request('/assignees');
                 const fetched=(fetchedRows||[]).filter(row=>['USER','AI_LABELER','MANUAL_LABELER','REVIEWER','RESULT_ANALYST'].includes(String(row.role||'').toUpperCase()));
                 renderAssignmentDropdowns(fetched);
-                renderMemberOptions();
             }catch(error){if(strict)throw new Error('Unable to refresh user availability. Please try again.');}
         };
         const sessionSearch=$('input[placeholder^="Search sessions"]');
@@ -1172,7 +1217,7 @@
         const refresh=async()=>{list.reload(await loadSessionPage(list.page,{search:sessionSearch?.value.trim()||'',filters:[['status',sessionStatusFilter?.value||'']]}));await reloadAssignees();};
         const sessionTable=$('#sessionTable') || $('table'); sessionTable?.classList.add('session-table');
         list=listTable(sessionsResult.value,[['ID','id'],['Session','name'],['Type','session_type'],['Assigned Users',r=>(r.members||[]).map(m=>m.username).join(', ')||'—'],['Due Date',r=>formatSessionDate(r.due_at)],['Status','status'],['Created',r=>formatSessionDate(r.created_at)],['Actions','$actions']],row=>[
-            action('edit',()=>edit(row)),action('Tasks',async()=>{
+            ...(row.status==='CLOSED'?[]:[action('edit',()=>edit(row))]),action('Export',()=>showSessionExport(row)),action('Tasks',async()=>{
                 const tasks=(await request('/tasks')).filter(t=>t.session_id===row.id);
                 exportJson(tasks,`session-${row.id}-tasks.json`);notice(`${tasks.length} tasks were exported with their assignments.`);
             }),action('AI results',()=>showManualAiJobs(row)),...(row.status==='CLOSED'?[]:[action(row.status==='DRAFT'?'Start':'Close',async()=>{
@@ -1200,11 +1245,19 @@
             buttons(/New Session|Create First Session/).forEach(button=>unavailable(button,uiText('Session setup data could not be loaded. Retry to create a new session.')));
         }
         bind(save,async()=>{
-            const userIds=selected(memberList).map(Number);
             if(editing){
-                const currentIds=new Set((editing.members||[]).map(member=>String(member.id)));
-                if(userIds.some(id=>!currentIds.has(String(id))&&isUnavailable(currentAssignees.find(candidate=>String(candidate.id)===String(id)))))throw new Error('An assigned user is not available. Reopen Assign Users and try again.');
-                await request(`/sessions/${editing.id}/members`,{method:'PUT',json:{userIds}});modalClose();await refresh();notice('Session members updated.');return;
+                required(name,'Session name');
+                required(dueDate,'Due date');
+                let dueAt=null;
+                if(dueDate.value!==editing.dueDateValue){
+                    const sessionDue=dueDateToIso(dueDate.value);
+                    if(sessionDue.parsed<=new Date())throw new Error('The due date cannot be in the past.');
+                    dueAt=sessionDue.iso;
+                }
+                const changes=replacements();
+                if(changes.length&&!confirm(uiText('Hand over all unfinished work of the replaced members? They will lose access to it.')))return;
+                await request(`/sessions/${editing.id}`,{method:'PUT',json:{name:name.value.trim(),description:description.value.trim()||null,dueAt,replacements:changes}});
+                modalClose();reset();await refresh();return;
             }
             const type=selected(typeList)[0]||'MANUAL', docIds=selected(documentList).map(Number);
 
@@ -1908,6 +1961,10 @@
             const value=fieldEditorDefinition.value.trim(),key=String(field?.termInput.value||'').toLowerCase();
             return /^\(?[+\-−]?\d[\d.,\s]*\)?$/.test(value)||/(revenue|profit|cash.flow|assets|liabilit|equity|expense|income|doanh.thu|loi.nhuan|tai.san|no.phai.tra|von.chu|chi.phi|luu.chuyen.tien)/i.test(key);
         };
+        const amountField=field=>/(revenue|profit|cash.flow|assets|liabilit|equity|expense|income|doanh.thu|loi.nhuan|tai.san|no.phai.tra|von.chu|chi.phi|luu.chuyen.tien)/i
+            .test(String(field?.termInput.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+        // The name of the row stays the source of an amount. A number read from a region does not replace it.
+        const sourceNameFor=(field,text)=>amountField(field)&&/\p{L}{2}/u.test(field.sourceLabel||'')?field.sourceLabel:text;
         const paintEvidenceWarnings=()=>{
             evidenceWarnings.replaceChildren();
             const words=evidenceDetails?.words||[];
@@ -1946,16 +2003,44 @@
             updateEvidenceStatus();scheduleManualDraft(true);
         };
         const regionCallback=(fill,forceOcr=false)=>async(box,page)=>{
-            const field=activeFieldEditor,version=++evidenceVersion,viewer=pdfEvidenceViewer(),before=fieldEditorDefinition.value;
+            const field=activeFieldEditor,version=++evidenceVersion,viewer=pdfEvidenceViewer(),before=fieldEditorDefinition.value,previousSelection=activeSelection;
             if(!field)return;
+            evidenceMatches.replaceChildren();
             selectEvidence({bbox:box,page,value:''});
             evidenceStatus.textContent=uiText('Reading selected region…');evidenceStatus.dataset.state='unknown';
             try{
                 const details=await viewer?.readSourceEvidence?.(page,box,{forceOcr});
                 if(version!==evidenceVersion||activeFieldEditor!==field)return;
-                const value=details?.text;
-                if(value)selectEvidence({bbox:box,page,value,details},fill&&fieldEditorDefinition.value===before);
-                else evidenceStatus.textContent='No text recognized. Adjust the region or enter the value manually.';
+                let value=details?.text,doubt='';
+                if(amountField(field)||viewer.malformedAmount?.(value)){
+                    const amount=await viewer.amountAt?.(page,box).catch(()=>null);
+                    if(version!==evidenceVersion||activeFieldEditor!==field)return;
+                    if(amount?.expected){
+                        // The region is in the previous-period column: let the user choose.
+                        activeSelection=previousSelection;evidenceDetails=null;
+                        showEvidenceMatches(Object.assign([amount.expected,amount],{message:amount.message}),viewer);
+                        evidenceStatus.dataset.state='warning';scheduleManualDraft(true);
+                        return;
+                    }
+                    const readable=text=>viewer.compareFinancialValues?.(text,text)!=='unknown';
+                    // A table line at the edge of the region is not part of the number.
+                    const trimmed=String(value||'').replace(/^[^\d(+\-−]+|[^\d)]+$/g,'');
+                    if(value&&!readable(value)&&/^\(?[+\-−]?\d{1,3}(?:[.,]\d{3})+\)?$/.test(trimmed)&&readable(trimmed))value=trimmed;
+                    if(value&&amount&&readable(value)&&viewer.compareFinancialValues(value,amount.text)==='different')doubt=amount.text;
+                    if(value&&!readable(value)){
+                        if(!amount){
+                            activeSelection=previousSelection;evidenceDetails=null;
+                            evidenceStatus.textContent=`${uiText('No valid amount was read here. The value was not changed.')} (${value})`;
+                            evidenceStatus.dataset.state='warning';scheduleManualDraft(true);
+                            return;
+                        }
+                        value=amount.text;
+                    }
+                }
+                if(value){
+                    selectEvidence({bbox:box,page,value,details},fill&&fieldEditorDefinition.value===before);
+                    if(doubt){evidenceStatus.textContent=`${uiText('Two readings of this cell differ. Check the image.')} (${value} / ${doubt})`;evidenceStatus.dataset.state='warning';}
+                }else evidenceStatus.textContent='No text recognized. Adjust the region or enter the value manually.';
             }catch{if(version===evidenceVersion)evidenceStatus.textContent='Could not read this region. Try adjusting it.';}
         };
         // Names of the row to look for; a source label can hold just the number.
@@ -1973,11 +2058,19 @@
         };
         const showEvidenceMatches=(matches,viewer)=>{
             evidenceMatches.replaceChildren();
-            evidenceStatus.textContent=matches.length?`${matches.length} matching locations. Select the correct row and period.`:'No matching values found.';
+            evidenceStatus.textContent=matches.message||(matches.length?`${matches.length} matching locations. Select the correct row and period.`:'No matching values found.');
             if(matches.failedPages?.length)evidenceStatus.textContent+=` ${uiText('Pages that could not be read')}: ${matches.failedPages.join(', ')}.`;
             for(const match of matches){
                 const choice=evidenceButton(`Page ${match.page} · ${match.text} · ${match.context||''}`);
-                choice.onclick=async()=>{selectEvidence({page:match.page,bbox:match.bbox,value:match.text,unit:match.unit});await viewer.adjustSourceArea?.(match.page,match.bbox,regionCallback(true));};
+                choice.onclick=async()=>{
+                    ++evidenceVersion;
+                    selectEvidence({page:match.page,bbox:match.bbox,value:match.text,unit:match.unit});
+                    // Taking another cell takes its amount too.
+                    if(amountField(activeFieldEditor)&&viewer.compareFinancialValues?.(fieldEditorDefinition.value,match.text,match.unit||'VND')!=='match'){
+                        fieldEditorDefinition.value=viewer.amountInVnd?.(match.text,match.unit||'VND')??match.text;
+                        updateEvidenceStatus();scheduleManualDraft(true);
+                    }
+                    await viewer.adjustSourceArea?.(match.page,match.bbox,regionCallback(true));};
                 evidenceMatches.append(choice);
             }
         };
@@ -1999,7 +2092,7 @@
             if(field&&box)selectEvidence({page:activeSelection?.page||Number(field.pageInput.value),bbox:box,value:activeSelection?.value||field.sourceLabel||'',unit:unitSelect.value||'VND'});
             else updateEvidenceStatus();
         };
-        const preserveFieldEditorDraft=()=>{if(!activeFieldEditor)return;const field=activeFieldEditor;const old=field.valueInput.value;field.valueInput.value=fieldEditorDefinition.value;if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(activeSelection.value);}else if(old!==field.valueInput.value)field.sourceBbox=null;field.autoGrow?.();if(old!==field.valueInput.value||activeSelection)field.changed?.();};
+        const preserveFieldEditorDraft=()=>{if(!activeFieldEditor)return;const field=activeFieldEditor;const old=field.valueInput.value;field.valueInput.value=fieldEditorDefinition.value;if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(sourceNameFor(field,activeSelection.value));}else if(old!==field.valueInput.value)field.sourceBbox=null;field.autoGrow?.();if(old!==field.valueInput.value||activeSelection)field.changed?.();};
         const closeFieldEditor=()=>{preserveFieldEditorDraft();activeFieldEditor=null;activeSelection=null;evidenceDetails=null;++evidenceVersion;++previewVersion;sourcePreview.hidden=true;previewImage.replaceChildren();pdfEvidenceViewer()?.setTextSelectionHandler?.(null);pdfEvidenceViewer()?.clearSourceHighlight?.();if(fieldEditorDialog.open)fieldEditorDialog.close();};
         fieldEditorClose.onclick=closeFieldEditor;fieldEditorCancel.onclick=closeFieldEditor;
         fieldEditorDiscard.onclick=async()=>{if(!task)return;fieldEditorDiscard.disabled=true;try{await flushManualDraft();await request(`/tasks/${task.id}/result-draft`,{method:'DELETE'});clearLocalDraft(task.id);draftRevision=0;draftFingerprint=null;pendingDraft=null;activeFieldEditor=null;closeFieldEditor();await refresh();}catch(error){fieldEditorError.textContent=error.message||'Unable to discard changes.';fieldEditorError.hidden=false;}finally{fieldEditorDiscard.disabled=false;}};
@@ -2010,7 +2103,7 @@
             if(!term){fieldEditorError.textContent='Term is required.';fieldEditorError.hidden=false;fieldEditorTerm.focus();return false;}
             const previous={term:field.termInput.value,value:field.valueInput.value,page:field.pageInput.value,sourceBbox:field.sourceBbox,sourceLabel:field.sourceLabel,confirmed:field.confirmed};
             field.termInput.value=term;field.valueInput.value=fieldEditorDefinition.value;
-            if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(activeSelection.value);}
+            if(activeSelection){field.pageInput.value=String(activeSelection.page);field.sourceBbox=activeSelection.bbox;field.setSource?.(sourceNameFor(field,activeSelection.value));}
             else if(previous.value!==field.valueInput.value)field.sourceBbox=null;
             field.confirmed=Boolean(field.valueInput.value.trim()&&field.pageInput.value);scheduleManualDraft(false);
             fieldEditorError.hidden=true;fieldEditorSave.disabled=true;fieldEditorSave.textContent='Saving…';
@@ -2074,9 +2167,9 @@
         const verifyBar=document.createElement('div');verifyBar.className='annotation-verify';verifyBar.append(verifyButton,verifySummary);
         if(labeler&&heading)(isManualLabeler?reviewProgress:heading).after(verifyBar);
         let verifyRun=0;
-        verifyButton.onclick=async()=>{
+        const verifyAmounts=async()=>{
             const viewer=pdfEvidenceViewer(),run=++verifyRun;if(!viewer?.locateAmount||!viewer.pdfDocument)return;
-            const targets=cards.filter(card=>Number(card.pageInput.value)&&card.termInput.value.trim().toLowerCase()!=='report_year'&&viewer.compareFinancialValues(card.valueInput.value,card.valueInput.value)==='match');
+            const targets=cards.filter(card=>Number(card.pageInput.value)&&card.termInput.value.trim().toLowerCase()!=='report_year'&&(viewer.compareFinancialValues(card.valueInput.value,card.valueInput.value)==='match'||viewer.malformedAmount?.(card.valueInput.value)));
             const current=()=>run===verifyRun;
             let wrong=0,failed=0;verifyButton.disabled=true;verifySummary.hidden=false;
             try{
@@ -2087,7 +2180,7 @@
                         if(!current())return;
                         if(card.valueInput.value!==value)continue;
                         const good=found.status==='match'&&found.page===found.requestedPage;if(!good)wrong++;
-                        card.showCheck(found.message,good?'match':'warning');
+                        card.showCheck(found.message,good?'match':'warning',found);
                     }catch(error){if(!current())return;console.error(error);failed++;card.showCheck(uiText('Could not check this value.'),'warning');}
                 }
                 const key=card=>card.termInput.value.trim().toLowerCase();
@@ -2097,8 +2190,15 @@
                 verifySummary.dataset.state=wrong||failed||broken.length?'warning':'match';
             }finally{if(current())verifyButton.disabled=false;}
         };
+        verifyButton.onclick=verifyAmounts;
+        // Check once the PDF and the cards are ready, so wrong amounts show without a click.
+        let verifyTimer=null;
+        const scheduleVerify=()=>{
+            clearTimeout(verifyTimer);
+            verifyTimer=setTimeout(()=>{if(!readonly&&!activeFieldEditor&&panel.isConnected)verifyAmounts().catch(console.error);},600);
+        };
         const clearCards=()=>{
-            verifyRun++;verifyButton.disabled=false;verifySummary.hidden=true;
+            verifyRun++;verifyButton.disabled=false;verifySummary.hidden=true;scheduleVerify();
             cards.length=0;
             if(heading){const keep=[...panel.children].filter(c=>c===heading||c===reviewProgress||c===verifyBar||c.classList.contains('annotation-panel-save')||c.contains(heading)||$$('h2,h3',c).some(h=>['Document Information','Document Info','Thông tin tài liệu'].includes(text(h))));[...panel.children].filter(c=>!keep.includes(c)).forEach(c=>c.remove());}
             else panel.replaceChildren();
@@ -2140,7 +2240,18 @@
             const cardState={termInput,valueInput,pageInput,editButton,confirmButton,sourceLabel:parts.sourceLabel,sourceBbox:unwrapBbox(row.sourceBbox||row.source_bbox||null),confidence:row.confidence,saveState,dirty:false,saved:hasSavedValue,confirmed:Boolean(row.reviewed)};
             cardState.setSource=value=>{cardState.sourceLabel=value||'';sourceLabel.querySelector('span').textContent=cardState.sourceLabel;sourceLabel.hidden=!cardState.sourceLabel;};
             const check=document.createElement('p');check.className='annotation-check';check.hidden=true;
-            cardState.showCheck=(message,state)=>{check.textContent=message;check.dataset.state=state;check.hidden=!message;};
+            cardState.showCheck=(message,state,found)=>{
+                check.textContent=message;check.dataset.state=state;check.hidden=!message;
+                const cell=found?.expected,viewer=pdfEvidenceViewer();
+                if(readonly||!cell?.bbox||found.unconfirmed||found.status==='match'||!viewer?.amountInVnd)return;
+                const value=viewer.amountInVnd(cell.text,cell.unit||'VND'),use=document.createElement('button');
+                use.type='button';use.className='annotation-use-value';use.textContent=`${uiText('Use PDF value')}: ${cell.text}`;
+                use.onclick=()=>{
+                    valueInput.value=value;pageInput.value=String(cell.page);cardState.sourceBbox=cell.bbox;
+                    autoGrow();changed();cardState.showCheck(uiText('Updated from the PDF. Confirm it after checking the image.'),'match');jumpToSource();
+                };
+                check.append(use);
+            };
             const paintState=()=>{const state=readonly?'Read-only':cardState.confirmed?'Confirmed':cardState.dirty?'Edited':cardState.saved?'Pending review':'Empty';stateBadge.textContent=state;stateBadge.dataset.state=readonly?'readonly':cardState.confirmed?'confirmed':cardState.dirty?'edited':'pending';saveState.textContent=readonly?'Read-only':cardState.dirty?'Unsaved':cardState.saved?'Saved':'Empty';pageButton.textContent=pageInput.value?`Page ${pageInput.value}`:'No source page';pageButton.disabled=!pageInput.value;};
             cardState.paintState=paintState;
             const changed=()=>{if(readonly)return;cardState.showCheck('');cardState.dirty=true;cardState.confirmed=false;saveState.dataset.state='dirty';paintState();paintReviewProgress();scheduleManualDraft(false);queueAutoSave(cardState);};
@@ -2169,9 +2280,15 @@
                     viewer?.readSourceEvidence?.(page,cardState.sourceBbox).then(details=>{
                         if(version!==evidenceVersion||activeFieldEditor!==cardState)return;
                         evidenceDetails=details;updateEvidenceStatus();
+                        // The saved region can hold the wrong cell, so check the amount against its row.
+                        if(!amountField(cardState)||!viewer.isAmount?.(valueInput.value))return;
+                        return viewer.locateAmount({page,value:valueInput.value,labels:[cardState.sourceLabel,...termLabels(cardState)],otherPages:false}).then(found=>{
+                            if(version===evidenceVersion&&activeFieldEditor===cardState&&found.expected&&found.status!=='match')
+                                showEvidenceMatches(Object.assign([found.expected],{message:found.message}),viewer),evidenceStatus.dataset.state='warning';
+                        });
                     }).catch(()=>{if(version===evidenceVersion){evidenceStatus.textContent=uiText('Source preview unavailable. Verify against the PDF image.');evidenceStatus.dataset.state='warning';}});
                 }
-                else if(page&&viewer?.locateAmount&&viewer.compareFinancialValues(valueInput.value,valueInput.value)==='match'){
+                else if(page&&viewer?.locateAmount&&(viewer.compareFinancialValues(valueInput.value,valueInput.value)==='match'||viewer.malformedAmount?.(valueInput.value))){
                     evidenceStatus.textContent=uiText('Searching PDF…');
                     viewer.locateAmount({page,value:valueInput.value,labels:[cardState.sourceLabel,...termLabels(cardState)]}).then(found=>{
                         if(version===evidenceVersion&&activeFieldEditor===cardState)showLocated(found,viewer,page);
@@ -2200,7 +2317,7 @@
                 let selectionVersion=0;
                 viewer.selectSourceArea(targetPage,async(box,selectedPage)=>{
                     const version=++selectionVersion;cardState.sourceBbox=box;if(selectedPage>=1)pageInput.value=String(selectedPage);changed();
-                    try{const source=await viewer.readSourceArea?.(selectedPage,box);if(source&&version===selectionVersion){cardState.setSource(source);changed();}}catch{/* Keep the marked region if OCR fails. */}
+                    try{const source=await viewer.readSourceArea?.(selectedPage,box);if(source&&version===selectionVersion){cardState.setSource(sourceNameFor(cardState,source));changed();}}catch{/* Keep the marked region if OCR fails. */}
                 },{value:valueInput.value,sourceLabel:cardState.sourceLabel,labels:termLabels(cardState),autoDetect:true,onCandidates:matches=>{
                     openFieldEditor();showEvidenceMatches(matches,viewer);
                 }}).catch(console.error);
@@ -2498,6 +2615,7 @@
                     pdfPageCount=Number(document?.numPages)||null;
                     if(pdfPageCount)cards.forEach(card=>{card.pageInput.max=String(pdfPageCount);card.pageInput.title=`Valid pages: 1–${pdfPageCount}`;});
                     if(pdfState){pdfState.hidden=true;pdfState.textContent='';}
+                    scheduleVerify();
                 }
                 if(labeler && !isClosedManualTask() && !manualAiLocked() && !['SUBMITTED','APPROVED'].includes(task.status) && AAIR.createWorkTimer) workTimer=AAIR.createWorkTimer({taskId:task.id});
                 notice(`Opened document ${task.document_title}.`);

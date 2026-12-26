@@ -19,6 +19,8 @@ input { width: 44px; padding: 4px; }
 .pdfViewer { padding: 8px 0; }
 .pdfViewer .page { box-sizing: content-box; margin-bottom: 8px; }
 .pdf-source-highlight { position: absolute; z-index: 5; pointer-events: none; border: 2px solid #d97706; border-radius: 3px; background: rgba(245, 158, 11, .12); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(217, 119, 6, .45); }
+.pdf-source-highlight[data-state="match"] { border-color: #059669; background: rgba(16, 185, 129, .14); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(5, 150, 105, .45); }
+.pdf-source-highlight[data-state="warning"] { border-color: #dc2626; background: rgba(239, 68, 68, .12); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(220, 38, 38, .45); }
 .pdf-source-highlight--draft { border-style: dashed; }
 .pdf-source-highlight--editable { pointer-events:auto; cursor:move; touch-action:none; }
 .pdf-source-handle { position:absolute; width:10px; height:10px; border:1px solid #92400e; background:#fff; border-radius:2px; }

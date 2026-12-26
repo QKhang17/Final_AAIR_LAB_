@@ -1,0 +1,521 @@
+[
+  {
+    "role": "ADMIN",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ADMIN",
+    "method": "POST",
+    "path": "/qa/cleanup",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "AI",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "AI",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "USER",
+    "method": "GET",
+    "path": "/auth/csrf",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "USER",
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/documents",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "PUT",
+    "path": "/documents/3",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/3/file",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "name": "PDF persisted and downloaded",
+    "pass": true
+  },
+  {
+    "role": "USER",
+    "method": "GET",
+    "path": "/documents/3/file",
+    "status": 403,
+    "expected": [
+      403,
+      404
+    ],
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/page?page=0&size=1&search=qa_e2e_audit",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/documents/page?page=-1&size=0",
+    "status": 400,
+    "expected": 400,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/sessions",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/sessions",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "name": "session starts active",
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "PATCH",
+    "path": "/sessions/5/status",
+    "status": 409,
+    "expected": 409,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions/page?page=0&size=10&search=qa_e2e_audit",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions/5/manual-ai",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "name": "manual AI job created",
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks?sessionId=5",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "POST",
+    "path": "/tasks/7/start",
+    "status": 409,
+    "expected": 409,
+    "pass": true
+  },
+  {
+    "name": "external AI replaced by database fixture",
+    "fixture": true
+  },
+  {
+    "role": "M1",
+    "method": "GET",
+    "path": "/tasks/8",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "POST",
+    "path": "/tasks/7/start",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "PUT",
+    "path": "/tasks/7/manual-draft",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "GET",
+    "path": "/tasks/7",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "name": "draft restored",
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "PUT",
+    "path": "/tasks/7/labels",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "GET",
+    "path": "/tasks/7",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "name": "labels persisted",
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "POST",
+    "path": "/tasks/7/submit",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "POST",
+    "path": "/tasks/8/start",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "PUT",
+    "path": "/tasks/8/manual-draft",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "GET",
+    "path": "/tasks/8",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "name": "draft restored",
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "PUT",
+    "path": "/tasks/8/labels",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "GET",
+    "path": "/tasks/8",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "name": "labels persisted",
+    "pass": true
+  },
+  {
+    "role": "M2",
+    "method": "POST",
+    "path": "/tasks/8/submit",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "POST",
+    "path": "/review-cases",
+    "status": 201,
+    "expected": 201,
+    "pass": true
+  },
+  {
+    "role": "REVIEWER",
+    "method": "GET",
+    "path": "/review-cases/2",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "REVIEWER",
+    "method": "PUT",
+    "path": "/review-cases/2/fields/REVENUE",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "REVIEWER",
+    "method": "POST",
+    "path": "/review-cases/2/complete",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "M1",
+    "method": "GET",
+    "path": "/tasks/7",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/tasks?sessionId=6",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "GET",
+    "path": "/tasks/9/manual-results",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "name": "reviewed manual result visible",
+    "pass": true
+  },
+  {
+    "role": "AI",
+    "method": "POST",
+    "path": "/tasks/9/start",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "AI",
+    "method": "PUT",
+    "path": "/tasks/9/labels",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "AI",
+    "method": "POST",
+    "path": "/tasks/9/submit",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "GET",
+    "path": "/tasks/9/ai-results",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "PUT",
+    "path": "/analysis/tasks/9/fields/REVENUE",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "ANALYST",
+    "method": "POST",
+    "path": "/analysis/complete",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/session-completion?sessionId=5",
+    "status": 403,
+    "expected": 403,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "PATCH",
+    "path": "/sessions/5/status",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  },
+  {
+    "role": "MANAGER",
+    "method": "GET",
+    "path": "/sessions",
+    "status": 200,
+    "expected": 200,
+    "pass": true
+  }
+]

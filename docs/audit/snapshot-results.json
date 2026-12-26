@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "check": "login",
+      "role": "ADMIN"
+    },
+    {
+      "check": "navigation",
+      "requested": "/main/HTML/Admin/Dashboard.html",
+      "path": "/main/HTML/Admin/Dashboard.html",
+      "visibleControls": 25
+    },
+    {
+      "check": "navigation",
+      "requested": "/main/HTML/Admin/ManagerManagement.html",
+      "path": "/main/HTML/Admin/ManagerManagement.html",
+      "visibleControls": 39
+    },
+    {
+      "check": "navigation",
+      "requested": "/main/HTML/Admin/PermissionManagement.html",
+      "path": "/main/HTML/Admin/PermissionManagement.html",
+      "visibleControls": 64
+    },
+    {
+      "check": "navigation",
+      "requested": "/main/HTML/Admin/LogView.html",
+      "path": "/main/HTML/Admin/LogView.html",
+      "visibleControls": 45
+    },
+    {
+      "check": "navigation",
+      "requested": "/main/HTML/Admin/SystemMonitoring.html",
+      "path": "/main/HTML/Admin/SystemMonitoring.html",
+      "visibleControls": 12
+    }
+  ],
+  "events": []
+}

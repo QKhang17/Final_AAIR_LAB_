@@ -70,3 +70,41 @@ test('saveSession keeps only routing metadata in sessionStorage', () => {
   assert.equal(dom.window.localStorage.getItem('aair_user'), null)
   dom.window.close()
 })
+
+test('a temporary password sends the user to the change-password page', async () => {
+  const dom = load(async () => ({ ok: true, status: 200, json: async () => ({ data: { id: 7, role: 'AI_LABELER', mustChangePassword: true } }) }))
+  assert.equal(await dom.window.AAIR.guard(), null, 'Role pages must not start loading')
+  dom.window.close()
+})
+
+test('the change-password page checks the confirmation, saves and reports server errors', async () => {
+  const html = readFileSync(resolve(root, 'main/HTML/Home/changePassword.html'), 'utf8')
+  const dom = new JSDOM(html, { url: 'http://localhost:5173/main/HTML/Home/changePassword.html', runScripts: 'outside-only' })
+  const w = dom.window, calls = []
+  const settle = () => new Promise(done => setTimeout(done, 5))
+  let saved = null
+  w.AAIR = {
+    homes: {}, home: role => `#${role}`, logout() {}, saveSession: (_token, user) => { saved = user },
+    request: async (path, options) => {
+      if (path === '/auth/me') return { role: 'REVIEWER', mustChangePassword: true }
+      calls.push([path, options.method, { ...options.json }])
+      if (calls.length === 1) throw new Error('The current password is incorrect')
+      return { user: { role: 'REVIEWER' } }
+    },
+  }
+  w.eval(readFileSync(resolve(root, 'main/JavaScript/changePassword.js'), 'utf8'))
+  await settle()
+  const field = id => w.document.getElementById(id), error = field('loginError')
+  assert.match(field('changePasswordIntro').textContent, /temporary password/)
+  const submit = async () => { field('changePasswordForm').dispatchEvent(new w.Event('submit', { cancelable: true })); await settle() }
+  field('currentPassword').value = 'old-pass-1'; field('newPassword').value = 'new-pass-1'; field('confirmPassword').value = 'other'
+  await submit()
+  assert.equal(calls.length, 0); assert.match(error.textContent, /do not match/)
+  field('confirmPassword').value = 'new-pass-1'
+  await submit()
+  assert.match(error.textContent, /incorrect/); assert.equal(w.location.hash, '')
+  await submit()
+  assert.deepEqual(calls[1], ['/profile/password', 'PUT', { currentPassword: 'old-pass-1', newPassword: 'new-pass-1' }])
+  assert.equal(saved.role, 'REVIEWER'); assert.equal(w.location.hash, '#REVIEWER')
+  dom.window.close()
+})
